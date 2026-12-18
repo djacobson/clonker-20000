@@ -2,7 +2,7 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** Review [Assignment 002](assignments/002_APPLICATION_ARCHITECTURE.md) and its [application architecture investigation](investigations/002_APPLICATION_ARCHITECTURE.md). The source review is complete on the assignment branch. Owner review and merge are pending.
+**Current objective:** [Assignment 002](assignments/002_APPLICATION_ARCHITECTURE.md) reviewed and merged ([PR #4](https://github.com/djacobson/clonker-20000/pull/4)); proceed with [Assignment 003 — Device Adapters and Protocol Knowledge](assignments/003_DEVICE_PROTOCOLS.md), ready for owner initiation in Codex.
 
 ## Verified baseline
 
@@ -11,6 +11,7 @@
 - End-to-end GitHub handoff, Codex branch/PR creation, ChatGPT review and owner merge workflow exercised successfully.
 - Raspberry Pi Zero 2 W and supporting hardware ordered, as reported by David; no Linux physical baseline or app implementation yet.
 - Two-tier documentation framework established and merged as PR #3: docs/ for current human-readable reference, engineering/ for checkpoint, decisions, investigations and assignments.
+- Assignment 002 merged (PR #4, 82ccb65): [source-grounded application behavior investigation](investigations/002_APPLICATION_ARCHITECTURE.md) and proposed regression checks. Verified by static analysis and review; no Linux or equipment test.
 
 ## Decisions and constraints
 
@@ -28,9 +29,9 @@
 
 ## Next steps
 
-1. Review the proposed behavioral invariants, especially ordering, cancellation scope and feedback for unverified state. No Linux architecture decisions were made in Assignment 002.
-2. Plan separate assignments for device adapters and protocols, hardware reuse and CircuitPython-specific workarounds.
-   Keep source analysis read-only and distinguish verified behavior, observations and hypotheses. No wholesale migration or Linux application code yet.
+1. Execute Assignment 003 after owner initiation. Extract protocol behavior and plan standalone experiments, especially LG WSS.
+2. Follow with Assignment 004 (CircuitPython-specific mechanisms and workarounds) and Assignment 005 (hardware reuse). Keep original source read-only; no wholesale migration or Linux application code yet.
+   Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
 3. Establish and validate the Linux platform once hardware arrives; prioritize standalone LG WSS experiments before application integration.
 4. Pull the latest main in Working Copy after repository updates (local synchronization not independently verified).
 
