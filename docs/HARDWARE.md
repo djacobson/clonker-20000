@@ -1,16 +1,17 @@
 # Hardware
 
-**Status:** Second-generation hardware integration planned.
+## Clonker 10000
 
-The Clonker 10000 is a working rechargeable, tactile remote, with aluminum faceplate, room selector, guarded power control, two rotary encoders, navigation and playback controls, OLED, and mode switches.
+The working 1.8-pound fully loaded remote houses a Pico 2 W and Cowbell screw terminals in a zippered case with an aluminum faceplate. Two Bourns encoders handle volume/mute and Custom Actions/run. A three-position selector chooses the room. Navigation, playback and the guarded Power Toggle control equipment. The guard protects a momentary command button, independent of the remote's supply.
 
-The new controller is a Raspberry Pi Zero 2 W. The existing enclosure, controls and power system are potential reuse candidates, not validated Linux hardware.
+CONFIG/RUN controls management access. Internal SERVICE/DEVICE selects CircuitPython storage ownership at boot. The active firmware targets a 128×64 SH1106 I²C OLED. The parts list still describes an earlier SSD1306.
 
-Before integration, verify:
+Two 18650 cells power the remote through a DFRobot DFR0969 with panel USB-C charging access. **Removing charging power restarted the Pico in original testing**, including evidence of output interruption with a separate USB tester.
 
-- Controller fit, mounting and access to microSD and ports.
-- GPIO assignments and electrical compatibility.
-- Encoder and switch input behavior and OLED interface.
-- Power supply capacity, charging, shutdown and battery runtime.
+## Clonker 20000 plan
 
-The original [Hardware Design](https://github.com/djacobson/clonker-10000/blob/main/docs/HARDWARE_DESIGN.md) and [Parts List](https://github.com/djacobson/clonker-10000/blob/main/docs/HARDWARE_PARTS_LIST.md) describe the first-generation build. The 1.8-pound fully loaded measurement belongs to the Clonker 10000.
+Validate the Raspberry Pi Zero 2 W separately while preserving the original. The panel and mechanical controls are candidates for reuse. The original interfaces occupy 24 signal lines. Header access, mounting, harness adaptation, input levels and timing, display identity and Linux mode behavior remain open.
+
+Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. No wiring, fit or power path has been approved or tested for this integration.
+
+See the [hardware reuse investigation](../engineering/investigations/005_HARDWARE_REUSE.md) for part numbers, original GPIO assignments, evidence and staged checks.

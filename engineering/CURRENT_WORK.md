@@ -2,7 +2,7 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** [Assignment 005 — Hardware Reuse Inventory](assignments/005_HARDWARE_REUSE.md), ready for owner initiation in Codex. Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
+**Current objective:** [Assignment 005 — Hardware Reuse Inventory](assignments/005_HARDWARE_REUSE.md), static inventory prepared for review in [investigation 005](investigations/005_HARDWARE_REUSE.md). Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
 
 ## Verified baseline
 
@@ -31,7 +31,7 @@
 
 ## Next steps
 
-1. Execute Assignment 005 after owner initiation; inventory reuse, signals and validation needs without selecting final wiring or modifying equipment.
+1. Review 005, including the OLED discrepancy, skip-button press timing and charger-removal reset. Obtain scaled enclosure photos, component markings and clearance measurements. Preserve the working remote. No physical validation, wiring selection or integration authorized.
 2. When Assignment 005 is reviewed and merged, reconcile Chapter 2 and prepare platform bring-up. Owner reports boot media and Lenovo clone ready; confirm actual image/version and first boot before updating platform reference. Keep original source read-only; no wholesale migration or Linux application code yet.
    Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
 3. Once hardware arrives, validate platform defaults, CPython stack and heap management, Linux resource limits, file descriptor counts and runtime memory use. Prioritize standalone LG WSS experiments before application integration.
@@ -42,6 +42,7 @@
 - [Engineering instructions](../AGENTS.md)
 - [Architecture](../docs/ARCHITECTURE.md)
 - [Platform](../docs/PLATFORM.md)
+- [Hardware](../docs/HARDWARE.md)
 - [Protocols](../docs/PROTOCOLS.md)
 - [Controller platform decision](decisions/CONTROLLER_PLATFORM.md)
 - [Original repository](https://github.com/djacobson/clonker-10000)
