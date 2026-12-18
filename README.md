@@ -311,7 +311,7 @@ We intend to preserve these useful behaviors, without assuming the Linux impleme
 
 ### Device Compatibility and Development Roadmap
 
-| Capability | Clonker 10000 | Clonker 20000 |
+| Capability | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_pico2_w.jpg" width="180" alt="Raspberry Pi Pico 2 W"><br>Clonker 10000 | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_zero_2_w.jpg" width="180" alt="Raspberry Pi Zero 2 W"><br>Clonker 20000 |
 |---|---|---|
 | Multi-room operation | Operational | Planned |
 | Fourteen fundamental actions | Operational | Planned |
@@ -334,6 +334,8 @@ We intend to preserve these useful behaviors, without assuming the Linux impleme
 | Flight Recorder diagnostics | Implemented | Design to be reevaluated |
 | Apple TV | Future possibility | Future possibility |
 | Amazon Fire TV | Future possibility | Future possibility |
+
+*Temporary board photographs linked from the [CircuitPython Pico 2 W](https://circuitpython.org/board/raspberry_pi_pico2_w/) and [Zero 2 W](https://circuitpython.org/blinka/raspberry_pi_zero_2_w/) board listings; not to scale.*
 
 The original LG webOS implementation has been tested on LG G1 and C6H televisions, using authenticated SSAP and pointer commands over WS/WSS. The intermittent WSS issue remains unresolved. Compatibility varies with equipment and firmware.
 
