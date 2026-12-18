@@ -179,8 +179,8 @@ Maximum attention to the things that matter. Minimum tolerance for everything th
     <th>The New Brain</th>
   </tr>
   <tr>
-    <td align="center">Raspberry Pi Pico 2 W</td>
-    <td align="center">Raspberry Pi Zero 2 W</td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_pico2_w.jpg" width="240" alt="Raspberry Pi Pico 2 W"><br>Raspberry Pi Pico 2 W</td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_zero_2_w.jpg" width="240" alt="Raspberry Pi Zero 2 W"><br>Raspberry Pi Zero 2 W</td>
   </tr>
   <tr>
     <td align="center"><i>Small but remarkably ambitious.</i></td>
@@ -188,7 +188,7 @@ Maximum attention to the things that matter. Minimum tolerance for everything th
   </tr>
 </table>
 
-*Side-by-side photographs of the actual boards will be added when available.*
+*Temporary photographs linked from the [CircuitPython board catalog](https://circuitpython.org/); not to scale. Side-by-side photographs of the actual Clonker boards will be added when available.*
 
 | Specification | Clonker 10000 | Clonker 20000 |
 |---|---|---|
