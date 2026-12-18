@@ -32,13 +32,29 @@
 - Distribution, software baseline, GPIO mapping, enclosure reuse, power, startup and shutdown behavior are not validated.
 - David's own side-by-side board photographs are pending.
 
-## Next steps
+## Chapter 3 — approved task list
 
-1. When the Zero 2 W arrives, pull latest main in Working Copy and Lenovo as needed. Independently bring up the board on a stable bench supply with the prepared microSD; confirm actual OS/image, architecture, boot, Wi-Fi and SSH. Preserve the working Clonker 10000.
-2. Establish and record the initial Linux/CPython baseline: installed versions, CPU and memory, storage, Python/native stack and heap behavior, file-descriptor/resource limits (including process/service limits), socket availability and clean shutdown/restart. Record measured values before deciding whether tuning is needed. Update platform reference with verified results.
-3. Plan controlled power/storage resilience and GPIO/fit validation separately; no abrupt power-loss tests on the working remote or valuable media, final wiring, power-path selection or integration until reviewed. Obtain scaled photos, component markings and clearances. Evaluate unexpected power loss options without selecting an implementation prematurely.
-4. After the platform baseline, prioritize standalone LG WSS networking experiments, then independent adapters and combined transport stress tests. Keep original source read-only; no wholesale migration. Defer endpoint ordering, cancellation scope and verified-state decisions until Linux validation.
+All tasks pending physical validation. Preserve the working Clonker 10000.
 
+- L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
+- L2 — Software and OS inventory: kernel, CPython, OpenSSL and installed packages.
+- L3 — Initial system resource baseline: CPU, RAM, swap, storage, boot time and background activity.
+- L4 — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
+- L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs.
+- L6 — Controlled OS optimization: review candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
+- L7 — Post-optimization resource baseline: compare with L3 and verify connectivity and reboot recovery.
+- L8 — Python memory, stack and runtime resources: measure Python/native allocations, stack and GC behavior.
+- L9 — Networking and socket resources: file descriptors, process/service limits, TCP settings and socket availability.
+- L10 — Startup, shutdown and recovery behavior: orderly shutdown/restart, Wi-Fi and SSH recovery.
+- L11 — Power-loss and storage resilience: controlled tests only after review; no abrupt power-loss tests on working remote or valuable media. Evaluate atomic saves, RAM diagnostics and filesystem protection without premature selection.
+- L12 — Final platform backup and recovery validation: capture approved baseline and verify recovery.
+
+Record verified platform configuration and service decisions in docs/PLATFORM.md; repeatable backup, restore and maintenance procedures in docs/DEVELOPMENT.md; substantial measurements and rationale in engineering/investigations/. No specific backup utility or service changes selected yet.
+
+## Subsequent work
+
+- Plan GPIO/fit validation separately; obtain scaled photos, component markings and clearances. No final wiring, power-path selection or integration until reviewed.
+- After platform validation, prioritize standalone LG WSS experiments, then independent adapters and combined transport stress tests. Keep original source read-only; no wholesale migration. Defer endpoint ordering, cancellation scope and verified-state decisions until Linux validation.
 
 ## References
 
