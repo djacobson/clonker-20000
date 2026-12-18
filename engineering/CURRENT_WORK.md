@@ -2,7 +2,7 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** [Assignment 005 — Hardware Reuse Inventory](assignments/005_HARDWARE_REUSE.md), ready for owner initiation in Codex. Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
+**Current objective:** [Assignment 005 — Hardware Reuse Inventory](assignments/005_HARDWARE_REUSE.md), [PR #7](https://github.com/djacobson/clonker-20000/pull/7) under review with owner confirmations in [investigation 005](investigations/005_HARDWARE_REUSE.md). Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
 
 ## Verified baseline
 
@@ -15,6 +15,10 @@
 - Assignment 003 merged (PR #5, 3f14136): [protocol investigation](investigations/003_DEVICE_PROTOCOLS.md) and [reference](../docs/PROTOCOLS.md), same source snapshot as 002. Owner confirmed matching Denon Custom Actions intentionally reuse TCP and fixed 100 ms Roku braking is the baseline; adaptive Roku braking was rejected. Static review only; no new equipment tests or Linux implementation.
 - Assignment 004 merged (PR #6, 2813d4e): [platform mechanisms and owner-reviewed preferences](investigations/004_PLATFORM_WORKAROUNDS.md). Early TCP import present in original source; production qualification remains open. No experiments run or Linux implementation selected.
 
+## Owner confirmations for 005
+
+David confirms the installed 1.3-inch 128×64 SH1106 and intentional press-first behavior for the four arrows and both skips.
+
 ## Decisions and constraints
 
 - Follow the [owner-reviewed baseline](investigations/004_PLATFORM_WORKAROUNDS.md#owner-reviewed-design-preferences) for the dispatcher, Dumb Queue, diagnostics and integrated CONFIG tools. Preserve proven responsibilities while evaluating implementations independently.
@@ -26,12 +30,13 @@
 ## Outstanding issues
 
 - Track long native sends, GH22C discovery-write EINVAL and GH23A pointer TLS-wrap MemoryError separately. Persistent production failures remain unexplained. Linux behavior is untested.
+- The DFR0969 still interrupts output on charger removal and reboots the Pico. Zero 2 W behavior is untested. Evaluate [unexpected power loss](../docs/PLATFORM.md#unexpected-power-loss) during platform development.
 - Distribution, software baseline, GPIO mapping, enclosure reuse, power, startup and shutdown behavior are not validated.
 - David's own side-by-side board photographs are pending.
 
 ## Next steps
 
-1. Execute Assignment 005 after owner initiation; inventory reuse, signals and validation needs without selecting final wiring or modifying equipment.
+1. Complete review of 005 and the press-first corrections in 002 and 003. Obtain scaled enclosure photos, component markings and clearance measurements. Preserve the working remote. No physical validation, wiring selection or integration authorized.
 2. When Assignment 005 is reviewed and merged, reconcile Chapter 2 and prepare platform bring-up. Owner reports boot media and Lenovo clone ready; confirm actual image/version and first boot before updating platform reference. Keep original source read-only; no wholesale migration or Linux application code yet.
    Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
 3. Once hardware arrives, validate platform defaults, CPython stack and heap management, Linux resource limits, file descriptor counts and runtime memory use. Prioritize standalone LG WSS experiments before application integration.
@@ -42,6 +47,7 @@
 - [Engineering instructions](../AGENTS.md)
 - [Architecture](../docs/ARCHITECTURE.md)
 - [Platform](../docs/PLATFORM.md)
+- [Hardware](../docs/HARDWARE.md)
 - [Protocols](../docs/PROTOCOLS.md)
 - [Controller platform decision](decisions/CONTROLLER_PLATFORM.md)
 - [Original repository](https://github.com/djacobson/clonker-10000)
