@@ -47,6 +47,7 @@ All tasks pending physical validation. Preserve the working Clonker 10000.
 - L9 — Networking and socket resources: file descriptors, process/service limits, TCP settings and socket availability.
 - L10 — Startup, shutdown and recovery behavior: orderly shutdown/restart, Wi-Fi and SSH recovery.
 - L11 — Power-loss and storage resilience: controlled tests only after review; no abrupt power-loss tests on working remote or valuable media. Evaluate atomic saves, RAM diagnostics and filesystem protection without premature selection.
+  - Retain DFR0969 and replaceable 18650 cells provisionally. Reevaluate HOLD necessity and possible internal load/energy overhead (unverified resistor hypothesis); measure NORMAL/HOLD cutoff behavior and battery-side consumption. Characterize charger insertion/removal in both modes with dummy load first; historical comparison not confirmed. Measure Pi idle/active/post-shutdown current and actual battery runtime before considering sleep. USB output monitor may miss internal load and brief interruptions; use suitable instrumentation. No hardware or DIP setting change authorized yet.
 - L12 — Final platform backup and recovery validation: capture approved baseline and verify recovery.
 
 Record verified platform configuration and service decisions in docs/PLATFORM.md; repeatable backup, restore and maintenance procedures in docs/DEVELOPMENT.md; substantial measurements and rationale in engineering/investigations/. No specific backup utility or service changes selected yet.
