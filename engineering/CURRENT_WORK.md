@@ -2,7 +2,7 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** [Assignment 002](assignments/002_APPLICATION_ARCHITECTURE.md) reviewed and merged ([PR #4](https://github.com/djacobson/clonker-20000/pull/4)); proceed with [Assignment 003 — Device Adapters and Protocol Knowledge](assignments/003_DEVICE_PROTOCOLS.md), ready for owner initiation in Codex.
+**Current objective:** [Assignment 003](assignments/003_DEVICE_PROTOCOLS.md) analysis prepared for owner review. Acceptance and merge pending.
 
 ## Verified baseline
 
@@ -12,6 +12,7 @@
 - Raspberry Pi Zero 2 W and supporting hardware ordered, as reported by David; no Linux physical baseline or app implementation yet.
 - Two-tier documentation framework established and merged as PR #3: docs/ for current human-readable reference, engineering/ for checkpoint, decisions, investigations and assignments.
 - Assignment 002 merged (PR #4, 82ccb65): [source-grounded application behavior investigation](investigations/002_APPLICATION_ARCHITECTURE.md) and proposed regression checks. Verified by static analysis and review; no Linux or equipment test.
+- Assignment 003 [protocol investigation](investigations/003_DEVICE_PROTOCOLS.md) and [reference](../docs/PROTOCOLS.md) use the same Clonker 10000 snapshot as 002. Static review only. No tests were run and no software was deployed or equipment changed.
 
 ## Decisions and constraints
 
@@ -29,7 +30,7 @@
 
 ## Next steps
 
-1. Execute Assignment 003 after owner initiation. Extract protocol behavior and plan standalone experiments, especially LG WSS.
+1. Review Assignment 003 findings and proposed validation scenarios. Track the long WSS send stall separately from the pointer TLS allocation failure.
 2. Follow with Assignment 004 (CircuitPython-specific mechanisms and workarounds) and Assignment 005 (hardware reuse). Keep original source read-only; no wholesale migration or Linux application code yet.
    Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
 3. Establish and validate the Linux platform once hardware arrives; prioritize standalone LG WSS experiments before application integration.
