@@ -2,7 +2,7 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** Review [Assignment 004 findings](investigations/004_PLATFORM_WORKAROUNDS.md). Static analysis complete on the review branch, pending owner review and merge.
+**Current objective:** Review the updated [Assignment 004 PR #6](https://github.com/djacobson/clonker-20000/pull/6). Owner-reviewed design preferences are recorded. The PR remains open.
 
 ## Verified baseline
 
@@ -17,9 +17,9 @@
 
 ## Decisions and constraints
 
-- Preserve the successful first generation; selectively transfer architecture, behavior and protocol knowledge.
+- Follow the [owner-reviewed baseline](investigations/004_PLATFORM_WORKAROUNDS.md#owner-reviewed-design-preferences) for the dispatcher, Dumb Queue, diagnostics and integrated CONFIG tools. Preserve proven responsibilities while evaluating implementations independently.
 - Establish and validate Linux before developing application code.
-- Favor mature networking facilities; reevaluate platform-specific workarounds.
+- Prefer non-blocking Linux network I/O. Concurrency and resource management choices remain open.
 - Human reference stays concise. This checkpoint is replaced as work changes, ideally within about 100 lines.
 - ChatGPT guides the workflow and manages continuity; Codex handles substantial authorized changes; David approves engineering decisions and merges.
 
@@ -34,7 +34,7 @@
 1. Review the [transfer inventory and proposed controls](investigations/004_PLATFORM_WORKAROUNDS.md) against the standalone plan in 003.
 2. Follow with Assignment 005 (hardware reuse). Keep original source read-only; no wholesale migration or Linux application code yet.
    Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
-3. Establish and validate the Linux platform once hardware arrives; prioritize standalone LG WSS experiments before application integration.
+3. Once hardware arrives, validate platform defaults, CPython stack and heap management, Linux resource limits, file descriptor counts and runtime memory use. Prioritize standalone LG WSS experiments before application integration.
 4. Pull the latest main in Working Copy after repository updates (local synchronization not independently verified).
 
 ## References

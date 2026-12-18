@@ -2,9 +2,20 @@
 
 [Assignment](../assignments/004_PLATFORM_WORKAROUNDS.md) · [002 behavior](002_APPLICATION_ARCHITECTURE.md) · [003 protocols and standalone plan](003_DEVICE_PROTOCOLS.md) · [Clonker 10000 at dfeb9114b4d0e1e8fae5af1aeead9e4e6e39fcfb](https://github.com/djacobson/clonker-10000/tree/dfeb9114b4d0e1e8fae5af1aeead9e4e6e39fcfb)
 
-Static review only. All original references use that single tree, relative to `firmware/clonker/` or from repository root for leading slashes. Source establishes selected behavior. Historical results below are project reports from that tree, including earlier firmware experiments, not reruns or proof of deployment of the snapshot. Tests were inspected only. Linux recommendations await review.
+Static review only. All original references use that single tree, relative to `firmware/clonker/` or from repository root for leading slashes. Source establishes selected behavior. Historical results below are project reports from that tree, including earlier firmware experiments, not reruns or proof of deployment of the snapshot. Tests were inspected only.
 
 **Keep the ability to tell where time went and what might have reached the device.** A native write could return every byte ten seconds late. A different failure could prevent the pointer socket from opening in under 50 ms. Counting failed Picture Cycles or recording only the last exception loses that distinction.
+
+## Owner-reviewed design preferences
+
+These preferences guide initial Linux validation. Final implementation choices remain open. Preserve proven architectural responsibilities and evaluate the mechanisms that provide them independently.
+
+- **Dispatcher and Dumb Queue.** Preserve their architecture, interfaces and behavior as described in 002. Evaluate alternative implementations when they demonstrate clear advantages against that baseline.
+- **Network I/O.** Default to non-blocking I/O on Linux. Retain or consider a simple way to select blocking or non-blocking operation where it helps experiments without adding significant complexity.
+- **Platform resources.** Start with platform defaults. During validation, investigate CPython stack and heap management, inspect Linux resource limits and track open file descriptor counts and runtime memory use across startup, idle, load and cleanup.
+- **Diagnostics.** Preserve the Flight Recorder, remote diagnostic downloads and physical activation of diagnostics. Explore capturing a snapshot without rebooting so the operator can preserve evidence while the session continues.
+- **Configuration and management.** Keep the integrated configuration system, HTML editor, Test Remote and CONFIG-controlled HTTP listener as the initial baseline.
+- **Implementation alternatives.** Consider other concurrency models, standard libraries, resource management mechanisms and a separate management thread or process when they show tangible benefits, such as shorter input delays during diagnostic downloads.
 
 ## Three signatures to keep separate
 
