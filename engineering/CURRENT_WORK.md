@@ -2,14 +2,14 @@
 
 **Chapter:** 2 — Engineering Knowledge Transfer
 
-**Current objective:** Assignment 004 reviewed and merged ([PR #6](https://github.com/djacobson/clonker-20000/pull/6)); Assignment 005 (hardware reuse) remains next. Owner has received the microSD card but not the Pi Zero 2 W; prepare boot media and optional Lenovo repository clone while waiting.
+**Current objective:** [Assignment 005 — Hardware Reuse Inventory](assignments/005_HARDWARE_REUSE.md), ready for owner initiation in Codex. Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
 
 ## Verified baseline
 
 - New repository: djacobson/clonker-20000; original reference: djacobson/clonker-10000.
 - AGENTS.md is established. Assignment 001 README redesign merged as PR #2; original image assets verified. Temporary board photos added directly afterward.
 - End-to-end GitHub handoff, Codex branch/PR creation, ChatGPT review and owner merge workflow exercised successfully.
-- Raspberry Pi Zero 2 W and supporting hardware ordered, as reported by David; no Linux physical baseline or app implementation yet.
+- Raspberry Pi Zero 2 W and supporting hardware ordered, as reported by David; no Linux physical baseline or app implementation yet. Owner reports flashed Raspberry Pi OS boot media and Lenovo GitHub Desktop clone completed; actual image/version, local clone contents, first boot and SSH not independently verified.
 - Two-tier documentation framework established and merged as PR #3: docs/ for current human-readable reference, engineering/ for checkpoint, decisions, investigations and assignments.
 - Assignment 002 merged (PR #4, 82ccb65): [source-grounded application behavior investigation](investigations/002_APPLICATION_ARCHITECTURE.md) and proposed regression checks. Verified by static analysis and review; no Linux or equipment test.
 - Assignment 003 merged (PR #5, 3f14136): [protocol investigation](investigations/003_DEVICE_PROTOCOLS.md) and [reference](../docs/PROTOCOLS.md), same source snapshot as 002. Owner confirmed matching Denon Custom Actions intentionally reuse TCP and fixed 100 ms Roku braking is the baseline; adaptive Roku braking was rejected. Static review only; no new equipment tests or Linux implementation.
@@ -31,8 +31,8 @@
 
 ## Next steps
 
-1. Prepare Raspberry Pi OS Lite boot media and optional Lenovo Git clone; completion not yet reported. Recommended initial image: 64-bit Lite with headless SSH and home Wi-Fi configured. Confirm the actual selected image and first boot before updating platform reference.
-2. Proceed with Assignment 005 (hardware reuse). Keep original source read-only; no wholesale migration or Linux application code yet.
+1. Execute Assignment 005 after owner initiation; inventory reuse, signals and validation needs without selecting final wiring or modifying equipment.
+2. When Assignment 005 is reviewed and merged, reconcile Chapter 2 and prepare platform bring-up. Owner reports boot media and Lenovo clone ready; confirm actual image/version and first boot before updating platform reference. Keep original source read-only; no wholesale migration or Linux application code yet.
    Defer decisions on endpoint ordering, cancellation scope and verified state until protocol review and Linux validation.
 3. Once hardware arrives, validate platform defaults, CPython stack and heap management, Linux resource limits, file descriptor counts and runtime memory use. Prioritize standalone LG WSS experiments before application integration.
 4. Pull the latest main in Working Copy after repository updates (local synchronization not independently verified).
