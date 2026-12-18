@@ -47,7 +47,7 @@ Use HTTP POST to the configured Roku, typically port 8060. Tap path is `/keypres
 | Eligible action | Key and behavior |
 | --- | --- |
 | home, back, select, play-pause, mute-toggle | Home, Back, Select, Play, VolumeMute respectively. Exact action/path match for persistent taps. |
-| nav-up/down/left/right, skip-back/forward | Up, Down, Left, Right, Rev, Fwd. Persistent tap or native hold. |
+| nav-up/down/left/right, skip-back/forward | Up, Down, Left, Right, Rev, Fwd. Physical press sends a tap. Sustained presses can add a native hold. |
 | volume-up/down | VolumeUp, VolumeDown. Persistent hold by default, optional keypress per command. |
 | power-toggle, custom and unmatched HTTP | Generic. The mixed recipe uses Power for both toggle directions. Custom Home gets no hold or persistent specialization. |
 
@@ -55,7 +55,7 @@ For navigation/skip and volume the resolver checks membership within each group.
 
 ### Release safety
 
-- Physical navigation taps on press. Skip taps on short release. A still-pending press at 250 ms queues down. Release processing precedes threshold evaluation. Capture the destination across room changes. Failed queue admission for release gates another press and is retried separately. See `controls/physical.py:464-636`, `controls/physical.py:855-887`.
+- David confirmed that press-first behavior is intentional for all four physical navigation arrows and both skips. Each queues a tap on press. A short release sends nothing further. A press still pending at or beyond 250 ms queues keydown, followed by keyup on release. Release processing precedes threshold evaluation. Capture the destination across room changes. Failed queue admission for release gates another press and is retried separately. See `controls/physical.py:134-162`, `controls/physical.py:464-636`, `controls/physical.py:855-887`.
 - Track one button and one volume hold separately. A duplicate button down for the same target/key is a no-op, a competing hold can raise, and pending release blocks replacement. Validate key and endpoint on up. Button safety release is due 30 s from down initiation. See `devices/roku.py:530-682`.
 - Track a volume keydown in either direction before I/O in case delivery is uncertain. After successful keydown start a 2 s cap and 100 ms idle timer. Matching movement extends idle locally from execution time. Reversal, endpoint change or expiry requires release before another down. The earlier adaptive braking experiment used admission interval d in ms, initially 100 ms idle or the same fallback for invalid intervals. Start with 1.5d, subtract (80−d)²/100 for d < 80 and clamp to 60–200 ms (integer ns arithmetic). The adaptive description remains in `/docs/ARCHITECTURE.md:1494-1498`. See `devices/roku.py:257-317`, `devices/roku.py:365-485`.
 - On failed up, retain state and raise. Maintenance can retry after 500 ms then 2 s from the respective failures. Third failure clears local tracking and raises abandonment. Polling an unfinished request consumes no extra attempt. Cancellation spares active release owners and flags tracked holds for release. Full close instead attempts both releases and resets tracking. A busy socket or stalled loop can delay safety deadlines. Local reset cannot prove repeat stopped. See `devices/roku.py:342-362`, `devices/roku.py:456-527`, `devices/roku.py:612-655`.
