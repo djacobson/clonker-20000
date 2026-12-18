@@ -2,7 +2,13 @@
 
 **Status:** Conceptual architecture; no Linux application has yet been implemented.
 
-The Clonker 20000 inherits the first generation's separation of physical controls, generic intent, scheduling, device behavior and networking.
+## Inherited reference behavior
+
+In the Clonker 10000, physical controls and the browser remote share one dispatcher. The Dumb Queue lets eligible work proceed during a Custom Action wait. Adapters continue servicing releases and replies after the queue empties. A queued action, an accepted command and a verified equipment change represent different levels of evidence.
+
+See the [source review and proposed regression checks](../engineering/investigations/002_APPLICATION_ARCHITECTURE.md) for the original behavior and open questions.
+
+## Planned Linux architecture
 
 ```text
 Physical controls / simulated controls

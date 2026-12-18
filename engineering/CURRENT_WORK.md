@@ -1,8 +1,8 @@
 # Current Work
 
-**Chapter:** 1 — Same Monster. Bigger Brain. (complete)
-**Next chapter:** 2 — Engineering Knowledge Transfer
-**Current objective:** Selectively extract transferable engineering knowledge from the working Clonker 10000 implementation before Linux development.
+**Chapter:** 2 — Engineering Knowledge Transfer
+
+**Current objective:** Review [Assignment 002](assignments/002_APPLICATION_ARCHITECTURE.md) and its [application architecture investigation](investigations/002_APPLICATION_ARCHITECTURE.md). The source review is complete on the assignment branch. Owner review and merge are pending.
 
 ## Verified baseline
 
@@ -28,8 +28,9 @@
 
 ## Next steps
 
-1. Plan targeted knowledge-transfer assignments using the actual original repository: architecture and proven behavior; device adapters and protocol knowledge; hardware reuse inventory; CircuitPython-specific mechanisms/workarounds to reevaluate.
-2. Keep source analysis read-only and distinguish verified behavior, observations and hypotheses. No wholesale migration or Linux application code yet.
+1. Review the proposed behavioral invariants, especially ordering, cancellation scope and feedback for unverified state. No Linux architecture decisions were made in Assignment 002.
+2. Plan separate assignments for device adapters and protocols, hardware reuse and CircuitPython-specific workarounds.
+   Keep source analysis read-only and distinguish verified behavior, observations and hypotheses. No wholesale migration or Linux application code yet.
 3. Establish and validate the Linux platform once hardware arrives; prioritize standalone LG WSS experiments before application integration.
 4. Pull the latest main in Working Copy after repository updates (local synchronization not independently verified).
 
