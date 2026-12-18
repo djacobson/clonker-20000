@@ -635,20 +635,30 @@ Automation is welcome. So is opening the enclosure, picking up a soldering iron,
 
 ## Documentation
 
-The second generation uses a streamlined documentation framework. The following technical documents are planned; links will be added as they are established.
+The second generation separates concise engineering reference material from active engineering work and continuity.
+
+### Engineering reference
 
 | Document | Purpose |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Permanent engineering instructions |
-| `docs/ARCHITECTURE.md` | System design and boundaries |
-| `docs/PLATFORM.md` | Operating system and development platform |
-| `docs/HARDWARE.md` | Physical design, components, wiring and power |
-| `docs/PROTOCOLS.md` | Device-specific protocol knowledge |
-| `docs/DEVELOPMENT.md` | Development, testing and deployment |
-| `docs/CURRENT_WORK.md` | Concise rolling engineering checkpoint |
-| `docs/HISTORY.md` | Significant engineering milestones |
+| [Architecture](docs/ARCHITECTURE.md) | System design and boundaries |
+| [Platform](docs/PLATFORM.md) | Operating system and development platform |
+| [Hardware](docs/HARDWARE.md) | Physical design, components, wiring and power |
+| [Protocols](docs/PROTOCOLS.md) | Device-specific protocol knowledge |
+| [Development](docs/DEVELOPMENT.md) | Development, testing and deployment |
+| [History](docs/HISTORY.md) | Significant engineering milestones |
 
-Routine change history belongs in Git. Technical knowledge should have one authoritative home. The original project's extensive documentation remains available in the [Clonker 10000 repository](https://github.com/djacobson/clonker-10000).
+### Engineering work and continuity
+
+| Location | Purpose |
+|---|---|
+| [Current Work](engineering/CURRENT_WORK.md) | Concise rolling engineering checkpoint |
+| [Decisions](engineering/decisions/) | Significant engineering decisions and rationale |
+| [Investigations](engineering/investigations/) | Experimental evidence and unresolved issues |
+| [Assignments](engineering/assignments/) | Authorized implementation work orders |
+
+Human-oriented reference documents describe the system as it stands, not a diary of its development. Active work and AI collaboration context have their own home. Routine change history belongs in Git. Technical knowledge should have one authoritative home. The original project's extensive documentation remains available in the [Clonker 10000 repository](https://github.com/djacobson/clonker-10000).
 
 This is a personal, experimental maker project, not a finished commercial product. The technical documents distinguish implemented features, experimental findings and planned work.
 

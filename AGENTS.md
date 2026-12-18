@@ -92,31 +92,34 @@ Track commanded behavior separately from verified equipment state.
 
 ## Documentation Policy
 
-Documentation exists to explain the system, preserve important engineering knowledge and support efficient development.
+Documentation supports engineering, not administrative overhead. Separate two primary purposes; both humans and AI collaborators may read either area.
 
-It must not become an administrative burden.
+**Human-oriented reference — `docs/`**
 
-Maintain one authoritative location for each technical subject.
+- `README.md` introduces the project; `AGENTS.md` governs engineering collaboration.
+- `docs/ARCHITECTURE.md`: current system design and responsibilities.
+- `docs/PLATFORM.md`: operating system and platform.
+- `docs/HARDWARE.md`: physical design, parts, wiring and power.
+- `docs/PROTOCOLS.md`: device-specific protocol reference.
+- `docs/DEVELOPMENT.md`: development, testing and deployment workflow.
+- `docs/HISTORY.md`: short record of major milestones, not a routine changelog.
 
-- README.md: Public project identity.
-- AGENTS.md: Permanent engineering instructions.
-- docs/ARCHITECTURE.md: Current architecture.
-- docs/PLATFORM.md: Operating system and platform.
-- docs/HARDWARE.md: Physical design and components.
-- docs/PROTOCOLS.md: Device-specific protocol knowledge.
-- docs/DEVELOPMENT.md: Development, testing and deployment.
-- docs/CURRENT_WORK.md: Concise rolling engineering checkpoint.
-- docs/HISTORY.md: Significant engineering milestones.
+These documents should describe what is true now, clearly distinguish implemented, verified and planned work, and replace obsolete descriptions. Do not append chapter-by-chapter progress or experiment diaries. An experiment that does not change the system's established understanding normally does not require a reference-document update.
 
-Keep CURRENT_WORK.md approximately 100 lines or fewer when practical.
+**Engineering work and continuity — `engineering/`**
 
-Replace superseded checkpoint information rather than accumulating narrative.
+- `engineering/CURRENT_WORK.md`: rolling checkpoint for ChatGPT and Codex, approximately 100 lines or fewer when practical.
+- `engineering/decisions/`: important engineering decisions and rationale, including alternatives and relevant tradeoffs.
+- `engineering/investigations/`: controlled experiments, significant evidence, active hypotheses and unresolved issues.
+- `engineering/assignments/`: authorized implementation work orders and approved specifications.
 
-Use Git history for routine change history.
+Replace superseded checkpoint content; do not append a diary. Link to relevant source, commits, decisions and investigations rather than duplicating technical material. Distinguish committed, deployed, simulated and physically tested states. Preserve substantial experimental evidence in the relevant investigation or reproducible tests, not in every document. Create decision and investigation records only when justified. Use Git history for routine changes; completed assignment files can be retired with authorization.
 
-Avoid repeating the same technical explanation in multiple documents.
+ChatGPT is responsible for maintaining collaborative engineering continuity as part of the agreed work, including recognizing stale checkpoints and proposing updates. Start a new chapter or substantial assignment by reading AGENTS.md, engineering/CURRENT_WORK.md and only the relevant supporting material. Before closing a chapter or completing significant work, reconcile the rolling checkpoint and any affected authoritative reference.
 
-When authorized, perform necessary documentation updates directly and present them for review.
+For direct repository updates, obtain the owner's authorization or remain within explicitly authorized standing scope. Small, factual continuity or editorial updates can be performed directly through GitHub when authorized; use Codex for substantial, cross-file or implementation work. The owner need not manually maintain AI context. Neither an engineering discussion nor a checkpoint update authorizes architectural changes, deployment or application implementation.
+
+Maintain one authoritative location per subject. Avoid duplicating the same facts and rationale in multiple documents.
 
 ## Repository and Deployment
 
@@ -144,6 +147,8 @@ For completed assignments, report:
 Keep summaries concise.
 
 Store substantial engineering reports in repository files when explicitly requested rather than producing enormous conversational summaries.
+
+When explicitly authorized by an assignment, push the completed implementation branch to GitHub and open a pull request against main with the summary, validation results and limitations in its description. Do not merge; the owner reviews and authorizes the merge separately. A pull request or repository report is the communication bridge between Codex and ChatGPT; do not require the owner to copy long results between conversations.
 
 ## Final Principle
 
