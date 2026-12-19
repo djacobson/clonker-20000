@@ -1,15 +1,15 @@
 # Current Work
 
-**Chapter:** 3 — Linux Platform Bring-Up (pending hardware)
+**Chapter:** 3 — Linux Platform Bring-Up (L4 next)
 
-**Current objective:** Chapter 2 knowledge transfer is complete. Establish a measured, standalone Linux baseline on the Raspberry Pi Zero 2 W before porting application or device-adapter code. Owner reports microSD flashing and Lenovo clone complete; Pi Zero 2 W not yet received at last report.
+**Current objective:** Chapter 2 knowledge transfer is complete. Establish a measured, standalone Linux baseline on the Raspberry Pi Zero 2 W before porting application or device-adapter code. Physical L1 first boot and initial L2/L3 inventory completed; next establish a recoverable baseline before optimization. Validate development/deployment workflow before adapter or application work.
 
 ## Verified baseline
 
 - New repository: djacobson/clonker-20000; original reference: djacobson/clonker-10000.
 - AGENTS.md is established. Assignment 001 README redesign merged as PR #2; original image assets verified. Temporary board photos added directly afterward.
 - End-to-end GitHub handoff, Codex branch/PR creation, ChatGPT review and owner merge workflow exercised successfully.
-- Raspberry Pi Zero 2 W and supporting hardware ordered, as reported by David; no Linux physical baseline or app implementation yet. Owner reports flashed Raspberry Pi OS boot media and Lenovo GitHub Desktop clone completed; actual image/version, local clone contents, first boot and SSH not independently verified.
+- Owner successfully booted the Zero 2 W with prepared microSD and bench power; SSH from Termius on iPad, hostname and Deco DHCP reservation configured, locale corrected and reconnection observed. Measured OS and resource baseline recorded in [platform reference](../docs/PLATFORM.md) (commit 028a1fb). No Clonker application or physical GPIO integration yet.
 - Two-tier documentation framework established and merged as PR #3: docs/ for current human-readable reference, engineering/ for checkpoint, decisions, investigations and assignments.
 - Assignment 002 merged (PR #4, 82ccb65): [source-grounded application behavior investigation](investigations/002_APPLICATION_ARCHITECTURE.md) and proposed regression checks. Verified by static analysis and review; no Linux or equipment test.
 - Assignment 003 merged (PR #5, 3f14136): [protocol investigation](investigations/003_DEVICE_PROTOCOLS.md) and [reference](../docs/PROTOCOLS.md), same source snapshot as 002. Owner confirmed matching Denon Custom Actions intentionally reuse TCP and fixed 100 ms Roku braking is the baseline; adaptive Roku braking was rejected. Static review only; no new equipment tests or Linux implementation.
@@ -29,17 +29,17 @@
 
 - Track long native sends, GH22C discovery-write EINVAL and GH23A pointer TLS-wrap MemoryError separately. Persistent production failures remain unexplained. Linux behavior is untested.
 - The DFR0969 still interrupts output on charger removal and reboots the Pico. Zero 2 W behavior is untested. Evaluate [unexpected power loss](../docs/PLATFORM.md#unexpected-power-loss) during platform development.
-- Distribution, software baseline, GPIO mapping, enclosure reuse, power, startup and shutdown behavior are not validated.
+- Initial OS and memory/CPU/Wi-Fi baseline established; full package/OpenSSL inventory and measured boot timing remain open. GPIO mapping, enclosure reuse, battery power, shutdown/recovery and application behavior unvalidated.
 - David's own side-by-side board photographs are pending.
 
 ## Chapter 3 — approved task list
 
-All tasks pending physical validation. Preserve the working Clonker 10000.
+L1 completed; L2/L3 initial inventory completed (supplemental measurements pending). L4 next. Preserve the working Clonker 10000.
 
-- L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
-- L2 — Software and OS inventory: kernel, CPython, OpenSSL and installed packages.
-- L3 — Initial system resource baseline: CPU, RAM, swap, storage, boot time and background activity.
-- L4 — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
+- [x] L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
+- [x] L2 — Software and OS inventory: kernel and CPython verified; capture OpenSSL/package inventory before optimization.
+- [x] L3 — Initial system resource baseline: CPU, RAM, swap, storage, temperature, Wi-Fi and load captured; measure boot time and detailed background activity before optimization.
+- L4 (next) — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
 - L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs.
 - L6 — Controlled OS optimization: review candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
 - L7 — Post-optimization resource baseline: compare with L3 and verify connectivity and reboot recovery.
@@ -49,13 +49,14 @@ All tasks pending physical validation. Preserve the working Clonker 10000.
 - L11 — Power-loss and storage resilience: controlled tests only after review; no abrupt power-loss tests on working remote or valuable media. Evaluate atomic saves, RAM diagnostics and filesystem protection without premature selection.
   - Retain DFR0969 and replaceable 18650 cells provisionally. Reevaluate HOLD necessity and possible internal load/energy overhead (unverified resistor hypothesis); measure NORMAL/HOLD cutoff behavior and battery-side consumption. Characterize charger insertion/removal in both modes with dummy load first; historical comparison not confirmed. Measure Pi idle/active/post-shutdown current and actual battery runtime before considering sleep. USB output monitor may miss internal load and brief interruptions; use suitable instrumentation. No hardware or DIP setting change authorized yet.
 - L12 — Final platform backup and recovery validation: capture approved baseline and verify recovery.
+- L13 — Development workflow validation (before any Clonker adapter/application implementation): test Working Copy SSH Upload to an isolated user-owned directory, confirm transfer/update behavior, choose source/runtime/config separation and Python environment; run a minimal non-device test manually through Termius, observe output, stop and rerun it. Verify GitHub-to-Working Copy-to-Pi workflow and repeatability; document verified commands in docs/DEVELOPMENT.md. No systemd service until later; no credentials or runtime data in Git or synchronized source tree.
 
 Record verified platform configuration and service decisions in docs/PLATFORM.md; repeatable backup, restore and maintenance procedures in docs/DEVELOPMENT.md; substantial measurements and rationale in engineering/investigations/. No specific backup utility or service changes selected yet.
 
 ## Subsequent work
 
 - Plan GPIO/fit validation separately; obtain scaled photos, component markings and clearances. No final wiring, power-path selection or integration until reviewed.
-- After platform validation, prioritize standalone LG WSS experiments, then independent adapters and combined transport stress tests. Keep original source read-only; no wholesale migration. Defer endpoint ordering, cancellation scope and verified-state decisions until Linux validation.
+- After platform and development workflow validation, prioritize standalone LG WSS experiments, then independent adapters and combined transport stress tests. Keep original source read-only; no wholesale migration. Defer endpoint ordering, cancellation scope and verified-state decisions until Linux validation.
 
 ## References
 
