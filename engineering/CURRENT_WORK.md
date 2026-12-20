@@ -22,7 +22,7 @@
 - Follow the [owner-reviewed baseline](investigations/004_PLATFORM_WORKAROUNDS.md#owner-reviewed-design-preferences) for the dispatcher, Dumb Queue, diagnostics and integrated CONFIG tools. Preserve proven responsibilities while evaluating implementations independently.
 - Establish and validate Linux before developing application code.
 - Prefer non-blocking Linux network I/O. Concurrency and resource management choices remain open.
-- Human reference stays concise. This checkpoint is replaced as work changes, ideally within about 100 lines.
+- Human reference stays concise. Maintain [Linux customization checklist](../docs/LINUX_CUSTOMIZATION.md) as a separate one-line-per-setting reprovisioning reference; distinguish applied/verified settings from pending changes and keep secrets private. This checkpoint is replaced as work changes, ideally within about 100 lines.
 - ChatGPT guides the workflow and manages continuity; Codex handles substantial authorized changes; David approves engineering decisions and merges.
 
 ## Outstanding issues
@@ -41,7 +41,7 @@ L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critica
 - [x] L3 — Initial system resource baseline: CPU, RAM, swap, storage, temperature, Wi-Fi, load and boot timing captured; detailed service audit in L5.
 - L4 (next) — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
 - L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs. Review measured boot critical chain in docs/PLATFORM.md, especially cloud-init; verify persistent network and SSH configuration before any change. Review network-online dependencies, apt maintenance scheduling and swap sizing. No changes before recovery point.
-- L6 — Controlled OS optimization: review candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
+- L6 — Controlled OS optimization: first evaluate reversible Cloud-init disabling via /etc/cloud/cloud-init.disabled after verifying persistent network configuration; test rollback. Review other candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
 - L7 — Post-optimization resource baseline: compare with L3 and verify connectivity and reboot recovery.
 - L8 — Python memory, stack and runtime resources: measure Python/native allocations, stack and GC behavior.
 - L9 — Networking and socket resources: file descriptors, process/service limits, TCP settings and socket availability.
