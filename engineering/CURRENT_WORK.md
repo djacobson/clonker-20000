@@ -1,8 +1,8 @@
 # Current Work
 
-**Chapter:** 3 — Linux Platform Bring-Up (L4 next)
+**Chapter:** 3 — Linux Platform Bring-Up (L4 archive validation / early L6 trial)
 
-**Current objective:** Chapter 2 knowledge transfer is complete. Establish a measured, standalone Linux baseline on the Raspberry Pi Zero 2 W before porting application or device-adapter code. Physical L1 first boot and initial L2/L3 inventory completed; next establish a recoverable baseline before optimization. Validate development/deployment workflow before adapter or application work.
+**Current objective:** Chapter 2 knowledge transfer is complete. Establish a measured, standalone Linux baseline on the Raspberry Pi Zero 2 W before porting application or device-adapter code. Physical L1 first boot and initial L2/L3 inventory completed; offline recovery demonstrated; archive compression validation pending; first reversible Cloud-init trial applied. Validate development/deployment workflow before adapter or application work.
 
 ## Verified baseline
 
@@ -29,19 +29,19 @@
 
 - Track long native sends, GH22C discovery-write EINVAL and GH23A pointer TLS-wrap MemoryError separately. Persistent production failures remain unexplained. Linux behavior is untested.
 - The DFR0969 still interrupts output on charger removal and reboots the Pico. Zero 2 W behavior is untested. Evaluate [unexpected power loss](../docs/PLATFORM.md#unexpected-power-loss) during platform development.
-- Initial OS and memory/CPU/Wi-Fi baseline established; OpenSSL and boot timing captured; full package manifest remains open. GPIO mapping, enclosure reuse, battery power, shutdown/recovery and application behavior unvalidated.
+- Initial OS and memory/CPU/Wi-Fi baseline established; OpenSSL and boot timing captured; full package manifest remains open. GPIO mapping, enclosure reuse, battery power, comprehensive shutdown/recovery and application behavior unvalidated. Offline restore and SSH successful.
 - David's own side-by-side board photographs are pending.
 
 ## Chapter 3 — approved task list
 
-L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critical chain. L4 next. Preserve the working Clonker 10000.
+L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critical chain. L4 offline recovery passed; compression pending. L6 first trial started early with verified recovery point; L5 audit still pending. Preserve the working Clonker 10000.
 
 - [x] L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
 - [x] L2 — Software and OS inventory: kernel, CPython, OpenSSL and package count verified; retain full package manifest privately before optimization.
 - [x] L3 — Initial system resource baseline: CPU, RAM, swap, storage, temperature, Wi-Fi, load and boot timing captured; detailed service audit in L5.
-- L4 (next) — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
+- L4 (in progress) — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Known-good original card and 31,914,983,424-byte raw image retained; SHA-256 saved and rechecked; restored to 64 GB Endurance A, Win32 Disk Imager Verify Only and boot/SSH passed. Original partition size retained. Initial 7z archive failed integrity test; retry with fresh archive pending; do not remove raw image until archive test and independent decompressed SHA-256 match. Second Endurance card reserved for later recovery.
 - L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs. Review measured boot critical chain in docs/PLATFORM.md, especially cloud-init; verify persistent network and SSH configuration before any change. Review network-online dependencies, apt maintenance scheduling and swap sizing. No changes before recovery point.
-- L6 — Controlled OS optimization: first evaluate reversible Cloud-init disabling via /etc/cloud/cloud-init.disabled after verifying persistent network configuration; test rollback. Review other candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
+- L6 — Controlled OS optimization: first evaluate reversible Cloud-init disabling via /etc/cloud/cloud-init.disabled after verifying persistent network configuration; first disable/reboot passed (20.548 s total vs 28.559 s on same card, zero failed units); rollback and repeatability pending. Review other candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
 - L7 — Post-optimization resource baseline: compare with L3 and verify connectivity and reboot recovery.
 - L8 — Python memory, stack and runtime resources: measure Python/native allocations, stack and GC behavior.
 - L9 — Networking and socket resources: file descriptors, process/service limits, TCP settings and socket availability.
@@ -51,7 +51,7 @@ L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critica
 - L12 — Final platform backup and recovery validation: capture approved baseline and verify recovery.
 - L13 — Development workflow validation (before any Clonker adapter/application implementation): evaluate native Git clone/pull on Pi as preferred default (fast-forward-only updates, identify deployed commit, refuse dirty checkout); test Working Copy SSH Upload separately in isolated sandbox for rapid prototyping. Establish user-owned source/runtime/config separation and Python environment; run, observe, stop and rerun a minimal non-device test through Termius. Evaluate version-controlled shell scripts invoked by Termius Snippets for deployment, version, run and diagnostics; deployment must not overwrite local changes or automatically launch app. Document verified commands in docs/DEVELOPMENT.md. No systemd service until later; no credentials or runtime data in Git or synchronized source tree. Final workflow subject to test results.
 
-Record verified platform configuration and service decisions in docs/PLATFORM.md; repeatable backup, restore and maintenance procedures in docs/DEVELOPMENT.md; substantial measurements and rationale in engineering/investigations/. No specific backup utility or service changes selected yet.
+Record verified platform configuration and service decisions in docs/PLATFORM.md; repeatable backup, restore and maintenance procedures in docs/DEVELOPMENT.md; substantial measurements and rationale in engineering/investigations/. Offline imaging utility validated; compressed archive and final service choices remain pending.
 
 ## Subsequent work
 
