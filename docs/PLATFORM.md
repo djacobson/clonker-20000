@@ -4,7 +4,7 @@
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
-- Application environment: distribution CPython 3.13.5 installed; application dependencies and virtual environment not yet established.
+- Application environment: distribution CPython 3.13.5 installed; OpenSSL 3.5.10 (Python ssl module, Dec 1 2026); application dependencies and virtual environment not yet established. `dpkg-query -W | wc -l` returned 635 package records (not a full package inventory).
 - Preferred device access: SSH from Termius on iPad; successful boot and SSH reconnection after localization. Hostname and DHCP reservation configured by owner; local network details kept outside the repository.
 - Time zone: America/Chicago; synchronized clock; locale changed to en_US.UTF-8; global WLAN regulatory domain US.
 
@@ -29,7 +29,15 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, boot timing, complete package/OpenSSL inventory, battery runtime or GPIO test yet. Service optimization and backup/recovery remain pending. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or GPIO test yet. Service optimization and backup/recovery remain pending. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+
+## Initial boot timing (December 20, 2026)
+
+- Kernel 4.992 s; userspace 23.474 s; systemd total 28.467 s (rounded reported values, firmware excluded).
+- Multi-user target reached 19.559 s into userspace.
+- Reported critical chain includes: filesystem check 1.224 s; cloud-init-main 3.962 s, cloud-init-local 0.861 s, cloud-init-network 0.335 s; D-Bus 0.335 s; NetworkManager 5.643 s; SSH 0.316 s. Cloud-init stages total 5.158 s of activation time.
+- Other long activations reported by `systemd-analyze blame`: apt-daily 3.376 s, apt-daily-upgrade 3.374 s, NetworkManager-wait-online 3.310 s, rpi-resize-swap-file 2.431 s, root device 1.971 s, e2scrub_reap 1.182 s, man-db 1.177 s. Not all are on the critical chain or necessarily part of initial boot.
+- L5/L6 review candidates: cloud-init provisioning and persistent Wi-Fi/SSH settings, network-online dependencies, maintenance timer scheduling, swap sizing and unused Bluetooth. Preserve filesystem checks, security maintenance, networking and recovery. No changes selected or applied. Activation durations do not establish recoverable boot-time savings.
 
 ## Unexpected power loss
 
