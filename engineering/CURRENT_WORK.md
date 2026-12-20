@@ -29,18 +29,18 @@
 
 - Track long native sends, GH22C discovery-write EINVAL and GH23A pointer TLS-wrap MemoryError separately. Persistent production failures remain unexplained. Linux behavior is untested.
 - The DFR0969 still interrupts output on charger removal and reboots the Pico. Zero 2 W behavior is untested. Evaluate [unexpected power loss](../docs/PLATFORM.md#unexpected-power-loss) during platform development.
-- Initial OS and memory/CPU/Wi-Fi baseline established; full package/OpenSSL inventory and measured boot timing remain open. GPIO mapping, enclosure reuse, battery power, shutdown/recovery and application behavior unvalidated.
+- Initial OS and memory/CPU/Wi-Fi baseline established; OpenSSL and boot timing captured; full package manifest remains open. GPIO mapping, enclosure reuse, battery power, shutdown/recovery and application behavior unvalidated.
 - David's own side-by-side board photographs are pending.
 
 ## Chapter 3 — approved task list
 
-L1 completed; L2/L3 initial inventory completed (supplemental measurements pending). L4 next. Preserve the working Clonker 10000.
+L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critical chain. L4 next. Preserve the working Clonker 10000.
 
 - [x] L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
-- [x] L2 — Software and OS inventory: kernel and CPython verified; capture OpenSSL/package inventory before optimization.
-- [x] L3 — Initial system resource baseline: CPU, RAM, swap, storage, temperature, Wi-Fi and load captured; measure boot time and detailed background activity before optimization.
+- [x] L2 — Software and OS inventory: kernel, CPython, OpenSSL and package count verified; retain full package manifest privately before optimization.
+- [x] L3 — Initial system resource baseline: CPU, RAM, swap, storage, temperature, Wi-Fi, load and boot timing captured; detailed service audit in L5.
 - L4 (next) — Backup and restore procedures: offline microSD image via Lenovo; evaluate SSH-based environment backups from PowerShell and Termius, private configuration protection and reproducible setup scripts. Establish a known-good recovery point before optimization; verify restore on spare media.
-- L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs.
+- L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs. Review measured boot critical chain in docs/PLATFORM.md, especially cloud-init; verify persistent network and SSH configuration before any change. Review network-online dependencies, apt maintenance scheduling and swap sizing. No changes before recovery point.
 - L6 — Controlled OS optimization: review candidates with owner before disabling unnecessary services; preserve networking, SSH and recovery access. No speculative tuning.
 - L7 — Post-optimization resource baseline: compare with L3 and verify connectivity and reboot recovery.
 - L8 — Python memory, stack and runtime resources: measure Python/native allocations, stack and GC behavior.
