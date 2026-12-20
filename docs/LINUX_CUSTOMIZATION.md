@@ -12,7 +12,7 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 - [x] Enable SSH and verify remote login.
 - [x] Set time zone to `America/Chicago`.
 - [x] Set locale to `en_US.UTF-8`.
-- [ ] Confirm console keyboard layout is US English (not yet independently verified).
+- [x] Set console keyboard layout to US English (owner confirmed).
 
 ## External network setup
 
