@@ -20,7 +20,7 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 
 ## OS optimization
 
-- [ ] Trial disabling Cloud-init using `sudo touch /etc/cloud/cloud-init.disabled` and reboot; confirm persistent networking first.
+- [x] Disable Cloud-init using `sudo touch /etc/cloud/cloud-init.disabled` and reboot (trial applied; Wi-Fi/SSH and no failed units confirmed; rollback pending).
 - [ ] Verify Cloud-init rollback using `sudo rm /etc/cloud/cloud-init.disabled` and reboot.
 
 Unchecked entries are planned or awaiting verification, not applied settings. Retain Cloud-init packages. Never commit credentials, wireless profiles or private network addresses here.
