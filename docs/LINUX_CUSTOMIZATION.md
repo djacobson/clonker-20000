@@ -20,8 +20,8 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 
 ## OS optimization
 
-- [x] Disable Cloud-init using `sudo touch /etc/cloud/cloud-init.disabled` and reboot (trial applied; Wi-Fi/SSH and no failed units confirmed; rollback pending).
-- [ ] Verify Cloud-init rollback using `sudo rm /etc/cloud/cloud-init.disabled` and reboot.
+- [x] Disable Cloud-init using `sudo touch /etc/cloud/cloud-init.disabled` and reboot (owner accepted; Wi-Fi/SSH and no failed units confirmed after reboot).
+- Restore Cloud-init if needed with `sudo rm /etc/cloud/cloud-init.disabled` and reboot (rollback test deferred by owner).
 
 - [x] Disable Bluetooth service: `sudo systemctl disable --now bluetooth.service` (verified disabled/inactive; radio soft-blocked; reboot verified). Restore with `sudo systemctl enable --now bluetooth.service` and, if needed, `sudo rfkill unblock bluetooth`.
 
