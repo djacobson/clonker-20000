@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 3 — Linux Platform Bring-Up (L4 offline backup validated / L5 audit completed / L6 deferred / L7 completed / L8 next)
+**Chapter:** 3 — Linux Platform Bring-Up (L4 offline backup validated / L5 audit completed / L6 deferred / L7 completed / L8 completed / L9 next)
 
 **Current objective:** Chapter 2 knowledge transfer is complete. Establish a measured, standalone Linux baseline on the Raspberry Pi Zero 2 W before porting application or device-adapter code. Physical L1 first boot and initial L2/L3 inventory completed; offline recovery demonstrated; compressed archive validated; first reversible Cloud-init trial applied; service audit and reboot verification completed. Validate development/deployment workflow before adapter or application work.
 
@@ -34,7 +34,7 @@
 
 ## Chapter 3 — approved task list
 
-L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critical chain. L4 offline recovery and archive validation passed; SSH-based backup evaluation remains open. L5 audit complete; L6 first trial applied and persistence confirmed. Owner deferred further L6 work and accepted the current configuration; L7 resource rebaseline complete; proceed to L8. Preserve the working Clonker 10000.
+L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critical chain. L4 offline recovery and archive validation passed; SSH-based backup evaluation remains open. L5 audit complete; L6 first trial applied and persistence confirmed. Owner deferred further L6 work and accepted the current configuration; L7 resource rebaseline and L8 Python runtime measurements complete; proceed to L9. Preserve the working Clonker 10000.
 
 - [x] L1 — First boot and SSH connectivity: stable bench power, prepared microSD, confirm OS/image, architecture, Wi-Fi and SSH; pull latest main locally as needed.
 - [x] L2 — Software and OS inventory: kernel, CPython, OpenSSL and package count verified; retain full package manifest privately before optimization.
@@ -43,7 +43,7 @@ L1 completed; L2/L3 baseline captured, including OpenSSL and boot timing/critica
 - [x] L5 — System services and background process audit: running/enabled services, timers, sockets, dependencies, startup and resource costs reviewed. Owner approved disabling Bluetooth service and apt-daily, apt-daily-upgrade and man-db timers; other reviewed services/timers retained. Reboot and SSH passed; zero failed units, changes persisted. User-session mpris-proxy still running; possible later review, no change made. See [platform audit](../docs/PLATFORM.md#service-audit-and-post-reboot-verification-december-20-2026) and [customizations](../docs/LINUX_CUSTOMIZATION.md).
 - L6 — Controlled OS optimization: first evaluate reversible Cloud-init disabling via /etc/cloud/cloud-init.disabled after verifying persistent network configuration; first disable/reboot passed (20.548 s total vs 28.559 s on same card, zero failed units); second disabled-state reboot 20.685 s after L5 changes; owner explicitly deferred rollback and isolated comparison on December 20, 2026; retain marker and installed Cloud-init packages. L6 deferred, not fully validated; no additional service changes approved; preserve networking, SSH and recovery access. No speculative tuning.
 - [x] L7 — Post-optimization resource baseline: 415 MiB RAM, 138 MiB used/276 MiB available, zero swap use, 34.3°C, throttled 0x0, Wi-Fi/SSH working, zero failed units. 20.685 s systemd startup (same L5 verification boot). See [current baseline](../docs/PLATFORM.md#current-measured-resource-baseline-l7-december-20-2026). No application workload or battery measurements yet.
-- L8 — Python memory, stack and runtime resources: measure Python/native allocations, stack and GC behavior.
+- [x] L8 — Python memory, stack and runtime resources: default stack/GC and standard-library memory footprint measured; 5 repeated 16 MiB allocations and independent 3-cycle native reclamation test passed; 100 sequential TLS object allocations with one shared context showed flat sampled PSS after initial warmup. No handshakes or networking tested. Retain defaults; no permanent OS changes. See [Python runtime qualification](../docs/PLATFORM.md#python-runtime-qualification-l8-december-20-2026).
 - L9 — Networking and socket resources: file descriptors, process/service limits, TCP settings and socket availability.
 - L10 — Startup, shutdown and recovery behavior: orderly shutdown/restart, Wi-Fi and SSH recovery.
 - L11 — Power-loss and storage resilience: controlled tests only after review; no abrupt power-loss tests on working remote or valuable media. Evaluate atomic saves, RAM diagnostics and filesystem protection without premature selection.
