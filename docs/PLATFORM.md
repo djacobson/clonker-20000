@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; application qualification pending.
+**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; L8 Python runtime baseline qualified; application qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -81,6 +81,14 @@ First before/after observations, not an isolated repeatability or rollback test.
 | Failed system units | — | 0 |
 
 Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transmit are snapshots, not throughput measurements. No material change in idle memory; temperature and signal differences are not controlled comparisons. No measured battery consumption or application performance yet. Retain current configuration for L8/L9 and subsequent testing.
+
+## Python runtime qualification (L8, December 20, 2026)
+
+- Distribution CPython 3.13.5, 64-bit, conventional GIL build; main-thread stack soft limit 8 MiB (hard unlimited), address-space limits unlimited, recursion limit 1000, default thread stack setting, GC enabled with thresholds (2000, 10, 10). Retain defaults; no CircuitPython-specific workarounds selected.
+- Cumulative standard-library import experiment: initial 8.21 MiB RSS / 6.45 MiB PSS; socket, ssl, JSON, HTTP, threading, queue, asyncio, logging and HTTP server plus default TLS context reached 25.92 MiB RSS / 20.51 MiB PSS. These are one-process snapshots, not individual independent module costs or application memory usage.
+- Five repeated 16 MiB bytearray allocations succeeded; traced allocations returned to 0.00 MiB (rounded) each time. PSS initially 8.29 MiB, then plateaued at 24.73 MiB after the second allocation even after deletion/GC. Independent three-cycle repeat: glibc malloc_trim(0) returned 1 and PSS fell from 25.23 to 9.13 MiB (initial 8.84 MiB), demonstrating reclaimable allocator retention.
+- Shared default SSL context and 100 sequential SSLObject/MemoryBIO creation/deletion cycles succeeded: initial PSS 10.31 MiB, context 13.04 MiB, sampled cycles 1/25/50/75/100 all 13.76 MiB with 0.12 MiB traced allocations; after context deletion/GC 13.82 MiB. No cumulative growth observed at sampled points. No handshakes, sockets, network traffic or concurrent TLS sessions exercised.
+- Keep default allocator, GC, stack, swap and runtime settings; manual trimming and tracemalloc are diagnostic tools, not production requirements. No permanent OS changes in L8; actual workload, leaks, fragmentation under varied load and network behavior remain unqualified.
 
 ## Unexpected power loss
 
