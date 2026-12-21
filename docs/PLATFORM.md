@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; optimization in progress and application qualification pending.
+**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; L6 optimization and application qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -29,7 +29,7 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or GPIO test yet. Service optimization in progress; offline recovery demonstrated on new media. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or GPIO test yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
 
 ## Initial boot timing (December 20, 2026)
 
@@ -37,7 +37,7 @@ Onboard audio, camera/display autodetection and VC4 graphics are configured; aud
 - Multi-user target reached 19.559 s into userspace.
 - Reported critical chain includes: filesystem check 1.224 s; cloud-init-main 3.962 s, cloud-init-local 0.861 s, cloud-init-network 0.335 s; D-Bus 0.335 s; NetworkManager 5.643 s; SSH 0.316 s. Cloud-init stages total 5.158 s of activation time.
 - Other long activations reported by `systemd-analyze blame`: apt-daily 3.376 s, apt-daily-upgrade 3.374 s, NetworkManager-wait-online 3.310 s, rpi-resize-swap-file 2.431 s, root device 1.971 s, e2scrub_reap 1.182 s, man-db 1.177 s. Not all are on the critical chain or necessarily part of initial boot.
-- L5/L6 review candidates: cloud-init provisioning and persistent Wi-Fi/SSH settings, network-online dependencies, maintenance timer scheduling, swap sizing and unused Bluetooth. Preserve filesystem checks, security maintenance, networking and recovery. See first Cloud-init trial below. Other changes remain unselected; activation durations alone do not establish recoverable boot-time savings.
+- L5/L6 review candidates: cloud-init provisioning and persistent Wi-Fi/SSH settings, network-online dependencies, maintenance timer scheduling, swap sizing and unused Bluetooth. Preserve filesystem checks, security maintenance, networking and recovery. See first Cloud-init trial below. Activation durations alone do not establish recoverable boot-time savings; see the service audit for subsequent decisions.
 
 ## Current storage and first optimization trial (December 20, 2026)
 
@@ -51,7 +51,17 @@ Onboard audio, camera/display autodetection and VC4 graphics are configured; aud
 | Total | 28.559 s | 20.548 s |
 | Multi-user target (userspace) | 19.611 s | 15.548 s |
 
-Single observations, not a repeatability or rollback test. Total improvement 8.011 s (28.1%); multi-user improvement 4.063 s. Other scheduled activity may explain part of total difference. New reported critical chain includes basic target 8.801 s, D-Bus 0.326 s, NetworkManager 5.909 s and SSH 0.436 s. Re-enable/reboot and repeat measurements before finalizing; see [customizations](LINUX_CUSTOMIZATION.md).
+First before/after observations, not an isolated repeatability or rollback test. Total improvement 8.011 s (28.1%); multi-user improvement 4.063 s. Other scheduled activity may explain part of total difference. New reported critical chain includes basic target 8.801 s, D-Bus 0.326 s, NetworkManager 5.909 s and SSH 0.436 s. Re-enable/reboot and repeat measurements before finalizing; see [customizations](LINUX_CUSTOMIZATION.md).
+
+## Service audit and post-reboot verification (December 20, 2026)
+
+- Originally 13 running service units during SSH login. Retain networking, SSH, Avahi, cron, local console, logging, time synchronization and core service/device management. Bluetooth service disabled; after reboot it remains disabled/inactive and the radio is soft-blocked. The user-session `/usr/bin/mpris-proxy` still runs; review separately if useful. No measured radio power savings yet.
+- Retain enabled service definitions, including NetworkManager-wait-online (no reverse dependencies shown in the loaded-unit snapshot), udisks2 (inactive), and the EEPROM updater (detects unsupported hardware and exits successfully). Cloud-init definitions remain enabled but bypassed by the marker file.
+- Disable apt-daily, apt-daily-upgrade and man-db timers; retain the other six timers (dpkg-db-backup, logrotate, fstrim, tmpfiles-clean, rpi-zram-writeback, e2scrub_all) and cron. Unattended-upgrades was not installed; use the [manual maintenance policy](DEVELOPMENT.md#linux-maintenance). SD advertises discard support; retain defaults for swap and filesystem maintenance.
+- Listener snapshot: SSH TCP 22 and Avahi UDP 5353 plus dynamic UDP ports on IPv4/IPv6. Retain both and the 17 listed local systemd sockets; not an external security scan.
+- After 4.5 hours of uptime with one SSH user: 415 MiB RAM, 145 MiB used, 269 MiB available; zero swap use, load 0.03/0.01/0.00, CPU idle 100% (rounded short vmstat sample), journal usage 1.7 MiB. Largest RSS process NetworkManager (~19 MiB); no compelling resource reduction candidate.
+- Reboot with Cloud-init marker, Bluetooth and three timers disabled: kernel 5.015 s, userspace 15.669 s, reported total 20.685 s; multi-user target 15.666 s into userspace. Wi-Fi/SSH reconnection, zero failed units, six remaining timers, Cloud-init disabled by marker and Bluetooth disabled/inactive with soft block confirmed. RAM 142 MiB used, 272 MiB available; zero swap used.
+- Total startup remains ~28% faster than the 28.559 s pre-optimization observation; the 20.685 s result is 0.137 s slower than the first Cloud-init-disabled boot. No incremental speedup attributable to Bluetooth/timer changes demonstrated. Cloud-init rollback and controlled comparison still pending; L7 full resource rebaseline separate.
 
 ## Unexpected power loss
 
