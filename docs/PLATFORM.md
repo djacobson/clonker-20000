@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 rebaseline and application qualification pending.
+**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; application qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -61,7 +61,26 @@ First before/after observations, not an isolated repeatability or rollback test.
 - Listener snapshot: SSH TCP 22 and Avahi UDP 5353 plus dynamic UDP ports on IPv4/IPv6. Retain both and the 17 listed local systemd sockets; not an external security scan.
 - After 4.5 hours of uptime with one SSH user: 415 MiB RAM, 145 MiB used, 269 MiB available; zero swap use, load 0.03/0.01/0.00, CPU idle 100% (rounded short vmstat sample), journal usage 1.7 MiB. Largest RSS process NetworkManager (~19 MiB); no compelling resource reduction candidate.
 - Reboot with Cloud-init marker, Bluetooth and three timers disabled: kernel 5.015 s, userspace 15.669 s, reported total 20.685 s; multi-user target 15.666 s into userspace. Wi-Fi/SSH reconnection, zero failed units, six remaining timers, Cloud-init disabled by marker and Bluetooth disabled/inactive with soft block confirmed. RAM 142 MiB used, 272 MiB available; zero swap used.
-- Total startup remains ~28% faster than the 28.559 s pre-optimization observation; the 20.685 s result is 0.137 s slower than the first Cloud-init-disabled boot. No incremental speedup attributable to Bluetooth/timer changes demonstrated. Cloud-init rollback and controlled comparison were deferred by owner; L7 full resource rebaseline separate.
+- Total startup remains ~28% faster than the 28.559 s pre-optimization observation; the 20.685 s result is 0.137 s slower than the first Cloud-init-disabled boot. No incremental speedup attributable to Bluetooth/timer changes demonstrated. Cloud-init rollback and controlled comparison were deferred by owner; See L7 resource baseline below.
+
+## Current measured resource baseline (L7, December 20, 2026)
+
+64 GB Endurance development card, dedicated bench power, no application, one SSH user, about five minutes after the L5 verification reboot.
+
+| Measurement | Initial L3 | Current L7 |
+|---|---|---|
+| CPU | 4 Cortex-A53, 600–1000 MHz | All four online; same range; ~800 MHz sampled |
+| Load average (1 minute) | 0.10 | 0.00 (5/15 minute: 0.05/0.03) |
+| RAM (visible / used / available) | 415 / 137 / 277 MiB | 415 / 138 / 276 MiB |
+| Swap | ~415 MiB zram, unused | 414 MiB usable zram, zstd, zero swap used |
+| Root filesystem | 2.3 GiB used, 26 GiB available | Same rounded values, 9% used |
+| CPU temperature | 35.4°C | 34.3°C |
+| Throttling/undervoltage | 0x0 | 0x0 |
+| Wi-Fi | 2.4 GHz, -51 dBm, power save on | 2.4 GHz (2457 MHz), -39 dBm, power save on |
+| Boot time (systemd total) | 28.467 s on original card | 20.685 s on restored card (same boot as L5 verification) |
+| Failed system units | — | 0 |
+
+Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transmit are snapshots, not throughput measurements. No material change in idle memory; temperature and signal differences are not controlled comparisons. No measured battery consumption or application performance yet. Retain current configuration for L8/L9 and subsequent testing.
 
 ## Unexpected power loss
 
