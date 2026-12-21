@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; L6 optimization and application qualification pending.
+**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 rebaseline and application qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -51,7 +51,7 @@ Onboard audio, camera/display autodetection and VC4 graphics are configured; aud
 | Total | 28.559 s | 20.548 s |
 | Multi-user target (userspace) | 19.611 s | 15.548 s |
 
-First before/after observations, not an isolated repeatability or rollback test. Total improvement 8.011 s (28.1%); multi-user improvement 4.063 s. Other scheduled activity may explain part of total difference. New reported critical chain includes basic target 8.801 s, D-Bus 0.326 s, NetworkManager 5.909 s and SSH 0.436 s. Re-enable/reboot and repeat measurements before finalizing; see [customizations](LINUX_CUSTOMIZATION.md).
+First before/after observations, not an isolated repeatability or rollback test. Total improvement 8.011 s (28.1%); multi-user improvement 4.063 s. Other scheduled activity may explain part of total difference. New reported critical chain includes basic target 8.801 s, D-Bus 0.326 s, NetworkManager 5.909 s and SSH 0.436 s. Owner accepted the disabled state and deferred rollback and controlled comparison; see [customizations](LINUX_CUSTOMIZATION.md).
 
 ## Service audit and post-reboot verification (December 20, 2026)
 
@@ -61,7 +61,7 @@ First before/after observations, not an isolated repeatability or rollback test.
 - Listener snapshot: SSH TCP 22 and Avahi UDP 5353 plus dynamic UDP ports on IPv4/IPv6. Retain both and the 17 listed local systemd sockets; not an external security scan.
 - After 4.5 hours of uptime with one SSH user: 415 MiB RAM, 145 MiB used, 269 MiB available; zero swap use, load 0.03/0.01/0.00, CPU idle 100% (rounded short vmstat sample), journal usage 1.7 MiB. Largest RSS process NetworkManager (~19 MiB); no compelling resource reduction candidate.
 - Reboot with Cloud-init marker, Bluetooth and three timers disabled: kernel 5.015 s, userspace 15.669 s, reported total 20.685 s; multi-user target 15.666 s into userspace. Wi-Fi/SSH reconnection, zero failed units, six remaining timers, Cloud-init disabled by marker and Bluetooth disabled/inactive with soft block confirmed. RAM 142 MiB used, 272 MiB available; zero swap used.
-- Total startup remains ~28% faster than the 28.559 s pre-optimization observation; the 20.685 s result is 0.137 s slower than the first Cloud-init-disabled boot. No incremental speedup attributable to Bluetooth/timer changes demonstrated. Cloud-init rollback and controlled comparison still pending; L7 full resource rebaseline separate.
+- Total startup remains ~28% faster than the 28.559 s pre-optimization observation; the 20.685 s result is 0.137 s slower than the first Cloud-init-disabled boot. No incremental speedup attributable to Bluetooth/timer changes demonstrated. Cloud-init rollback and controlled comparison were deferred by owner; L7 full resource rebaseline separate.
 
 ## Unexpected power loss
 
