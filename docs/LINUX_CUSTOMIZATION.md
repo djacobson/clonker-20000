@@ -25,4 +25,7 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 
 - [x] Disable Bluetooth service: `sudo systemctl disable --now bluetooth.service` (verified disabled/inactive; radio soft-blocked; reboot verification pending). Restore with `sudo systemctl enable --now bluetooth.service` and, if needed, `sudo rfkill unblock bluetooth`.
 
+- [x] Disable scheduled APT maintenance and manual-page indexing: `sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer man-db.timer` (all three verified disabled; six remaining timers). Restore with the same unit names and `sudo systemctl enable --now`.
+- [x] Retain other maintenance timers and cron; follow the [manual maintenance policy](DEVELOPMENT.md#linux-maintenance).
+
 Unchecked entries are planned or awaiting verification, not applied settings. Retain Cloud-init packages. Never commit credentials, wireless profiles or private network addresses here.
