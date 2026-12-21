@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; L8 Python runtime baseline qualified; application qualification pending.
+**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; L8 Python runtime and L9 local networking baselines qualified; application qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -89,6 +89,21 @@ Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transm
 - Five repeated 16 MiB bytearray allocations succeeded; traced allocations returned to 0.00 MiB (rounded) each time. PSS initially 8.29 MiB, then plateaued at 24.73 MiB after the second allocation even after deletion/GC. Independent three-cycle repeat: glibc malloc_trim(0) returned 1 and PSS fell from 25.23 to 9.13 MiB (initial 8.84 MiB), demonstrating reclaimable allocator retention.
 - Shared default SSL context and 100 sequential SSLObject/MemoryBIO creation/deletion cycles succeeded: initial PSS 10.31 MiB, context 13.04 MiB, sampled cycles 1/25/50/75/100 all 13.76 MiB with 0.12 MiB traced allocations; after context deletion/GC 13.82 MiB. No cumulative growth observed at sampled points. No handshakes, sockets, network traffic or concurrent TLS sessions exercised.
 - Keep default allocator, GC, stack, swap and runtime settings; manual trimming and tracemalloc are diagnostic tools, not production requirements. No permanent OS changes in L8; actual workload, leaks, fragmentation under varied load and network behavior remain unqualified.
+
+## Networking and socket qualification (L9, December 20, 2026)
+
+- SSH shell limits: open files 1024 soft / 524288 hard, user processes 728, stack 8 MiB soft, locked memory 8 MiB. TCP listen backlog cap 4096; ephemeral ports 32768–60999; TCP receive/send autotuning maxima 3224640 bytes each. Keepalive defaults 7200 s idle, 75 s interval, 9 probes (when enabled on a socket). No resource pressure observed; retain defaults and prefer explicit application deadlines and per-socket settings. Future service limits may differ from the SSH shell.
+- Local Python tests, sequential except the simultaneous socket allocation test:
+
+| Test | Result | Mean cycle time | File-descriptor count |
+|---|---|---:|---|
+| Allocate 64 TCP + 64 UDP sockets | 3 cycles passed | — | 4 → 132 → 4 each cycle |
+| Non-blocking TCP loopback echo | 100 passed | 0.772 ms | 4 → 4 |
+| Non-blocking UDP loopback echo | 100 passed | 0.280 ms | 4 → 4 |
+| Non-blocking TLS handshake, echo and shutdown over loopback TCP | 100 passed | 65.600 ms | 4 → 4 |
+
+- Socket allocation PSS 7.72 MiB initially, 8.20 MiB after the third release. TLS with reused client/server contexts and a temporary locally trusted self-signed certificate negotiated TLS 1.3 / TLS_AES_256_GCM_SHA384; PSS 11.55 MiB initial, 13.56 MiB after context creation, and 14.47 MiB at every sampled release (25/50/75/100) and after socket closure. Final context deletion did not establish that all context references were gone.
+- TLS TCP connection setup used socket timeouts before switching to non-blocking TLS. Times include the entire local cycle, not just handshake or remote latency. Both endpoints ran on the Pi. No descriptor leaks or cumulative sampled memory growth observed in these bounded experiments; process PSS excludes kernel socket memory. No remote TLS/WSS, negative certificate validation, simultaneous active TLS connections, Wi-Fi load or long-duration application test yet. No permanent settings changed. This qualifies local mechanisms, not resolution of the original remote's networking failures.
 
 ## Unexpected power loss
 
