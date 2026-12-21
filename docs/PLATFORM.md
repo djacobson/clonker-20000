@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Initial physical Linux baseline established (L1–L3, December 19, 2026); offline recovery demonstrated; L5 service audit completed; further L6 optimization deferred by owner; L7 post-optimization resource baseline established; L8 Python runtime and L9 local networking baselines qualified; application qualification pending.
+**Status:** Chapter 3 standalone Linux platform qualification completed (L1–L10, December 19–20, 2026, with further L6 work deferred by owner). Offline recovery demonstrated; L8 Python runtime and L9 local networking qualified; orderly restart, cold boot and Wi-Fi recovery demonstrated in L10. Application and battery/power-loss qualification pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -104,6 +104,17 @@ Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transm
 
 - Socket allocation PSS 7.72 MiB initially, 8.20 MiB after the third release. TLS with reused client/server contexts and a temporary locally trusted self-signed certificate negotiated TLS 1.3 / TLS_AES_256_GCM_SHA384; PSS 11.55 MiB initial, 13.56 MiB after context creation, and 14.47 MiB at every sampled release (25/50/75/100) and after socket closure. Final context deletion did not establish that all context references were gone.
 - TLS TCP connection setup used socket timeouts before switching to non-blocking TLS. Times include the entire local cycle, not just handshake or remote latency. Both endpoints ran on the Pi. No descriptor leaks or cumulative sampled memory growth observed in these bounded experiments; process PSS excludes kernel socket memory. No remote TLS/WSS, negative certificate validation, simultaneous active TLS connections, Wi-Fi load or long-duration application test yet. No permanent settings changed. This qualifies local mechanisms, not resolution of the original remote's networking failures.
+
+## L10 — Startup, shutdown and recovery (December 20, 2026)
+
+- Baseline: vendor journal policy is `Storage=volatile`; journal files reside in `/run/log/journal`, with no persistent journal files. Only the current boot appears in journal history. The successful journal-flush service does not override this policy. Retain existing policy; application diagnostics and durable failure records remain separate design concerns.
+- Orderly software reboot: new boot ID, 20.633 s kernel + userspace startup, Wi-Fi and SSH recovered, zero failed units and `throttled=0x0`.
+- Orderly shutdown followed by USB power removal/reconnection: new boot ID, 20.732 s startup, Wi-Fi and SSH recovered, zero failed units, root mounted ext4 `rw,noatime`, temperature 34.9 °C and no reported throttling.
+- Controlled 60 s Wi-Fi radio interruption: transient systemd restore timer verified active before radio disable; restore service succeeded, WLAN reassociated, SSH recovered, boot ID unchanged and zero failed units. This was a local radio interruption, not an access-point outage or an application reconnect test.
+- Final health: system running, zero failed units, load 0.00/0.00/0.00; 415 MiB RAM total, 140 MiB used, 274 MiB available; 414 MiB usable zram swap, unused; root 2.3 GiB used, approximately 26 GiB available (9%); temperature 34.3 °C; `throttled=0x0`; Bluetooth and Cloud-init disabled; six retained maintenance timers; volatile journal 1.7 MiB.
+- Four measured optimized boot times: 20.548, 20.685, 20.633 and 20.732 s (range 0.184 s), approximately 27–28% shorter than the same-card pre-optimization measurement of 28.559 s. These are kernel + userspace measurements, not wall-clock cold-start timing or an isolated causal comparison.
+
+**Result:** L10 passed; Chapter 3 standalone baseline accepted, with the previously noted deferrals. No permanent settings changed during L10. Abrupt power-loss, DFRobot battery transitions, remote LG WSS and application-level recovery remain unqualified.
 
 ## Unexpected power loss
 
