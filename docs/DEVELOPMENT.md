@@ -48,3 +48,9 @@ Get-FileHash .\clonker-pizero-L4-baseline.img -Algorithm SHA256 |
 3. In Win32 Disk Imager select the image and the confirmed target drive, then Write and Verify Only. If Windows cannot lock the volume, close applications accessing it, safely eject/reinsert it, reconfirm the drive and retry as administrator. Do not format Linux partitions.
 4. Shut down/disconnect the Pi before changing cards; boot from the restored card and verify hostname, SSH, storage and runtime. A larger destination may retain the original partition sizes; expansion is optional and has not been performed.
 5. SSH-based file/configuration backups and automated scripts remain to be evaluated separately.
+
+## Linux maintenance
+
+During development, perform deliberate OS updates at least weekly and promptly address security updates. The owner disabled the scheduled APT and manual-page-index timers; see [customization checklist](LINUX_CUSTOMIZATION.md). Unattended-upgrades was not installed at the audit. Retain APT and manual pages, other systemd maintenance timers and cron. The timer changes do not disable package-triggered or manually invoked maintenance.
+
+Use stable power and a verified recovery point for updates. Proposed manual sequence (not yet exercised as a maintenance workflow): `sudo apt update`, `apt list --upgradable`, review changes, then `sudo apt upgrade` with owner approval; verify system health and reboot when appropriate. Record relevant version changes before further qualification tests. Revisit scheduling and automated security maintenance for production after power characterization.
