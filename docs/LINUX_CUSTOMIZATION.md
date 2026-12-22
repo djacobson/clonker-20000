@@ -28,4 +28,14 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 - [x] Disable scheduled APT maintenance and manual-page indexing: `sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer man-db.timer` (all three verified disabled; six remaining timers after reboot). Restore with the same unit names and `sudo systemctl enable --now`.
 - [x] Retain other maintenance timers and cron; follow the [manual maintenance policy](DEVELOPMENT.md#linux-maintenance).
 
+## Storage and persistence (L11)
+
+- [x] Retain writable ext4 root filesystem with journaling and `noatime`; retain the FAT boot partition and existing filesystem check order.
+- [x] Back up `/etc/fstab` with `sudo cp -a /etc/fstab /etc/fstab.pre-l11`. Edit only the root mount options from `defaults,noatime` to `defaults,noatime,errors=remount-ro`.
+- [x] Validate with `sudo findmnt --verify --verbose`, reboot, and confirm `findmnt -no SOURCE,FSTYPE,OPTIONS /` and `grep '^errors=' /proc/fs/ext4/mmcblk0p2/options` report `errors=remount-ro`. Verified December 22, 2026: 20.708 s boot, zero failed units, `throttled=0x0`, SSH operational.
+- Rollback if needed: `sudo cp -a /etc/fstab.pre-l11 /etc/fstab`, validate, then reboot. Rollback not tested.
+- [x] Retain existing volatile system journal, RAM-backed `/tmp` and `/run`, zram swap, default Linux write-back settings, ext4 ordered data mode, barriers and five-second journal commit interval. No periodic system-wide sync or read-only overlay added.
+
+Application-level durable writes are planned for `clonker/system/storage.py`; implementation and extended power-loss write-integrity testing are deferred. The error policy limits further writes after detected filesystem errors; it does not guarantee power-loss durability.
+
 Unchecked entries are planned or awaiting verification, not applied settings. Retain Cloud-init packages. Never commit credentials, wireless profiles or private network addresses here.
