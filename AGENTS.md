@@ -157,3 +157,11 @@ Automate the administrative burden, not the enjoyment of engineering.
 The Clonker is both a working engineering project and an enjoyable hobby.
 
 The marketing department remains disbanded.
+
+## Historical engineering knowledge transfer
+
+Before designing each Linux subsystem, review the corresponding Clonker 10000 production modules, standalone tests, experimental results and engineering history. Apply this to networking, controls, display, dispatching, configuration, diagnostics and other subsystems.
+
+Distinguish established hardware and device behavior, proven design decisions, rejected approaches and platform-specific workarounds. Record only the relevant findings and source pointers incrementally. Keep the original repository as the historical archive.
+
+Avoid repeating settled investigations without a specific engineering reason. Focus experiments on Linux APIs, libraries, implementation differences and unanswered questions. Run representative regressions for behavior worth preserving and retain useful new standalone tests for later qualification.
