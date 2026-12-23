@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 5 — Architecture & Separation of Concerns (review complete). Chapter 6 — Linux Transport Engineering (proposed next).
+**Chapter:** 6 — Linux Transport Engineering. Assignment 008 investigation complete for owner review.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
@@ -27,11 +27,11 @@
 - Linux-native offline imaging, SSH backup, full package manifest, reproducible deployment script source and actual rollback/fast-forward update validation as needed.
 - GPIO mapping, fit, owner board photos, remote LG WSS and combined adapter stress. Track native send stalls, GH22C EINVAL and GH23A MemoryError separately; Linux local tests do not resolve original failures.
 
-## Chapter 6 — proposed starting point
+## Chapter 6 — transport evaluation
 
-- Review CircuitPython transport code, standalone tests and failure history alongside Linux library evaluation. Start with LG WSS and a WS comparison. Check timeout, retry and diagnostic visibility before equipment trials. Local TLS results provide no remote WSS assurance.
-- Qualify individual transports side by side with the original, then adapters under equivalent workloads as appropriate. Preserve reusable standalone tests. Include mixed-device stress before application core development.
-- Keep the sequence flexible. Prefer non-blocking production I/O. Implementation, deployment and equipment trials require separate authorization.
+- [008 evidence and proposed gates](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md). Codex loopback only. WS/WSS receive cancellation and reuse passed. Descriptor counts recovered, WSS memory stability remains open. One aiohttp GET reached a disconnecting peer twice. Exclude that mode for commands.
+- Proposed next, subject to approval, is standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
+- Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
 
 ## References
 
