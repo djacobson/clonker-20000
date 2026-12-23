@@ -1,29 +1,15 @@
 # Current Work
 
-**Chapter:** 4 — Power, Persistence & Recovery (closed December 22, 2026); Chapter 5 — Architecture & Separation of Concerns (next).
+**Chapter:** 5 — Architecture & Separation of Concerns (review complete). Chapter 6 — Linux Transport Engineering (proposed next).
 
-**Objective:** Review original architecture and Linux design boundaries before application implementation. Preserve working Clonker 10000.
+**Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
-## Verified baseline
+## Architecture baseline
 
-- New repository: djacobson/clonker-20000; original reference: djacobson/clonker-10000.
-- AGENTS.md is established. Assignment 001 README redesign merged as PR #2; original image assets verified. Temporary board photos added directly afterward.
-- End-to-end GitHub handoff, Codex branch/PR creation, ChatGPT review and owner merge workflow exercised successfully.
-- Owner successfully booted the Zero 2 W with prepared microSD and bench power; SSH from Termius on iPad, hostname and Deco DHCP reservation configured, locale corrected and reconnection observed. Measured OS and resource baseline recorded in [platform reference](../docs/PLATFORM.md) (commit 028a1fb). No Clonker application or physical GPIO integration yet.
-- Two-tier documentation framework established and merged as PR #3: docs/ for current human-readable reference, engineering/ for checkpoint, decisions, investigations and assignments.
-- Assignment 002 merged (PR #4, 82ccb65): [source-grounded application behavior investigation](investigations/002_APPLICATION_ARCHITECTURE.md) and proposed regression checks. Verified by static analysis and review; no Linux or equipment test.
-- Assignment 003 merged (PR #5, 3f14136): [protocol investigation](investigations/003_DEVICE_PROTOCOLS.md) and [reference](../docs/PROTOCOLS.md), same source snapshot as 002. Owner confirmed matching Denon Custom Actions intentionally reuse TCP and fixed 100 ms Roku braking is the baseline; adaptive Roku braking was rejected. Static review only; no new equipment tests or Linux implementation.
-- Assignment 004 merged (PR #6, 2813d4e): [platform mechanisms and owner-reviewed preferences](investigations/004_PLATFORM_WORKAROUNDS.md). Early TCP import present in original source; production qualification remains open. No experiments run or Linux implementation selected.
-
-- Assignment 005 merged (PR #7, b1af2a0): [hardware reuse investigation](investigations/005_HARDWARE_REUSE.md), [hardware reference](../docs/HARDWARE.md) and [unexpected power loss considerations](../docs/PLATFORM.md#unexpected-power-loss). Owner confirmed installed 1.3-inch 128×64 SH1106, intentional press-first arrows and skips (002/003 corrected), and continued Pico reboots on DFR0969 charger removal. Static review only; Zero 2 W fit and wiring untested; power transition results below.
-
-## Decisions and constraints
-
-- Follow the [owner-reviewed baseline](investigations/004_PLATFORM_WORKAROUNDS.md#owner-reviewed-design-preferences) for the dispatcher, Dumb Queue, diagnostics and integrated CONFIG tools. Preserve proven responsibilities while evaluating implementations independently.
-- Standalone Linux and development workflow established; application qualification remains open.
-- Prefer non-blocking Linux network I/O. Concurrency and resource management choices remain open.
-- Human reference stays concise. Maintain [Linux customization checklist](../docs/LINUX_CUSTOMIZATION.md) as a separate one-line-per-setting reprovisioning reference; distinguish applied/verified settings from pending changes and keep secrets private. This checkpoint is replaced as work changes, ideally within about 100 lines.
-- ChatGPT guides the workflow and manages continuity; Codex handles substantial authorized changes; David approves engineering decisions and merges.
+- [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
+- Standalone platform and development workflow established. No Linux application, remote transport qualification or physical GPIO integration yet. No library, execution model or detailed module hierarchy selected.
+- Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and paced Denon TCP for matching Custom Actions.
+- Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
 
 ## Completed platform work
 
@@ -41,9 +27,11 @@
 - Linux-native offline imaging, SSH backup, full package manifest, reproducible deployment script source and actual rollback/fast-forward update validation as needed.
 - GPIO mapping, fit, owner board photos, remote LG WSS and combined adapter stress. Track native send stalls, GH22C EINVAL and GH23A MemoryError separately; Linux local tests do not resolve original failures.
 
-## Chapter 5 — proposed first assignment
+## Chapter 6 — proposed starting point
 
-Read AGENTS.md, this checkpoint, docs/ARCHITECTURE.md and investigations 002–005. Conduct read-only comparative Codex audit of djacobson/clonker-10000 and djacobson/clonker-20000; owner approves scope before submission. Examine module organization, dependency direction, separation of concerns, global state/import order, dispatcher and Dumb Queue, adapters vs transports, hardware, custom actions, integrated config/editor, Flight Recorder and numeric diagnostics. Distinguish proven behavior from CircuitPython-specific mitigations. Preserve owner-approved non-blocking default with per-adapter choice, Denon TCP custom actions, and owner-reviewed Roku braking policy as documented; reconcile discrepancies with owner. Recommend minimal Linux boundaries, testability and migration order without wholesale port or premature abstractions. No implementation or hardware changes in audit. Record findings in engineering/investigations and update architecture only after review. Then plan standalone remote LG WSS experiments and independent adapter qualification.
+- Review CircuitPython transport code, standalone tests and failure history alongside Linux library evaluation. Start with LG WSS and a WS comparison. Check timeout, retry and diagnostic visibility before equipment trials. Local TLS results provide no remote WSS assurance.
+- Qualify individual transports side by side with the original, then adapters under equivalent workloads as appropriate. Preserve reusable standalone tests. Include mixed-device stress before application core development.
+- Keep the sequence flexible. Prefer non-blocking production I/O. Implementation, deployment and equipment trials require separate authorization.
 
 ## References
 
