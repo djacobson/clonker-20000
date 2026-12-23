@@ -18,7 +18,7 @@ GitHub is the shared authoritative engineering record. David is the project owne
 
 Avoid transferring long reports manually between chats. Use GitHub files and PR descriptions as the communication bridge. Distinguish repository verification, local automated checks and actual physical hardware testing.
 
-No Linux deployment or test commands have yet been established. Add verified setup and test instructions here when available.
+Verified deployment and test commands are documented below.
 
 ## Offline microSD backup and recovery (Windows)
 
@@ -54,3 +54,27 @@ Get-FileHash .\clonker-pizero-L4-baseline.img -Algorithm SHA256 |
 During development, perform deliberate OS updates at least weekly and promptly address security updates. The owner disabled the scheduled APT and manual-page-index timers; see [customization checklist](LINUX_CUSTOMIZATION.md). Unattended-upgrades was not installed at the audit. Retain APT and manual pages, other systemd maintenance timers and cron. The timer changes do not disable package-triggered or manually invoked maintenance.
 
 Use stable power and a verified recovery point for updates. Proposed manual sequence (not yet exercised as a maintenance workflow): `sudo apt update`, `apt list --upgradable`, review changes, then `sudo apt upgrade` with owner approval; verify system health and reboot when appropriate. Record relevant version changes before further qualification tests. Revisit scheduling and automated security maintenance for production after power characterization.
+
+## Pi development and deployment (L13)
+
+The user-owned installation is rooted at `~/clonker-20000/`: app/ is the native Git checkout, dev/ is the disposable Working Copy transfer tree, venv/ is the Python environment, runtime/ holds application data outside source, and bin/ holds local maintenance scripts. GitHub main remains authoritative. Keep secrets and runtime data out of both synchronized source trees.
+
+Install Git and python3-venv using APT; create the environment with `python3 -m venv ~/clonker-20000/venv`. Use its Python/pip rather than system-wide pip. Python 3.13.5 verified. Pi Git access uses a dedicated read-only deploy key and SSH host alias github-clonker20000; keep private keys private and verify host fingerprints. Clone the repository into app/ using that alias.
+
+Production: run `~/clonker-20000/bin/deploy.sh`. The local script checks main and a clean working tree, pulls fast-forward-only and reports previous/current commit. Clean no-op deployment and refusal of dirty checkout and non-main branch tested; no automatic app launch. For rollback, review the desired commit and deployment procedure with owner before changing checkout; no rollback tested.
+
+Rapid experiments: Working Copy repository menu > SSH Command; server is the private Pi SSH endpoint, Remote is /home/clonker/clonker-20000/dev/, Local blank selects repository root. Verify host fingerprint. Command example: `../venv/bin/python deployment_test.py`. Initial upload, unchanged-file skip, new and modified file upload, remote execution and console output verified. Local deletion did NOT remove remote file; manually remove stale files or refresh disposable dev tree when needed. Blank Remote uploaded into home; explicitly set dev path. A validation error ("Cannot validate upload without visible presenter") occurred once; a fresh visible command session succeeded. Do not target app/ or runtime/. Remote changes may be downloaded; keep generated/private data outside synchronized tree. Test script removed after qualification.
+
+Termius snippets (target clonker-pizero, close session after running off), all tested:
+
+- Clonker - Deploy: `~/clonker-20000/bin/deploy.sh`
+- Clonker - Status: `git -C ~/clonker-20000/app status; git -C ~/clonker-20000/app log -1 --oneline`
+- Clonker - Platform: hostname; uptime; free -h; df -h /; vcgencmd measure_temp; vcgencmd get_throttled; systemctl --failed --no-pager
+- Clonker - Dev Shell: `cd ~/clonker-20000/dev && source ../venv/bin/activate`
+- Clonker - App Shell: `cd ~/clonker-20000/app && source ../venv/bin/activate`
+
+Use deactivate and cd ~ to leave the interactive environment. No application service or device dependencies yet.
+
+## Optimized baseline archive (L12)
+
+December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the larger card retains original partition sizes. Image was 31,914,983,424 bytes. Verify Only failed twice at different sectors, then passed after restarting Imager. Raw SHA-256 matched on repeated reads: 1D5C84EE2897AD436071E1E575794CC8DC3006F8D8A448B3B862C8AD156402AF. First multithreaded archive failed CRC; single-thread Normal LZMA2 v2 passed. Archive Clonker20000_Optimized_Baseline_2026-12-22-v2.7z (542,602,881 bytes), companion .sha256 created. Use -mmt=1 for future compression on this Lenovo, test with 7z t -scrcSHA256 and compare decompressed data hash to raw hash. Cause of intermittent failures unknown. Physical restore of this particular archive not tested; retain earlier verified recovery point and separate private copies. Linux-native offline imaging and SSH backups remain future investigations.
