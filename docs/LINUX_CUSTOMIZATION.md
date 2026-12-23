@@ -42,9 +42,53 @@ Unchecked entries are planned or awaiting verification, not applied settings. Re
 
 ## Development environment (L13)
 
-- [x] Install Git and python3-venv; create user-owned ~/clonker-20000 layout with app, dev, runtime, venv and bin.
-- [x] Configure dedicated read-only GitHub deploy key and SSH alias; verify clone and guarded deployment script.
-- [x] Configure Working Copy SSH Command to isolated dev/ and five Termius snippets; see DEVELOPMENT.md.
-- [x] Verify Python 3.13.5 venv execution; no systemd application service or application dependencies installed.
+- [x] Install Git and Python virtual environment support; create the user-owned installation layout. Run as `clonker` (use sudo only for APT):
 
-Keep private SSH material and network addresses outside Git. No further OS optimization applied.
+```sh
+sudo apt update
+sudo apt install git python3-venv
+mkdir -p ~/clonker-20000/{app,dev,runtime,bin}
+python3 -m venv ~/clonker-20000/venv
+```
+
+- [x] Configure a dedicated read-only GitHub deploy key. The following is a reconstruction example; the key filename is illustrative. Do not overwrite an existing key.
+
+```sh
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+ssh-keygen -t ed25519 -f ~/.ssh/clonker20000_deploy
+cat ~/.ssh/clonker20000_deploy.pub
+```
+
+Add only the public key in the repository's Settings > Deploy keys, leaving write access unchecked. Add the following entry to `~/.ssh/config`, preserving existing entries and adjusting the key filename if needed:
+
+```sshconfig
+Host github-clonker20000
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/clonker20000_deploy
+    IdentitiesOnly yes
+```
+
+```sh
+chmod 600 ~/.ssh/config
+ssh -T github-clonker20000
+git clone git@github-clonker20000:djacobson/clonker-20000.git ~/clonker-20000/app
+```
+
+Verify GitHub's host fingerprint before accepting it. Successful GitHub SSH authentication reports that shell access is unavailable (a nonzero exit status is normal). Clone only into an empty or absent app directory.
+
+- [x] Install the local guarded deployment script at `~/clonker-20000/bin/deploy.sh`. Its tested behavior is documented in [DEVELOPMENT.md](DEVELOPMENT.md#pi-development-and-deployment-l13). Restore the actual script from a trusted backup; its canonical source has not yet been committed to Git.
+
+```sh
+chmod +x ~/clonker-20000/bin/deploy.sh
+~/clonker-20000/bin/deploy.sh
+git -C ~/clonker-20000/app status
+~/clonker-20000/venv/bin/python --version
+~/clonker-20000/venv/bin/python -m pip --version
+```
+
+- [x] Verify clean main checkout and Python 3.13.5 venv execution on the qualified baseline.
+- [x] Configure Working Copy SSH Command to isolated dev/ and five Termius snippets; see [DEVELOPMENT.md](DEVELOPMENT.md#pi-development-and-deployment-l13).
+
+These commands reconstruct the established layout and access model; the complete sequence has not been rerun on a fresh image. No systemd application service or application dependencies installed. Keep private SSH material and network addresses outside Git. No further OS optimization applied.
