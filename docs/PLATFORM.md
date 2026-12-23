@@ -1,10 +1,10 @@
 # Platform
 
-**Status:** Chapter 3 standalone Linux platform qualification completed (L1–L10, December 19–20, 2026, with further L6 work deferred by owner). Offline recovery demonstrated; L8 Python runtime and L9 local networking qualified; orderly restart, cold boot and Wi-Fi recovery demonstrated in L10. Application and battery/power-loss qualification pending.
+**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; application, GPIO and extended storage testing remain pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
-- Application environment: distribution CPython 3.13.5 installed; OpenSSL 3.5.10 (Python ssl module, Dec 1 2026); application dependencies and virtual environment not yet established. `dpkg-query -W | wc -l` returned 635 package records (not a full package inventory).
+- Application environment: distribution CPython 3.13.5 installed; OpenSSL 3.5.10 (Python ssl module, Dec 1 2026); virtual environment established in L13; application dependencies pending. `dpkg-query -W | wc -l` returned 635 package records (not a full package inventory).
 - Preferred device access: SSH from Termius on iPad; successful boot and SSH reconnection after localization. Hostname and DHCP reservation configured by owner; local network details kept outside the repository.
 - Time zone: America/Chicago; synchronized clock; locale changed to en_US.UTF-8; global WLAN regulatory domain US.
 
@@ -118,8 +118,18 @@ Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transm
 
 ## Unexpected power loss
 
-The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W has yet to undergo this test. Evaluate the following options during platform development. No mechanism has been selected or implemented.
+The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W transition tests are recorded in L11 below. Application-level mechanisms remain unimplemented.
 
 - **Durable atomic configuration saves and backup recovery.** Test interruption during each save stage. Check that startup can recover a complete, valid configuration and that acknowledged changes survive restart. Include a damaged primary and a missing or invalid backup.
 - **RAM-based diagnostics and fewer routine storage writes.** Identify frequent writes and measure how much diagnostic evidence would disappear on power loss. Decide what must survive for troubleshooting.
 - **Raspberry Pi read-only or overlay filesystems.** Assess protection of the base system, how configuration and backups would persist, and how maintenance and updates would work. Verify which changes survive reboot.
+
+## L11 — Power and persistence qualification
+
+DFR0969 battery pack tested on expendable microSD, bare Zero 2 W with terminal HAT. NORMAL meter-only load cut off after 15–20 s; Pico test load ~41–43 mA stayed on for minutes. Zero battery boot succeeded (5.120 V, 132 mA); charger insertion survived in NORMAL and HOLD (output ~4.75 V). Charger removal rebooted Pi and meter in all three NORMAL trials and one HOLD trial; SSH recovered, no failed units or postboot throttling, no matching filesystem I/O errors in inspected logs. No scope measurement; interruption duration and long-term storage integrity unknown. HOLD does not prevent transition reboot. Halted Pi in HOLD drew ~47 mA / 0.241 W; pack remained on in NORMAL after shutdown even without meter for 60 s. Physical power disconnect needed; no native wake-on-LAN after poweroff. NORMAL provisional for 20000, HOLD retained for original remote. Battery runtime and battery-side HOLD overhead unqualified.
+
+Retain writable ext4, ordered data, barriers, five-second journal commit, default dirty-page settings, volatile journal and RAM-backed temporary directories. Root errors=remount-ro applied and verified (PR #8; 20.708 s boot, zero failed units). No overlay or periodic global sync. Planned storage module clonker/system/storage.py: caller validates content; durable last-known-good backup, same-directory temporary write, flush/fsync, atomic replace, directory fsync, report success only after durability steps; cleanup and propagate failures. Implementation and interrupted-write tests deferred.
+
+Read-only boot investigation: NetworkManager activation 6.113 s, including ~4.781 s log gap near settings/Netplan generation (cause not proven); actual network startup complete ~23.7 s after kernel start vs systemd total ~20.7 s. WPA association/handshake fast; DHCP ~2.2 s. No changes. Deferred L6 candidate: on spare media compare reversible NetworkManager disablement with systemd-networkd + wpa_supplicant, preserving DHCP reservation, Wi-Fi power policy, SSH and reconnect behavior; benchmark actual network readiness and adapter compatibility. Keep vendor packages and rollback path.
+
+L12 optimized archive verified by CRC and original image SHA-256; see DEVELOPMENT.md. L13 final idle snapshot after 6h37m: 276 MiB available RAM, 12 MiB swap used, root 9%, 35.4°C, throttled=0x0, zero failed units. No application workload qualified.
