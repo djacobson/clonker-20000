@@ -1,38 +1,38 @@
 # Architecture
 
-**Status:** Conceptual architecture; no Linux application has yet been implemented.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). The Linux application has yet to be implemented or qualified.
 
-## Inherited reference behavior
+## From input to equipment
 
-In the Clonker 10000, physical controls and the browser remote share one dispatcher. The Dumb Queue lets eligible work proceed during a Custom Action wait. Adapters continue servicing releases and replies after the queue empties. A queued action, an accepted command and a verified equipment change represent different levels of evidence.
+Physical controls, simulated controls and the CONFIG Test Remote share a command path. Controls express intent without knowing equipment protocols.
 
-See the [source review and proposed regression checks](../engineering/investigations/002_APPLICATION_ARCHITECTURE.md) for the original behavior and open questions.
+| Responsibility | Question it answers |
+|---|---|
+| Dispatcher and Dumb Queue | When may this action or next Custom Action step run? |
+| Device router | Where does the active room configuration direct it? |
+| Device adapter | How does this equipment perform the operation? |
+| Transport | How are messages exchanged over the network? |
 
-## Planned Linux architecture
+The Dumb Queue bounds pending work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
 
-```text
-Physical controls / simulated controls
-                |
-          Action dispatcher <--- Room / device configuration
-                |
-            Dumb Queue
-                |
-          Device adapters
-                |
-        Shared network facilities
-                |
-          Linux networking
-                |
-          Home theater equipment
-```
+For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Significant execution failures normally cancel pending work globally. Necessary cleanup survives cancellation, though an unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
 
-This is a conceptual model, not a commitment to a particular Python concurrency or transport implementation.
+Equipment owns its state. The remote keeps operational information such as holds and predicted toggle directions. Queue admission, command acceptance and verified equipment changes are different observations.
 
-- Inputs express generic intent, independent of equipment protocols.
-- Configuration selects the active room and device destinations.
-- Scheduling coordinates command execution, waits and recovery.
-- Adapters own manufacturer-specific behavior and connection management.
-- Track commanded behavior separately from verified equipment state.
-- Prefer mature libraries and operating system facilities. Reevaluate CircuitPython-specific workarounds before transferring them.
+## Application and feedback
 
-The original [Clonker 10000 architecture](https://github.com/djacobson/clonker-10000/blob/main/docs/ARCHITECTURE.md) is the engineering reference. Linux execution model, configuration schema and diagnostic implementation remain open.
+Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical controls keep pin assignments centralized and coordinate dedicated input handlers. The display accepts simple status messages and manages OLED updates, replacement and expiry.
+
+Application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
+
+## RUN and CONFIG
+
+RUN is the primary responsiveness benchmark. CONFIG enables the integrated administrative web interface. The Configuration Editor, recipe chooser, Test Remote and pairing workflows retain the Clonker 10000 experience. Web requests delegate to the same underlying services as the rest of the application.
+
+The initial configuration contract is Clonker 10000 v5 JSON. Compatibility in both directions for supported features still needs verification. Validate and prepare configuration at controlled boundaries. Commands read one authoritative active configuration without repeatedly parsing it.
+
+Unchanged saves leave operation alone. Changed saves may temporarily interrupt controls while preserving safe cancellation, release handling and [durable storage and recovery](PLATFORM.md). CONFIG otherwise needs reasonable physical responsiveness.
+
+## Linux design choices
+
+Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Execution model, libraries, module layout and activation sequence remain open.

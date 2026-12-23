@@ -1,0 +1,110 @@
+# Application architecture decision
+
+**Status:** Accepted direction for Clonker 20000 following Chapter 5 owner review. Implementation and qualification pending.
+
+This record governs where it differs from [Assignment 006](../investigations/006_COMPARATIVE_ARCHITECTURE.md). That independent investigation remains the source for traces, risks and proposed experiments. Its proposed file tree and experiment order are illustrative. Below, **Decision** records required behavior or responsibility, **Preference** guides tradeoffs, and **Open** marks choices still to make. Examples do not commit the project to an implementation.
+
+## 5.1.01 — LG pairing ownership
+
+**Decision.** Pairing belongs to the LG adapter. Registration, credentials and connection state are closely related. The separate, tightly coupled pairing file in Clonker 10000 was intentional and reflected CircuitPython dependency constraints.
+
+**Open.** Keep the option of a separate file within that subsystem despite the single LG file in 006. Review shared mutable state, imports and session dependencies on Linux. Legitimate internal coupling alone does not justify another abstraction.
+
+## 5.1.02 — Main application responsibilities
+
+**Decision.** Main composes the application, coordinates work and manages lifecycle. Each subsystem handles its own processing, instrumentation and resources, including cleanup. This keeps startup, normal operation and shutdown readable.
+
+**Preference.** Favor clear boundaries. Require measurements before making performance exceptions.
+
+**Open.** Execution and concurrency model. The asyncio scheduler and limited blocking offload suggested in 006 remain hypotheses for evaluation.
+
+## 5.1.03 — Device routing
+
+**Decision.** The dispatcher determines **when** work is eligible. The router determines **where** the configured operation goes. The adapter determines **how** to perform it. Keep device knowledge out of generic scheduling.
+
+**Preference.** Make routing visible without burdening it with protocol handling, session lifecycle or unrelated coordination. The original device_adapters.py spans several of these concerns.
+
+**Open.** Routing may have its own module, for example device_router.py. Neither direct session calls as sketched in 006 nor a separate routing framework is required.
+
+## 5.1.04 — Configuration data ownership and access
+
+**Decision.** Maintain one authoritative validated active configuration. Parse, validate and prepare at controlled boundaries such as load and save. Provide efficient read-only access during command execution without repeated normalization, validation or needless copies. Routes must agree with active data. Keep live connections, gesture state and toggle predictions separate.
+
+An unchanged save must leave active work and sessions alone. A changed save must preserve configuration integrity and cleanup for the original destinations. Never reinterpret old work using new routes. Persistence and activation can fail independently.
+
+**Open.** Representation, delivery, publication and activation sequence. The revisioned snapshot and detailed transition in 006 are candidates. See 5.1.09 for durability.
+
+## 5.1.05 — Administrative web subsystem
+
+**Decision.** Keep integrated administration with the HTTP listener controlled by CONFIG and unavailable in RUN. Web handlers delegate validation and saving to configuration services, commands to shared dispatch, pairing to LG and diagnostic retrieval to application diagnostics. This keeps browser and physical operation consistent.
+
+**Preference.** Use mature HTTP server facilities where appropriate. Avoid splitting files or creating a separate process solely for architectural symmetry.
+
+**Open.** Server, internal organization and naming. admin_web.py is one possibility.
+
+## 5.1.06 — Functional subsystem organization
+
+**Decision.** Group code by function. Preserve centralized pin assignments, dedicated control implementations and a coordinating physical-control component. Simulation should let developers exercise control behavior independently of installed hardware.
+
+**Preference.** Retain recognizable boundaries such as controls/ and display/. Decline the combined hardware.py in 006. GPIO input and OLED output have different responsibilities, and fewer files is no measure of success.
+
+**Open.** Module inventory, GPIO library, hardware dependency isolation and simulation interfaces. Direct action tests alone cannot qualify physical gesture timing.
+
+## 5.1.07 — Dumb Queue
+
+**Decision.** Keep the Dumb Queue as a bounded command buffer for an input-driven remote. Equipment owns its actual state. Retain only necessary operational state. Admission, command acceptance and verified equipment change are distinct. A predicted toggle direction is useful even when the actual setting is unknown.
+
+Preserve the [dispatch baseline and regression scenarios](../investigations/002_APPLICATION_ARCHITECTURE.md) and [device behavior](../../docs/PROTOCOLS.md).
+
+- Permit independent commands during Custom Actions. Advance steps in sequence after acceptance, time waits from acceptance and return continuations to the tail even for zero wait. A waiting recipe does not reserve equipment.
+- Order work where correctness requires it, inside the relevant operation or adapter. Avoid strict global ordering and blanket endpoint serialization. Neither original type barriers nor the endpoint isolation trial in 006 establishes a universal ordering rule.
+- Preserve press-first arrows and skips, release to the captured target across room changes, fixed 100 ms Roku volume braking and input-based Denon pacing, including persistent TCP reuse for matching Custom Actions. Continue servicing releases and replies even with an empty buffer.
+- On significant execution failure, global cancellation of disposable work remains the baseline. Selective endpoint cancellation needs demonstrated practical benefit. Cancelling pending work cannot undo a transmitted keydown. Preserve necessary release attempts through cancellation and configuration changes, and report unresolved effects. An unreachable device may never receive the release. Never automatically replay a command whose transmission outcome is uncertain.
+
+**Preference.** Size and tune using realistic traces, including bursts and release delays. Ordinary historical occupancy was often very shallow. The 16 active slots cited in 006 and older references to 128 describe the reference history, not Linux capacity targets.
+
+**Open.** Preallocated task slots and bounded dynamic collections are both viable. Capacity, execution interfaces, exact cancellation triggers, cleanup ownership and handling a changed save during an unresolved hold remain undecided.
+
+## 5.1.08 — Display subsystem
+
+**Decision.** Offer simple status messages. The display owns OLED access, replacement, expiration and refresh. Preserve overwrite and timed messages where practical so stale feedback gives way to current input.
+
+**Preference.** Avoid notification hierarchies, presentation frameworks and unnecessary queues. There is no established significant OLED performance problem in Clonker 10000. Measure before optimizing.
+
+**Open.** A supplied status function could let callers report feedback without depending on display hardware.
+
+## 5.1.09 — RUN and CONFIG performance
+
+**Decision.** Benchmark command latency and responsiveness primarily in RUN with CONFIG disabled. CONFIG still needs reasonable physical response, but administrative work including changed saves may temporarily interrupt it. Both modes require safe cancellation, necessary cleanup and configuration integrity.
+
+Preserve the [platform storage contract](../../docs/PLATFORM.md) for clonker/system/storage.py. The caller validates content. Preserve a durable last-known-good backup, write a same-directory temporary file, flush and fsync it, replace atomically and fsync the directory before reporting durable success. Clean up and propagate failures. Validate recovery from backup when the primary is damaged. A successful reboot alone cannot establish write integrity.
+
+**Open.** Activation timing and recovery transitions, including access when no valid configuration remains. The background sync and staged handoff proposed in 006 are optional. Uninterrupted performance during saves alone does not justify that complexity.
+
+## 5.1.10 — Configuration and UI compatibility
+
+**Decision.** Adopt Clonker 10000 v5 JSON as the initial contract. Preserve Configuration Editor and Test Remote layout and behavior, Fundamental Action and Custom Action editing, recipe drop-down chooser, descriptions and existing recipes, management and pairing. Familiar workflows and existing configurations are part of the product.
+
+**Preference.** Reuse HTML, CSS and JavaScript and preserve management API contracts wherever practical. Avoid schema churn and redesign. Keep platform settings separate from ordinary user configuration where appropriate.
+
+**Open.** Target bidirectional compatibility for supported features. Verify actual file round trips, credentials, pairing and API behavior during implementation and qualification. Exercise existing files, actions and recipes, checking actual fixture contents given the starter recipe room-count discrepancy in 006. Compatibility remains unproven.
+
+## 5.1.11 — Application diagnostics and metrics
+
+**Decision.** Retain Flight Recorder, Failure Fingerprinting, physical diagnostic activation, remote retrieval, bounded history and meaningful application metrics. Capture primary failure context before cleanup or secondary errors obscure it. Subsystems define event meaning and useful measurements. Centralize common collection, retention and retrieval.
+
+Keep permanent numeric message IDs alongside descriptive symbolic identifiers and consistent subsystem and severity naming. Provide an obvious catalog entry point with human-readable descriptions and useful comments. Stable IDs are an intentional engineering convention. Decline the 006 suggestion to retain numbers only for decoder compatibility.
+
+**Preference.** Enable capture without application or platform reboot where practical. Linux, systemd and Python logging complement application evidence. Reevaluate packed storage and deferred rendering independently.
+
+**Open.** Catalog layout, capacity, persistence, export format and logging integration. Historical recorder sizes are comparison points only.
+
+## 5.1.12 — Transport and adapter migration
+
+**Decision.** Review original implementations, tests and [engineering evidence](../investigations/004_PLATFORM_WORKAROUNDS.md) before replacement. Separate platform workarounds such as early imports from general practices such as deadlines and error classification, and from required device behavior such as Roku braking. Preserve useful connection management, timeout handling, recovery policies and diagnostic instrumentation.
+
+Qualify transports individually alongside CircuitPython counterparts, then qualify individual adapters with equivalent functional and behavioral workloads. Reuse standalone tests wherever practical and retain standalone qualification throughout development. Compare recovery and uncertain outcomes as well as success. Establish sufficient transport and adapter evidence before building the application core.
+
+**Preference.** Favor mature Linux and Python libraries and let their facilities shape one idiomatic implementation per transport. Start with non-blocking production I/O. Keep useful per-adapter blocking and non-blocking engineering options where inexpensive and separate from user settings. Avoid divergent implementations solely for historical comparisons. Reference-quality modules are welcome. A general networking framework is outside scope.
+
+**Open.** Library choices, execution model, transport boundaries, LG identity checks, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
