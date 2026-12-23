@@ -39,3 +39,12 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 Application-level durable writes are planned for `clonker/system/storage.py`; implementation and extended power-loss write-integrity testing are deferred. The error policy limits further writes after detected filesystem errors; it does not guarantee power-loss durability.
 
 Unchecked entries are planned or awaiting verification, not applied settings. Retain Cloud-init packages. Never commit credentials, wireless profiles or private network addresses here.
+
+## Development environment (L13)
+
+- [x] Install Git and python3-venv; create user-owned ~/clonker-20000 layout with app, dev, runtime, venv and bin.
+- [x] Configure dedicated read-only GitHub deploy key and SSH alias; verify clone and guarded deployment script.
+- [x] Configure Working Copy SSH Command to isolated dev/ and five Termius snippets; see DEVELOPMENT.md.
+- [x] Verify Python 3.13.5 venv execution; no systemd application service or application dependencies installed.
+
+Keep private SSH material and network addresses outside Git. No further OS optimization applied.
