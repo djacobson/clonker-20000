@@ -57,3 +57,35 @@ Final run passed on Linux 6.18.64 x86_64 glibc 2.41, CPython 3.12.14, EpollSelec
 - On the naked Zero 2 W record commit, uname, venv Python version, limits and idle memory. Run the command above with the project interpreter three times, spacing runs by 65 seconds. Capture output and compare sockstat and ss -tan before, immediately after and after idle. Require PASS, stable sampled descriptors, no accumulating CLOSE_WAIT, no replay and no sustained warmed PSS rise. Investigate backlog or buffer differences before interpreting a fault that failed to trigger. Repeat with longer pressure, resumed reads and exact suffix verification, reset, cancellation during wait, simultaneous status floods and measured timer overshoot before setting budgets. No GPIO or dispatcher required.
 - Then build a Denon-shaped local peer using test_denon_tcp.py, test_denon_rx_maintenance.py, test_denon_switching.py and test_denon_adaptive_pacing.py scenarios. Check exact CR termination for MVUP/MVDOWN, MUON/MUOFF, MSQUICK1–3 and MSMOVIE, matching Custom Action reuse and unknown HTTP fallback. Count one change per detent. Verify 50 ms baseline, same-direction acceleration below 80 ms input spacing down to 25 ms, reversal and 200 ms reset. Check no early sends, missed idle drains, stale destinations or replay after lost replies.
 - Only later with separate equipment authorization compare representative safe paired volume steps, unsolicited status, reuse and switching against the working remote. Record input, send and observed effects separately. Avoid repeating full characterization. Pi, Wi-Fi, actual equipment, long-run resource stability and integrated responsiveness remain unqualified. Owner review needed for production boundaries, scheduling, budgets and diagnostic integration.
+
+## Owner qualification on December 24, 2026
+
+David ran the experimental suite at 26b53b2 on a Raspberry Pi Zero 2 W without physical controls or OLED. Linux 6.18.65+rpt-rpi-v8 aarch64, CPython 3.13.5, glibc 2.41, native EpollSelector, 415 MiB total RAM.
+
+**LINUX-TCP-01.** Three independent passes of 1,000 lifecycle exchanges each. In each run both sampled process PSS values stayed unchanged from cycle 250 through 1000. First partial write 6144 bytes, blocked after accepting 10240 bytes, matching cloud observations.
+
+| Measurement | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Write wait, 100 ms target (ms) | 100.302 | 100.326 | 100.319 |
+| Native snapshot (µs) | 36.87 | 36.79 | 36.95 |
+| Warm client PSS (KiB) | 14634 | 14647 | 14642 |
+| Warm peer PSS (KiB) | 13996 | 13985 | 14000 |
+| Client descriptors | 7 | 7 | 7 |
+| Peer descriptors | 9 | 9 | 9 |
+
+**LINUX-TCP-02.** Extended idle retired all test connections, expired TIME_WAIT and restored baseline socket counts. TCP memory accounting remained at 493 pages (4096 bytes/page). Socket inspection showed only SSH listeners and the active SSH connection.
+
+**LINUX-TCP-03.** Completion of a stop-on-failure shell loop established ten further consecutive passes. TCP memory fluctuated among observed values 0, 237 and 493 pages without progressive accumulation. TIME_WAIT stabilized at an observed 1024 during churn and reached zero after 65 seconds idle. The apparent ceiling remains unexplained.
+
+| Resource | Original baseline | Final idle |
+|---|---:|---:|
+| Total sockets | 151 | 151 |
+| TCP in use | 2 | 2 |
+| TCP allocated | 3 | 3 |
+| TCP orphan sockets | 0 | 0 |
+| TIME_WAIT | 1 | 0 |
+| TCP memory pages | 0 | 237 |
+| Available RAM (MiB) | 287 | 281 |
+| Swap used (MiB) | 12 | 11 |
+
+Across 13 successful suites, 13,000 exchanges and 130,000 snapshots, no progressive process memory growth within sampled runs, descriptor accumulation or orphan sockets was observed. No platform changes, kernel tuning or reboot required. This supports implementation. Universal leak freedom, sustained production stability, Wi-Fi and the [010 module](010_PERSISTENT_TCP_IMPLEMENTATION.md) remain outside this evidence.

@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 6 — Linux Transport Engineering. Assignment 009 native TCP investigation ready for owner review.
+**Chapter:** 6 — Linux Transport Engineering. Assignment 010 persistent TCP ready for owner review.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
@@ -30,7 +30,8 @@
 ## Chapter 6 — transport evaluation
 
 - [008 evidence and proposed gates](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md). Codex loopback only. WS/WSS receive cancellation and reuse passed. Descriptor counts recovered, WSS memory stability remains open. One aiohttp GET reached a disconnecting peer twice. Exclude that mode for commands.
-- [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. Next proposed step is naked Pi loopback qualification before Denon regression. No deployment or stack decision.
+- [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. David recorded 13 passing experimental suites on the naked Pi (13,000 exchanges).
+- [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md) passed eight cloud loopback tests. Next run the production suite on the Pi, then script Denon regressions with equipment authorization. No 010 deployment or equipment tests.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
 

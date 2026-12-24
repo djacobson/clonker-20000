@@ -36,3 +36,5 @@ Unchanged saves leave operation alone. Changed saves may temporarily interrupt c
 ## Linux design choices
 
 Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Execution model, libraries, module layout and activation sequence remain open.
+
+[Persistent TCP](../clonker/net/tcp.py) uses one owner per native nonblocking Linux session. The owner services incoming bytes even while idle and decides when to request fresh work after failure. Device mapping and pacing belong to the adapter. See the [qualification limits](../engineering/investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md).
