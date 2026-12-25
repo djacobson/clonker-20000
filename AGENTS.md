@@ -25,6 +25,22 @@ The transition to Linux provides mature networking infrastructure, greater compu
 - Treat the controller as a replaceable brain within the physical remote.
 - Preserve the project's established terminology, personality and humor.
 
+Clonker 20000 is an extensible device-control platform for future commercial devices and protocols, including equipment David has yet to acquire. Its scope extends beyond porting Clonker 10000 to Linux.
+
+Preserve useful flexibility when it is clean and economical to maintain. Adapters may choose communication policies such as transport I/O modes by command category. Generic transports provide mechanisms without recognizing devices or commands. Keep defaults simple. Optional engineering capabilities can stay in probes. Avoid speculative frameworks for future devices.
+
+## Production Python headers
+
+Start each production module with these three comments, substituting its repository-relative path, then a blank line and a meaningful module docstring covering purpose, responsibilities, boundaries and important contracts.
+
+```python
+# The Clonker 20000
+# clonker/net/tcp.py
+# Clonker Designed by David Jacobson
+```
+
+Keep chapter and assignment references in engineering records. Git tracks development history.
+
 ## Engineering Collaboration
 
 David is the project owner and final engineering decision maker.

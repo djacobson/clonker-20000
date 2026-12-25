@@ -1,13 +1,13 @@
 # Current Work
 
-**Chapter:** 6 — Linux Transport Engineering. Assignment 010 persistent TCP ready for owner review.
+**Chapter:** 6 — Linux Transport Engineering. Assignment 011 native I/O prototype ready for owner review.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
 ## Architecture baseline
 
 - [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
-- Standalone platform and development workflow established. No Linux application, remote transport qualification or physical GPIO integration yet. No library, execution model or detailed module hierarchy selected.
+- Standalone platform and development workflow established. Production TCP qualified on loopback. Application integration, remote equipment qualification, execution model and physical GPIO integration remain open.
 - Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and paced Denon TCP for matching Custom Actions.
 - Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
 
@@ -31,7 +31,8 @@
 
 - [008 evidence and proposed gates](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md). Codex loopback only. WS/WSS receive cancellation and reuse passed. Descriptor counts recovered, WSS memory stability remains open. One aiohttp GET reached a disconnecting peer twice. Exclude that mode for commands.
 - [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. David recorded 13 passing experimental suites on the naked Pi (13,000 exchanges).
-- [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md) passed eight cloud loopback tests. Next run the production suite on the Pi, then script Denon regressions with equipment authorization. No 010 deployment or equipment tests.
+- [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md#owner-qualification-on-december-24-2026) passed three owner Pi loopback suites. Wi-Fi, sustained and integrated operation pending.
+- [011 native modes](investigations/011_NATIVE_TCP_IO_FLEXIBILITY.md) passed cloud loopback. Review the optional engineering subclass before adapter work. Production stays nonblocking. No 011 Pi deployment or equipment contact.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
 

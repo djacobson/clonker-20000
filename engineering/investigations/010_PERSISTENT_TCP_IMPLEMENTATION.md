@@ -1,6 +1,6 @@
 # 010 — Persistent TCP implementation
 
-[Session](../../clonker/net/tcp.py) and [standalone qualification](../probes/qualify_010.py). Cloud loopback passed. The [owner Pi results](009_LINUX_NATIVE_TCP.md#owner-qualification-on-december-24-2026) cover the earlier experiment only.
+[Session](../../clonker/net/tcp.py) and [standalone qualification](../probes/qualify_010.py). Production loopback passed in the cloud and on the Pi.
 
 ## Knowledge transferred
 
@@ -52,3 +52,23 @@ Require three eight-test OK results, stable descriptor samples, no sustained war
 **Denon readiness.** No known blocker for numeric IPv4 port 23 and disposable status. Hostname resolution, multiple-session wake integration and acceptable service gaps remain open. No external selector registration API yet. Adapter must retain destination identity, drain while idle, use write.ended for successful pacing and reset on retirement. First script a recording peer with exact CR bytes for MVUP/MVDOWN, MUON/MUOFF, MSQUICK1–3 and MSMOVIE, matching Custom Action reuse and unknown HTTP fallback. Check one step per detent, 50 ms baseline, same-direction acceleration below 80 ms input spacing toward 25 ms, reversal and 200 ms inactivity reset. Measure early sends and idle drain under bursts.
 
 After separate equipment authorization use a naked Pi script, safe initial level and one receiver at a time. Query MV?, observe unsolicited status over 30 s idle, send a paired down/up with conservative spacing, verify restored level independently and repeat through a matching Custom Action. Switch to a second approved receiver and back using queries. Record input, local completion, status, observed effect and destination separately. Stop on ambiguity without replay. Keep failure injection local. No need to repeat broad device characterization. Wi-Fi, equipment, adapter pacing and integrated responsiveness await their own trials.
+
+## Owner qualification on December 24, 2026
+
+David ran LINUX-TCP-04 independently three times on Raspberry Pi Zero 2 W at cdebd99, Linux 6.18.65+rpt-rpi-v8 aarch64, glibc 2.41, CPython 3.13.5. Each execution of engineering/probes/qualify_010.py completed 1,000 connection lifecycle exchanges.
+
+| Measurement | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| Tests passed | 8/8 | 8/8 | 8/8 |
+| Execution seconds | 1.832 | 1.828 | 1.830 |
+| Warm client PSS KiB | 16870 | 16866 | 16868 |
+| Warm peer PSS KiB | 16033 | 16039 | 16038 |
+| Client descriptors | 7 | 7 | 7 |
+| Peer descriptors | 9 | 9 | 9 |
+| Deadline overrun µs | 55.4 | 45.1 | 38.9 |
+
+Both processes had flat PSS from cycle 250 through 1000 in every run. All runs passed resume, expire and replace. Each first partial write accepted 6,144 bytes. Acceptance stayed at 6,144 at the pressure pause and reached 12,288 after reverse traffic service, with 8,192 bytes outstanding.
+
+After 65 seconds idle following runs 2 and 3, both samples showed 151 total sockets, 2 TCP in use, 3 TCP allocated, zero orphans, zero TIME_WAIT and 11 MiB swap used. TCP memory was 0 and 237 pages respectively, with 281 and 279 MiB RAM available.
+
+Including [009](009_LINUX_NATIVE_TCP.md#owner-qualification-on-december-24-2026), 16 successful suites completed 16,000 exchanges without observed progressive resource accumulation. Qualification required no reboot, kernel tuning or platform-specific code corrections. Production loopback passed. Real-device Wi-Fi, sustained operation and integrated application qualification remain pending.
