@@ -16,6 +16,11 @@ inside the quotes. TCP uses port 23. Keep addresses and raw logs private.
 timeout -k 2 100 python3 -Bu -m engineering.probes.denon_015 '<RECEIVER_IPV4>'
 ```
 
+For 015A, append `--volume-display relative`, `--volume-display absolute`
+or `--volume-display both` (default) to any stage. Raw reports stay visible. For
+`MV455`, observations, panel checks and diagnostics use `−34.5 dB`, `45.5`
+or `−34.5 dB (45.5 absolute)` respectively.
+
 Compare the display against each MV observation. Look for one connect,
 two reuses, three local completions, three candidate reports and retirement.
 Silence during the 60 s idle is fine. Record any unsolicited traffic.
@@ -38,11 +43,11 @@ probe=engineering.probes.denon_015
 
 Use a quiet source with no competing controllers. Check configured limits
 and choose a safe low level with room in both directions. The additional
-absolute 5–60 guard cannot know speaker safety or a custom limit.
+baseline guard of −75 to −20 dB (absolute 5–60) cannot know speaker safety or a custom limit.
 Type approvals individually only when the panel agrees. Never paste answers.
 
 ```sh
-timeout -k 2 400 python3 -Bu -m "$probe" "$avr" --stage pair
+timeout -k 2 400 python3 -Bu -m "$probe" "$avr" --stage pair --volume-display both
 ```
 
 Verify the baseline query on the panel before approving MVDOWN. Expect
@@ -158,6 +163,10 @@ wrong direction, declined restoration, pair and burst bytes, native override
 selection, custom routing, missing terminal, blocking worker refusal,
 bounds, cancellation and retirement. No deliberate blocking stall or
 production changes. No Pi deployment or actual equipment access.
+
+015A rerun passed 16/16, including the combined default,
+all three display modes, raw reports, baseline, expected levels, restoration
+prompts, guard limits and invalid display option rejection.
 
 ### Owner results — open
 

@@ -37,6 +37,8 @@ def options(argv):
     p.add_argument("--custom", action="store_true", help="route discrete action as custom")
     p.add_argument("--policy", choices=POLICIES, default="session",
                    help="native write overrides use 50 ms or supervised blocking")
+    p.add_argument("--volume-display", choices=("relative", "absolute", "both"),
+                   default="both", help="volume presentation (default: %(default)s)")
     p.add_argument("--idle", type=float, default=60, help="read idle seconds (0.1–300)")
     p.add_argument("--window", type=float, default=2, help="report seconds (0.1–10)")
     a = p.parse_args(argv)
@@ -73,6 +75,15 @@ class Trial:
         self.changed = False
         self.expect_fresh = True
 
+    def format_volume(self, value):
+        mode = self.a.volume_display
+        if mode == "absolute":
+            return f"{value:.1f}"
+        relative = f"{value - 80:+.1f} dB".replace("-", "−")
+        if mode == "both":
+            return f"{relative} ({value:.1f} absolute)"
+        return relative
+
     def log(self, message):
         print(f"+{monotonic()-self.origin:8.3f} {message}", flush=True)
 
@@ -85,14 +96,14 @@ class Trial:
         values = []
         for line in lines:
             v = volume(line)
-            detail = "" if v is None else f" absolute={v:.1f} ({v-80:+.1f} dB)"
+            detail = "" if v is None else f" {self.format_volume(v)}"
             self.log(f"rx {line!r}{detail}")
             if v is not None:
                 values.append(v)
         if self.allowed is not None:
             for v in values:
                 if v not in self.allowed:
-                    raise Uncertain("unexpected volume")
+                    raise Uncertain(f"unexpected volume {self.format_volume(v)}")
                 # During a burst reports may skip steps but cannot reverse.
                 self.allowed = self.allowed[self.allowed.index(v):]
         if self.a.stage in ("read", "switch", "pair", "burst") and any(
@@ -193,13 +204,16 @@ class Trial:
     def steps(self):
         count = 3 if self.a.stage == "burst" else 1
         baseline = self.query()
+        display = self.format_volume
+        self.log(f"baseline {display(baseline)}")
         if not 5 <= baseline <= 60:
-            raise Uncertain("outside probe guard (absolute 5–60)")
+            raise Uncertain(f"{display(baseline)} outside probe guard "
+                            f"({display(5)} to {display(60)})")
         self.allowed = [baseline]
         level = baseline
         for name, delta in (("MVDOWN", -.5), ("MVUP", .5)):
-            self.confirm(f"Panel {level:.1f} verified, approve {count} x {name}?",
-                         name)
+            self.confirm(f"Panel {display(level)} verified, approve {count} x {name}? "
+                         f"Expected {display(level + count * delta)}", name)
             self.turn()
             first = monotonic_ns() - (count - 1) * 20_000_000
             for i in range(count):
@@ -211,8 +225,8 @@ class Trial:
             self.observe(self.a.window)
             self.allowed = [level]
             if self.query() != level:
-                raise Uncertain("step mismatch")
-        self.confirm(f"Panel restored to {baseline:.1f}?", "RESTORED")
+                raise Uncertain(f"step mismatch, expected {display(level)}")
+        self.confirm(f"Panel restored to {display(baseline)}?", "RESTORED")
 
     def run(self):
         a = self.a

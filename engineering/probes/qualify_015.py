@@ -20,6 +20,7 @@ class Qualification(unittest.TestCase):
         self.enterContext(contextlib.redirect_stdout(self.output))
         self.commands = []
         self.approvals = []
+        self.prompts = []
 
     def trial(self, *args):
         t = probe.Trial(probe.options([A, "--window", ".12", "--idle", ".1", *args]))
@@ -71,6 +72,7 @@ class Qualification(unittest.TestCase):
         original = t.select
         t.select = lambda address: original(address, ports[str(address)])
         def confirm(prompt, token):
+            self.prompts.append(prompt)
             self.approvals.append(token)
             if token == decline:
                 raise probe.Uncertain("declined")
@@ -92,9 +94,40 @@ class Qualification(unittest.TestCase):
         self.drive(t, [[(b"MUON\rMVMAX 80\rMV4", b"55\r"), (b"MV45\r",), (b"MV45\r",)]])
         self.assertEqual(self.commands, [(A, b"MV?\r")] * 3)
         self.assertEqual(len(t.connections), 1)
-        self.assertIn("-34.5 dB", self.output.getvalue())
+        self.assertEqual(t.a.volume_display, "both")
+        self.assertIn("rx b'MV455' −34.5 dB (45.5 absolute)\n", self.output.getvalue())
         with self.assertRaises(RuntimeError):
             t.send("MVUP")
+
+    def test_volume_display(self):
+        for mode, start, low in [
+            ("relative", "−34.5 dB", "−35.0 dB"),
+            ("absolute", "45.5", "45.0"),
+            ("both", "−34.5 dB (45.5 absolute)", "−35.0 dB (45.0 absolute)"),
+        ]:
+            with self.subTest(mode=mode):
+                t = self.trial("--stage", "pair", "--volume-display", mode)
+                self.drive(t, [[(b"MV455\r",), (), (b"MV45\r",), (), (b"MV455\r",)]])
+                self.assertIn(f"rx b'MV455' {start}\n", self.output.getvalue())
+                self.assertIn(f"baseline {start}\n", self.output.getvalue())
+                self.assertEqual(self.prompts[-3:], [
+                    f"Panel {start} verified, approve 1 x MVDOWN? Expected {low}",
+                    f"Panel {low} verified, approve 1 x MVUP? Expected {start}",
+                    f"Panel restored to {start}?",
+                ])
+
+    def test_guard_display(self):
+        for mode, limits in [
+            ("relative", "−75.0 dB to −20.0 dB"),
+            ("absolute", "5.0 to 60.0"),
+            ("both", "−75.0 dB (5.0 absolute) to −20.0 dB (60.0 absolute)"),
+        ]:
+            with self.subTest(mode=mode):
+                t = self.trial("--stage", "pair", "--volume-display", mode)
+                with patch.object(t, "query", return_value=60.5), self.assertRaises(
+                        probe.Uncertain) as error:
+                    t.steps()
+                self.assertIn(f"outside probe guard ({limits})", str(error.exception))
 
     def test_switch(self):
         t = self.trial("--stage", "switch", "--second", B)
@@ -183,7 +216,7 @@ class Qualification(unittest.TestCase):
         self.assertIn(b"interactive terminal required", result.stdout)
 
     def test_options(self):
-        for args in [("--window", "nan"), ("--idle", "301"), ("--custom",),
+        for args in [("--volume-display", "invalid"), ("--window", "nan"), ("--idle", "301"), ("--custom",),
                      ("--stage", "switch", "--second", A), ("--policy", "volume-blocking")]:
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.trial(*args)
