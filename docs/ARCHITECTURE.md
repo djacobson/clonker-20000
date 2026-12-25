@@ -37,4 +37,10 @@ Unchanged saves leave operation alone. Changed saves may temporarily interrupt c
 
 Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Execution model, libraries, module layout and activation sequence remain open.
 
-[Persistent TCP](../clonker/net/tcp.py) uses one owner per native nonblocking Linux session. The owner services incoming bytes even while idle and decides when to request fresh work after failure. Device mapping and pacing belong to the adapter. See the [qualification limits](../engineering/investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md).
+[Session](../clonker/net/tcp.py) is the preferred persistent TCP transport. One owner drives nonblocking Linux I/O with service() even while idle. Adapters choose policy, mapping and pacing. Local byte acceptance cannot confirm device execution. There is no automatic replay.
+
+[NativeSession](../clonker/net/tcp_native.py) is a supported option with the same lifecycle. Its constructor mode applies to connect, receive and ordinary writes. Choose `"nonblocking"` (default), `"blocking"` or a positive float in seconds up to 2147483.647. On an established stream, `session.start_write(payload, deadline, mode=0.2)` caps each send for that write only. The selection survives partial sends. Omit mode or pass None to use the session default. Deadlines are absolute monotonic seconds.
+
+- Readiness can go stale. True blocking can hold the owner indefinitely, preventing cancellation, receive maintenance and deadline enforcement inside a call.
+- CPython positive timeouts wait synchronously on a nonblocking descriptor. The cap shrinks to the remaining pending budget, including reads during writes. Poll waiting is separate. A service wake time cannot interrupt a native call. Timeout retires the stream.
+- Cancel between turns with retire(). Reusable exits and idle take() leave the socket nonblocking. Mode failures retire it even if all bytes were accepted. Inspect the write record before deciding what to do next.
