@@ -1,3 +1,7 @@
+# The Clonker 20000
+# clonker/net/tcp.py
+# Clonker Designed by David Jacobson
+
 """Single-owner Linux TCP. Drive service even while idle. No retries or DNS."""
 
 import errno
@@ -112,7 +116,7 @@ class Session:
             self._sock = socket.socket()
             self._sock.setblocking(False)
             self._check()
-            code = self._sock.connect_ex(self.endpoint)
+            code = self._connect_ex()
             if code not in (0, errno.EINPROGRESS, errno.EINTR):
                 raise OSError(code, os.strerror(code))
             self._check()
@@ -185,7 +189,7 @@ class Session:
             if mask & (select.POLLIN | select.POLLERR | select.POLLHUP):
                 phase = "receive"
                 try:
-                    chunk = self._sock.recv(4096)
+                    chunk = self._recv()
                 except BlockingIOError:
                     pass
                 if chunk == b"":
@@ -201,6 +205,12 @@ class Session:
         except BaseException as error:
             self._fail(error, phase)
             raise
+
+    def _connect_ex(self):
+        return self._sock.connect_ex(self.endpoint)
+
+    def _recv(self):
+        return self._sock.recv(4096)
 
     def _send(self):
         op = self.write
