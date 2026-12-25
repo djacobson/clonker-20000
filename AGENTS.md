@@ -39,6 +39,8 @@ Evaluate optional support by demonstrated functionality, plausible future useful
 
 Adapters can select policy by device, command category or operation. Generic transports remain independent of manufacturer knowledge. Optional capabilities need no configuration editor exposure.
 
+Every new default or supported optional networking capability must include concise public API documentation and practical usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
+
 ## Production Python headers
 
 Start each production module with these three comments, substituting its repository-relative path, then a blank line and a meaningful module docstring covering purpose, responsibilities, boundaries and important contracts.
