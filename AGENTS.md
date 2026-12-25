@@ -39,7 +39,7 @@ Evaluate optional support by demonstrated functionality, plausible future useful
 
 Adapters can select policy by device, command category or operation. Generic transports remain independent of manufacturer knowledge. Optional capabilities need no configuration editor exposure.
 
-Every new default or supported optional networking capability must include concise public API documentation and practical usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
+Every new default or supported optional networking capability must include concise public API documentation and practical, validated usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
 
 ## Production Python headers
 
@@ -108,7 +108,16 @@ The controls should express intent without needing to understand device-specific
 
 Track commanded behavior separately from verified equipment state.
 
+## Validation boundaries
+
+Validate at the earliest boundary with sufficient information. Validate static configuration once per revision and prepare reusable commands where practical. Keep public contract checks in reusable libraries. Check dynamic conditions where they can be evaluated correctly. Avoid redundant parsing, elaborate validation frameworks and premature optimization.
+
 ## Testing and Evidence
+
+Match test granularity to purpose. Exploration establishes contracts. Favor small, adjustable, independently runnable scripts for exploration and debugging, with selectable cases or menus for comparisons. Qualification verifies established contracts. Prefer consolidated automated qualification and regression suites with individual results, useful summaries and access to detailed diagnostics. Reuse scenarios where practical without adding unnecessary infrastructure.
+
+Qualify generic transports and adapters independently before mixed workloads and application integration. Require equipment interaction only for meaningful evidence or necessary safety confirmation.
+
 
 - Distinguish verified findings, observations, hypotheses and planned work.
 - Never claim physical hardware tests have passed without actual evidence.

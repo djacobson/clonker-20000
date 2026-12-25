@@ -2,14 +2,11 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-Start with [HTTP objectives and retry evidence](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering).
-Review Clonker 10000 production HTTP, recovery tests, Roku experiments and
-engineering history before design. Compare mature Linux libraries. No library
-selected or implementation started.
+[Assignment 017](assignments/017_HTTP_LIBRARY_INVESTIGATION.md) investigated historical consumers, Linux candidates and TCP diagnostics. Review [evidence and owner choices](investigations/017_HTTP_LIBRARY_INVESTIGATION.md) before authorizing a prototype. No library selected or production HTTP implemented. Cloud loopback only. Response loss duplicated action-shaped GETs with aiohttp and default urllib3 retries. Preserve independent recording-peer checks and explicit no-replay policy.
 
 - Keep ordinary one-shot and persistent sequential HTTP idiomatic. Consider HTTP/1.1 pipelining only if cleanly isolated and qualified.
-- Require explicit operation deadlines, predictable ownership, bounded resources and no automatic replay of uncertain actions. Investigate implicit retries even on action-bearing GETs. One aiohttp call reached a disconnecting peer twice.
-- Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with examples as capabilities become supported.
+- Require explicit operation deadlines, predictable ownership, bounded resources and no automatic replay of uncertain actions.
+- Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with validated examples as capabilities become supported.
 - For the later Roku adapter review [historical braking and owner direction](investigations/003_DEVICE_PROTOCOLS.md). Default to fixed 100 ms idle release. Retain selectable adaptive demand braking if independently testable without complicating that path.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
@@ -45,10 +42,6 @@ selected or implementation started.
 - [008 cloud loopback](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md) showed WS/WSS receive cancellation and reuse, with descriptor recovery. WSS memory stability remains open.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
-
-## Deferred owner discussion
-
-When and where should validation occur across configuration loading and saving, adapter construction, command admission, transport operation admission and runtime execution? Consider rejecting invalid static parameters early, checking dynamic conditions at the appropriate boundary, reporting failures clearly and avoiding duplicate checks. No architecture changes authorized.
 
 ## References
 
