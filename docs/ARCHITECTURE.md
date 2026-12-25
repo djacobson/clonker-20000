@@ -37,10 +37,6 @@ Unchanged saves leave operation alone. Changed saves may temporarily interrupt c
 
 Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Execution model, libraries, module layout and activation sequence remain open.
 
-[Session](../clonker/net/tcp.py) is the preferred persistent TCP transport. One owner drives nonblocking Linux I/O with service() even while idle. Adapters choose policy, mapping and pacing. Local byte acceptance cannot confirm device execution. There is no automatic replay.
+One owner drives each persistent TCP stream, including receive maintenance while idle. Prefer nonblocking Session for responsiveness. NativeSession supports explicit call policies where an adapter needs them. True blocking can stall the owner and delay cancellation indefinitely. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 
-[NativeSession](../clonker/net/tcp_native.py) is a supported option with the same lifecycle. Its constructor mode applies to connect, receive and ordinary writes. Choose `"nonblocking"` (default), `"blocking"` or a positive float in seconds up to 2147483.647. On an established stream, `session.start_write(payload, deadline, mode=0.2)` caps each send for that write only. The selection survives partial sends. Omit mode or pass None to use the session default. Deadlines are absolute monotonic seconds.
-
-- Readiness can go stale. True blocking can hold the owner indefinitely, preventing cancellation, receive maintenance and deadline enforcement inside a call.
-- CPython positive timeouts wait synchronously on a nonblocking descriptor. The cap shrinks to the remaining pending budget, including reads during writes. Poll waiting is separate. A service wake time cannot interrupt a native call. Timeout retires the stream.
-- Cancel between turns with retire(). Reusable exits and idle take() leave the socket nonblocking. Mode failures retire it even if all bytes were accepted. Inspect the write record before deciding what to do next.
+See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlines, policy selection and runnable examples.

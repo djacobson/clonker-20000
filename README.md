@@ -643,6 +643,7 @@ The second generation separates concise engineering reference material from acti
 |---|---|
 | [AGENTS.md](AGENTS.md) | Permanent engineering instructions |
 | [Architecture](docs/ARCHITECTURE.md) | System design and boundaries |
+| [Networking Library API Guide](docs/NETWORKING_API.md) | Supported transports and runnable examples |
 | [Platform](docs/PLATFORM.md) | Operating system and development platform |
 | [Hardware](docs/HARDWARE.md) | Physical design, components, wiring and power |
 | [Protocols](docs/PROTOCOLS.md) | Device-specific protocol knowledge |

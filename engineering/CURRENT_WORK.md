@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 6 — Linux Transport Engineering. Assignment 012 supported native TCP extension ready for review.
+**Chapter:** 6 — Linux Transport Engineering. Assignment 013 [Networking Library API Guide](../docs/NETWORKING_API.md) ready for review. Both [examples passed on Codex loopback](assignments/013_NETWORKING_LIBRARY_API_GUIDE.md).
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
