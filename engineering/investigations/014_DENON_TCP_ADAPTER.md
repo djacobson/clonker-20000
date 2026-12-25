@@ -82,29 +82,28 @@ budgets, queue age and admission under backlog, cancellation across rooms
 and whether idle FIN should affect unrelated work. Measure Wi-Fi latency,
 sustained workloads and mixed responsiveness separately.
 
-## Proposed next owner run on naked Pi Zero 2 W
+## LINUX-DENON-01 — December 25, 2026
 
-Use a standalone script with explicit approved IPs, finite operation and
-observation deadlines, external watchdog, timestamped service trace and
-finally-close. No controls or core needed. Stop on timeout, disconnect,
-ambiguous transmission, conflicting observations or unexpected behavior.
-Never retry or send compensating volume changes on uncertainty.
+Owner controlled-peer qualification on Raspberry Pi Zero 2 W at `2dbc5e0`
+passed 10/10 in 1.278 s (previous Codex 1.251 s). Command mapping, pacing,
+receive framing, replacement, cancellation, recovery and native policy
+checks all passed. No implementation corrections or additional controlled
+stress campaign required.
 
-1. Confirm receiver identity, safe low volume away from limits, quiet source
-   and no competing controller. Record front-panel baseline. Send MV? twice
-   with a pause, verify one connect record and compare complete numeric
-   reports with the display. Service idle for a minute and log unsolicited
-   traffic separately. Silence alone proves nothing.
-2. With approval send one MVDOWN. Wait several seconds and confirm exactly
-   one decrease independently on the panel and with a fresh query. Only then
-   send one MVUP. Verify original level independently on panel and by query.
-3. Only with specific approval try discrete mute or a known safe preset
-   after checking stored volume and source. Verify effects independently.
-   Switch approved A to B and back using queries only, checking identity,
-   retirement and fresh connections.
-4. Compare default Session with NativeSession using nonblocking reads and
-   one write override at a time (nonblocking or short positive timeout for
-   discrete then volume). Repeat only approved safe trials. Reserve true
-   blocking for separately supervised isolated runs with external termination.
-   Compare call durations, service gaps, observed effects and uncertainty.
-   Leave final policy open.
+Successive local transmission completions in the eight-command burst:
+
+| Transition | Intended ms | Measured ms |
+|---|---:|---:|
+| MVUP → MVUP | 50 | 50.872 |
+| MVUP → MVUP | 25 | 25.775 |
+| MVUP → MVDOWN | 25 | 25.728 |
+| MVDOWN → MVDOWN | 50 | 50.373 |
+| MVDOWN → MVDOWN | 25 | 25.817 |
+| MVDOWN → MUON | 50 | 50.800 |
+| MUON → MVDOWN | 50 | 50.760 |
+
+Mean overshoot approximately 0.732 ms, maximum approximately 0.872 ms.
+The original adaptive pacing behavior is preserved on target. These intervals
+include scheduling, service and transmission overhead. They measure neither
+isolated timer accuracy nor receiver execution. Continue with the
+[015 owner procedure](015_REAL_DEVICE_DENON_QUALIFICATION.md).

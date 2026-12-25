@@ -1,6 +1,8 @@
 # Current Work
 
-**Current:** Assignment 014 [Denon adapter](investigations/014_DENON_TCP_ADAPTER.md) ready for review. Controlled loopback passed 10/10, both TCP regressions 8/8 each. No Pi deployment or receiver contact. Next proposed step is owner-run standalone receiver qualification.
+**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. Probe passed 14/14 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
+
+[014 LINUX-DENON-01](investigations/014_DENON_TCP_ADAPTER.md) passed 10/10 on owner Pi Zero 2 W at `2dbc5e0` December 25, 2026. Adaptive pacing preserved. No further controlled stress needed.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
