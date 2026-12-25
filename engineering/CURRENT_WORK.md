@@ -1,6 +1,6 @@
 # Current Work
 
-**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. Probe passed 14/14 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
+**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. 015A adds selectable volume display (default relative dB). Probe passed 16/16 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
 
 [014 LINUX-DENON-01](investigations/014_DENON_TCP_ADAPTER.md) passed 10/10 on owner Pi Zero 2 W at `2dbc5e0` December 25, 2026. Adaptive pacing preserved. No further controlled stress needed.
 
@@ -39,6 +39,10 @@
 - Follow [future HTTP requirements](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering) before library selection.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
+
+## Deferred owner discussion
+
+When and where should validation occur across configuration loading and saving, adapter construction, command admission, transport operation admission and runtime execution? Consider rejecting invalid static parameters early, checking dynamic conditions at the appropriate boundary, reporting failures clearly and avoiding duplicate checks. No architecture changes authorized.
 
 ## References
 
