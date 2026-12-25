@@ -10,6 +10,16 @@ Record `git rev-parse --short HEAD`. Verify the powered receiver's identity,
 Wi-Fi path and TCP control availability. Substitute numeric IPv4 addresses
 inside the quotes. TCP uses port 23. Keep addresses and raw logs private.
 
+For interactive trials enter each exact token within **30 seconds of its prompt**.
+Check the equipment before answering each time.
+
+- Read and switch require no tokens under ordinary policies.
+- Pair requires `pair`, `MVDOWN`, `MVUP`, then `RESTORED`.
+- Burst requires `burst`, `MVDOWN`, `MVUP`, then `RESTORED`.
+- Fundamental and custom trials require the exact selected command
+  (for example `MUON` or `MUOFF`), then `VERIFIED`.
+- True blocking adds `BLOCK` before any stage tokens.
+
 ### A — First command, read only
 
 ```sh
@@ -129,7 +139,7 @@ reproducing the intermittent fault. Retain production adaptive pacing,
 matching Custom Actions and idle drains from firmware/clonker/devices/denon.py.
 Follow firmware/tests/test_denon_tcp.py's CR observation caution and
 test_denon_switching.py's replacement checks. Linux service and Wi-Fi
-remain the questions. No CircuitPython throttling or platform guards.
+were the focus. No CircuitPython throttling or platform guards.
 
 MV45 means absolute 45 (−35 dB), MV455 means 45.5 (−34.5 dB) on the
 standard relative display. The probe subtracts 80 and excludes special
@@ -146,8 +156,7 @@ completing the line. Max send is the longest native call per write. Maximum
 service start gap includes deliberate polls up to 20 ms, terminal output
 and scheduling. Keep these conditions comparable. Record revision, stage,
 policy, connection times and identities, calls, bytes, durations, gaps,
-eligibility, observed lines, display effects and failures per trial. Keep
-final policy open across multiple representative observations.
+eligibility, observed lines, display effects and failures per trial.
 
 ### Codex validation
 
@@ -168,7 +177,70 @@ production changes. No Pi deployment or actual equipment access.
 all three display modes, raw reports, baseline, expected levels, restoration
 prompts, guard limits and invalid display option rejection.
 
-### Owner results — open
+### Owner results — December 25, 2026
 
-A Wi-Fi baseline, B pair and burst, C individual effects and switching,
-D comparisons and any observed recovery remain pending owner execution.
+All ten completed runs passed on Raspberry Pi Zero 2 W at deployed
+`b9aa62b`. Sunroom used a Denon AVR-X1800H and Den an AVR-X3700H.
+Run IDs below share the prefix LINUX-DENON-. Counts include queries.
+Connect times follow visit order. Native times cover only the named
+writes. Local completion includes more than the native send. Neither
+timing establishes receipt or physical effect.
+
+| Run | Operation | Connect ms | Sends / reuses | Native send µs | Max service gap ms |
+|---|---|---|---|---|---|
+| 02 | Session read | 6.283 | 3 / 2 | 86, 130, 185 | 20.700 |
+| 03 | Session pair | 2.746 | 5 / 4 | 101, 74 | 20.529 |
+| 04 | Adaptive burst | 2.734 | 9 / 8 | 99, 92, 50, 76, 52, 96 | 20.535 |
+| 05A | Fundamental MUON | 2.721 | 1 / 0 | 110 | 20.368 |
+| 05B | Custom Action MUOFF | 3.112 | 1 / 0 | 114 | 20.279 |
+| 06 | Receiver switching | 2.624, 8.580, 2.736 | 3 / 0 | 80, 70, 55 | 20.182 |
+| 07A | NativeSession nonblocking | 4.870 | 3 / 2 | 85, 86, 127 | 20.973 |
+| 07B | Discrete writes, 50 ms timeout | 2.584 | 3 / 2 | 113, 93, 174 | 20.269 |
+| 07C | Volume writes, 50 ms timeout | 4.258 | 5 / 4 | 133, 103 | 20.502 |
+| 07D | Blocking discrete writes | 2.717 | 3 / 2 | 85, 97, 152 | 20.299 |
+
+**Totals.** 36 successful transmissions on 12 established connections,
+24 successful reuses. Each transmission completed in one native send
+call (50–185 µs). Every run retired cleanly.
+
+**Read-only comparisons.** Each completed three MV? queries on one
+connection with 60 seconds of successful idle maintenance before the
+last query. The owner confirmed displayed volume in 02. In 07D external
+process supervision bounded the trial. Setup and receive stayed nonblocking.
+
+| Run | Candidate report delays in query order (ms) |
+|---|---|
+| 02 | 19.922, 33.745, 37.622 |
+| 07A | 36.093, 54.380, 161.808 |
+| 07B | 34.517, 47.889, 34.543 |
+| 07D | 18.749, 32.490, 22.398 |
+
+**Owner-verified effects.**
+
+- **03 and 07C** each went −35.0 → −35.5 → −35.0 dB. MVDOWN/MVUP
+  local completion took 0.603/0.425 ms in 03 and 0.737/0.669 ms in 07C.
+- **04** went −35.0 → −36.5 → −35.0 dB with three down and three up.
+  The six volume sends averaged 77.5 µs. Against 50 then 25 ms targets,
+  local completions were 50.616 and 26.134 ms apart going down, 51.310
+  and 26.386 ms going up. Mean overshoot was 1.112 ms, maximum 1.386 ms.
+  One intermediate downward report was absent. The owner verified both
+  settled volume and restoration. Do not treat individual reports as acknowledgements of
+  specific commands. MVMAX varied for reasons we did not investigate.
+- **05A and 05B** completed locally in 3.569 and 4.015 ms respectively.
+  The probe observed MUON then MUOFF status in the respective runs.
+  The owner verified both effects. 05B qualifies adapter command routing
+  only. Full recipe execution remains untested.
+
+**06 — transport and observations only.** Sunroom → Den → Sunroom used
+three fresh connections. Reports indicated −35.0, −30.5 and −35.0 dB
+respectively. No independent display confirmation was recorded for this run.
+
+### Chapter 6 decision
+
+Standalone Denon qualification is complete. These small samples establish
+no statistical ranking of native modes and show no device-specific reason
+to change defaults. Keep nonblocking Session, adaptive discrete-command
+pacing and readiness-driven receive maintenance through idle periods.
+[NativeSession](012_SUPPORTED_NATIVE_TCP_EXTENSION.md) remains supported
+by explicit selection. Mixed-device loads, full application integration,
+sustained production operation and physical controls need separate qualification.

@@ -112,6 +112,7 @@ Track commanded behavior separately from verified equipment state.
 
 - Distinguish verified findings, observations, hypotheses and planned work.
 - Never claim physical hardware tests have passed without actual evidence.
+- Before presenting an interactive equipment test command, list the exact confirmation tokens in prompt order and the response deadline for each.
 - Preserve reproducible tests and significant failure signatures.
 - Prefer controlled experiments that isolate variables.
 - Test recovery behavior as well as successful operation.

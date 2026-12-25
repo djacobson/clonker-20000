@@ -112,6 +112,17 @@ Owner review remains necessary for identity policy, retry eligibility, timing bu
 
 ## Future HTTP engineering
 
-Owner direction for the HTTP assignment is to support generic one-shot and persistent HTTP. Prefer mature Linux/Python libraries where appropriate. Investigate HTTP/1.1 pipelining as a candidate supported option while protecting clean ordinary paths. Avoid compromising the ordinary architecture solely for pipelining.
+Owner direction for the HTTP assignment is to support ordinary one-shot HTTP and persistent sequential HTTP. Prefer mature Linux/Python libraries where appropriate. Investigate HTTP/1.1 pipelining as a candidate supported option while protecting clean ordinary paths. Avoid compromising the ordinary architecture solely for pipelining.
 
 Review the original Clonker 10000 production HTTP transport, Roku pipelining experiments and historical decisions. Pipelining increased request throughput without establishing faster actual volume adjustment. Production omitted it. Compare ordered response handling, bounds on outstanding requests, partial failures, uncertain execution and library compatibility before choosing an implementation. Measure equipment effects separately from throughput. Library selection remains open.
+
+For Chapter 7, compare mature Linux HTTP libraries before implementation.
+Keep the default path idiomatic. Require explicit operation deadlines,
+clear ownership of connections and responses, bounded resources and no
+automatic replay of uncertain device actions. Inspect implicit retries
+and count requests at a recording peer on fresh and reused connections,
+especially action-bearing GETs after a lost response. The duplicate GET
+observed above rules out that aiohttp mode for commands. Accept optional
+pipelining only if it stays isolated and passes qualification. Document
+each supported capability and example in the [API guide](../../docs/NETWORKING_API.md)
+when introduced.

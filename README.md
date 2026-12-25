@@ -318,8 +318,8 @@ We intend to preserve these useful behaviors, without assuming the Linux impleme
 | Configurable Custom Actions | Operational | Planned |
 | Roku ECP | Operational | Planned |
 | Native Roku key holds | Operational | Planned |
-| Denon persistent TCP | Operational | Planned |
-| Adaptive volume behavior | Operational | Planned |
+| Denon persistent TCP | Operational | [Qualified standalone](docs/PROTOCOLS.md#linux-denon-avr) |
+| Adaptive volume behavior | Operational | Denon pacing qualified standalone |
 | LG webOS SSAP | Implemented | Planned |
 | LG pointer control over WS | Operational | Planned |
 | LG pointer control over WSS | Implemented; intermittent failure | Priority investigation |
@@ -442,7 +442,7 @@ The original volume encoder controls real equipment in two rooms using different
 
 Slow, deliberate movements favor precision. Rapid rotation enters the **Attack Zone™**, with each device adapter independently adjusting its behavior to suit its native control protocol.
 
-Roku adapts its native volume hold duration. Denon adapts individual command transmission pacing.
+Roku extends a native key hold with continued movement and uses a fixed 100 ms idle release. Denon adapts individual command transmission pacing.
 
 The physical knob doesn't need to know the difference.
 
