@@ -1,25 +1,36 @@
-"""Loopback experiment only. Run under an external process timeout.
+# The Clonker 20000
+# clonker/net/tcp_native.py
+# Clonker Designed by David Jacobson
 
-Native calls can block the sole owner even after readiness. Never share a
-descriptor or reenter during service. Retire on error, never retry a send.
+"""Optional native call policies for single-owner TCP sessions.
+
+Session owns readiness, progress and retirement. Restore nonblocking mode
+before reuse or transfer. Blocking calls can outlast any deadline and prevent
+cancellation. Local acceptance never proves execution. No automatic replay.
 """
 
-import math
 from contextlib import contextmanager
 from time import monotonic
 
 from clonker.net.tcp import Session
 
+# CPython on Linux converts socket waits to signed poll milliseconds.
+_MAX_TIMEOUT = 2_147_483_647 / 1000
+
 
 def _validate(mode):
-    if mode in ("nonblocking", "blocking"):
+    if type(mode) is str and mode in ("nonblocking", "blocking"):
         return
-    if type(mode) is not float or not math.isfinite(mode) or mode <= 0:
-        raise ValueError("expected nonblocking, blocking or positive float seconds")
+    if type(mode) is not float or not 0 < mode <= _MAX_TIMEOUT:
+        raise ValueError(f"expected nonblocking, blocking or float seconds in (0, {_MAX_TIMEOUT}]")
 
 
-class ExperimentalSession(Session):
-    """Session default for setup, receive and write. Override per admitted write."""
+class NativeSession(Session):
+    """Select "nonblocking", "blocking" or a positive float timeout in seconds.
+
+    The default applies to connect, receive and ordinary sends. CPython timeout
+    calls use at most the remaining pending budget, independent of poll wake.
+    """
 
     def __init__(self, mode="nonblocking"):
         _validate(mode)
@@ -28,6 +39,7 @@ class ExperimentalSession(Session):
         self._write_mode = mode
 
     def start_write(self, data, deadline, *, mode=None):
+        """Override sends through the last partial write. None uses the default."""
         selected = self._default if mode is None else mode
         _validate(selected)
         op = super().start_write(data, deadline)
@@ -40,21 +52,27 @@ class ExperimentalSession(Session):
         if mode == "nonblocking":
             yield
             return
-        if mode == "blocking":
-            self._sock.setblocking(True)
-        else:
+        if mode != "blocking":
             op = self.pending
             if op:
                 mode = min(mode, op.deadline - monotonic())
                 if mode <= 0:
                     raise TimeoutError("no remaining native budget")
-            self._sock.settimeout(mode)
+        try:
+            if mode == "blocking":
+                self._sock.setblocking(True)
+            else:
+                self._sock.settimeout(mode)
+        except BlockingIOError as error:
+            # Session treats would-block from recv as a reusable exit.
+            raise RuntimeError("cannot enter native mode") from error
         try:
             yield
         except BlockingIOError:
-            # Session can consume EAGAIN and keep the stream.
+            # A stale read is recoverable only if restoration succeeds.
             self._restore()
             raise
+        # Other exceptions retire the socket directly, preserving the cause.
         self._restore()
 
     def _restore(self):

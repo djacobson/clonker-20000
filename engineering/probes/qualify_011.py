@@ -13,7 +13,7 @@ from timeit import repeat
 from unittest.mock import patch
 
 from qualify_010 import Session, accept, establish, exact, exchange, listener
-from tcp_011 import ExperimentalSession
+from clonker.net.tcp_native import NativeSession
 
 MODES = ("nonblocking", "blocking", 0.5)
 
@@ -42,7 +42,7 @@ def delayed(call, delay, *args):
 class Comparison(unittest.TestCase):
     def test_persistent(self):
         for mode in MODES:
-            with self.subTest(mode=mode), listener() as server, ExperimentalSession(mode) as c:
+            with self.subTest(mode=mode), listener() as server, NativeSession(mode) as c:
                 method = "connect_ex" if mode == "nonblocking" else "connect"
                 with observed_call(method, mode):
                     establish(c, server.getsockname())
@@ -73,9 +73,76 @@ class Comparison(unittest.TestCase):
                         check_mode(transferred)
                         self.assertRaises(RuntimeError, c.take)
 
+    def test_admission_and_continuity(self):
+        invalid = (False, 1, 0.0, -1.0, float("nan"), float("inf"), 1e30, "auto", [])
+        for mode in invalid:
+            self.assertRaises(ValueError, NativeSession, mode)
+        with listener() as server, NativeSession(0.5) as c:
+            establish(c, server.getsockname())
+            with accept(server) as peer:
+                end = monotonic() + 3
+                for mode in invalid:
+                    self.assertRaises(ValueError, c.start_write, b"x", end, mode=mode)
+                self.assertRaises(TimeoutError, c.start_write, b"x", 0, mode="blocking")
+                op = c.start_write(b"ABC", end, mode="blocking")
+                send = socket.socket.send
+
+                def short(sock, data):
+                    check_mode(sock, "blocking")
+                    return send(sock, data[:1])
+
+                with patch.object(socket.socket, "send", short):
+                    c.service(end)
+                    assert op.accepted == 1
+                    check_mode(c._sock)
+                    self.assertRaises(RuntimeError, c.start_write, b"x", end, mode="nonblocking")
+                    self.assertRaises(ValueError, c.start_write, b"x", end, mode="bad")
+                    peer.sendall(b"!")
+                    with observed_call("recv", 0.5):
+                        assert c.service(end) == b"!"
+                    while c.pending:
+                        c.service(end)
+                assert op.accepted == op.calls == 3
+                with observed_call("send", 0.5):
+                    exchange(c, b"D")
+                assert exact(peer, 4) == b"ABCD"
+                check_mode(c._sock)
+
+    def test_receive_transition_failure(self):
+        for method, mode in (("setblocking", "blocking"), ("settimeout", 0.5)):
+            with self.subTest(mode=mode), listener() as server, NativeSession(mode) as c:
+                establish(c, server.getsockname())
+                with accept(server) as peer:
+                    raw = c._sock
+                    peer.sendall(b"!")
+                    op = c.start_write(b"x", monotonic() + 2)
+                    fault = BlockingIOError("mode change")
+                    with patch.object(socket.socket, method, side_effect=fault):
+                        with self.assertRaises(RuntimeError) as caught:
+                            c.service(op.deadline)
+                    assert caught.exception.__cause__ is fault
+                    assert "receive" in caught.exception.__notes__[0]
+                    assert op.outcome == "failed" and op.accepted == op.calls == 0
+                    assert raw.fileno() == -1
+                    self.assertRaises(RuntimeError, c.take)
+
+    def test_primary_send_failure(self):
+        with listener() as server, NativeSession() as c:
+            establish(c, server.getsockname())
+            with accept(server):
+                raw = c._sock
+                op = c.start_write(b"x", monotonic() + 2, mode=0.5)
+                fault = BrokenPipeError("primary")
+                with patch.object(socket.socket, "send", side_effect=fault), patch.object(
+                        socket.socket, "setblocking", side_effect=OSError("restore")):
+                    with self.assertRaises(BrokenPipeError) as caught:
+                        c.service(op.deadline)
+                assert caught.exception is fault and raw.fileno() == -1
+                assert op.accepted == 0 and op.outcome == "failed"
+
     def test_pressure_cancel_and_recover(self):
         for mode in MODES:
-            with self.subTest(mode=mode), listener() as server, ExperimentalSession() as c:
+            with self.subTest(mode=mode), listener() as server, NativeSession() as c:
                 server.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
                 establish(c, server.getsockname())
                 with accept(server) as peer:
@@ -107,7 +174,7 @@ class Comparison(unittest.TestCase):
     def test_stale_readiness(self):
         # Force a false readable indication. All recv calls are real.
         for mode in MODES:
-            with self.subTest(mode=mode), listener() as server, ExperimentalSession(mode) as c:
+            with self.subTest(mode=mode), listener() as server, NativeSession(mode) as c:
                 establish(c, server.getsockname())
                 with accept(server) as peer, patch("select.poll") as poll:
                     raw = c._sock
@@ -136,7 +203,7 @@ class Comparison(unittest.TestCase):
                     assert "receive" in caught.exception.__notes__[0]
 
     def test_restore_failure(self):
-        with listener() as server, ExperimentalSession() as c:
+        with listener() as server, NativeSession() as c:
             establish(c, server.getsockname())
             with accept(server) as peer:
                 raw = c._sock

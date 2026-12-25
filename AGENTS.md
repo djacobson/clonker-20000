@@ -27,7 +27,17 @@ The transition to Linux provides mature networking infrastructure, greater compu
 
 Clonker 20000 is an extensible device-control platform for future commercial devices and protocols, including equipment David has yet to acquire. Its scope extends beyond porting Clonker 10000 to Linux.
 
-Preserve useful flexibility when it is clean and economical to maintain. Adapters may choose communication policies such as transport I/O modes by command category. Generic transports provide mechanisms without recognizing devices or commands. Keep defaults simple. Optional engineering capabilities can stay in probes. Avoid speculative frameworks for future devices.
+## Networking library
+
+Design for reuse across future devices, protocols and potentially other projects.
+
+- **Default** is the preferred implementation for normal production use.
+- **Supported optional** capabilities are explicitly selected, documented, qualified and maintained, even without an active production consumer.
+- **Experimental** code investigates behavior without committing to a supported interface.
+
+Evaluate optional support by demonstrated functionality, plausible future usefulness, complexity and maintenance cost. Ownership of a matching device is unnecessary. Keep default paths clean and independent. Prefer localized extensions, composition or simple subclasses over pervasive branches. Avoid speculative frameworks, unnecessary dependencies and duplicate transports.
+
+Adapters can select policy by device, command category or operation. Generic transports remain independent of manufacturer knowledge. Optional capabilities need no configuration editor exposure.
 
 ## Production Python headers
 

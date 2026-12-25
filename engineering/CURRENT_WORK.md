@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 6 — Linux Transport Engineering. Assignment 011 native I/O prototype ready for owner review.
+**Chapter:** 6 — Linux Transport Engineering. Assignment 012 supported native TCP extension ready for review.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
@@ -32,7 +32,9 @@
 - [008 evidence and proposed gates](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md). Codex loopback only. WS/WSS receive cancellation and reuse passed. Descriptor counts recovered, WSS memory stability remains open. One aiohttp GET reached a disconnecting peer twice. Exclude that mode for commands.
 - [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. David recorded 13 passing experimental suites on the naked Pi (13,000 exchanges).
 - [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md#owner-qualification-on-december-24-2026) passed three owner Pi loopback suites. Wi-Fi, sustained and integrated operation pending.
-- [011 native modes](investigations/011_NATIVE_TCP_IO_FLEXIBILITY.md) passed cloud loopback. Review the optional engineering subclass before adapter work. Production stays nonblocking. No 011 Pi deployment or equipment contact.
+- [011 owner Pi results](investigations/011_NATIVE_TCP_IO_FLEXIBILITY.md#linux-tcp-05--owner-qualification-on-december-24-2026) bring cumulative loopback coverage to 19,000 lifecycle exchanges.
+- [012 promotion and regression commands](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md). Session remains preferred. NativeSession supported by explicit selection. Both suites passed in cloud. Promoted code awaits owner Pi regression.
+- Follow [future HTTP requirements](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering) before library selection.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
 

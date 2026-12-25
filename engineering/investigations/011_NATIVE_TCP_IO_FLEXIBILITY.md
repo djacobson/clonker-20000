@@ -1,6 +1,6 @@
 # 011 — Native TCP I/O flexibility
 
-**Recommendation for owner review.** Keep [ExperimentalSession](../probes/tcp_011.py) as an optional engineering capability. It lets us isolate a future integration problem on a persistent connection. Production [Session](../../clonker/net/tcp.py) should stay nonblocking. There is no demonstrated command category that benefits from holding the owner inside a native call. Reconsider if a controlled comparison shows a device benefit and the owner can tolerate the measured service gaps.
+**Historical recommendation.** The original [ExperimentalSession](https://github.com/djacobson/clonker-20000/blob/6724022/engineering/probes/tcp_011.py) was proposed for engineering use. The owner subsequently approved [optional support](012_SUPPORTED_NATIVE_TCP_EXTENSION.md) without requiring a current consumer. Session remains preferred. No command category has demonstrated a benefit from blocking the owner.
 
 ## Historical evidence
 
@@ -48,21 +48,52 @@ Keep fresh registration pending Pi measurements. Caching introduces replacement 
 
 git diff --numstat cdebd99 -- clonker reports +12 / −2. Two call sites changed, six lines added for two private methods and four for the header. Net +10. Production adds two Python calls on setup and ready receive respectively (one each), zero new fields, branches or imports. Idle and send paths unchanged. The 81-line probe subclass adds two mode fields, validation, override selection, mode dispatch, budget clipping, restoration and synchronous setup. Only standard library contextlib, math and time are needed. The 178-line comparison harness stays separate. Private method coupling requires rerunning both suites if service sequencing, error handling or ownership changes. Promoting the probe would expose that additional contract to every adapter.
 
-## Comparable Pi run, pending
+## LINUX-TCP-05 — owner qualification on December 24, 2026
 
-From a reviewed checkout root with assertions enabled. Keep the external process guard even on loopback. Stop on timeout or failed assertions and inspect kernel buffer behavior and scheduling before interpreting differences.
+David ran both suites three consecutive times on Raspberry Pi Zero 2 W at 6724022, Linux 6.18.65+rpt-rpi-v8 aarch64, glibc 2.41, CPython 3.13.5. The guarded shell loop reached idle recovery and Run 3, establishing Run 2 success. Screenshots did not retain individual Run 2 suite measurements.
 
-```sh
-git rev-parse HEAD
-uname -a
-python3 -V
-for run in 1 2 3; do
-  PYTHONPATH=. timeout -k 2 60 python3 -B engineering/probes/qualify_010.py || break
-  PYTHONPATH=. timeout -k 2 60 python3 -B engineering/probes/qualify_011.py || break
-  sleep 65
-  cat /proc/net/sockstat
-  free -m
-done
-```
+### Default regression
 
-Compare all test outcomes, accepted counts, elapsed times and idle medians. [010 owner results](010_PERSISTENT_TCP_IMPLEMENTATION.md#owner-qualification-on-december-24-2026) apply to the original baseline. No 011 Pi, Wi-Fi, sustained or integrated qualification.
+| Measurement | Run 1 | Run 3 |
+|---|---:|---:|
+| Tests passed | 8/8 | 8/8 |
+| Suite seconds | 1.840 | 1.830 |
+| Warm client PSS KiB | 16867 | 16870 |
+| Warm peer PSS KiB | 16029 | 16030 |
+| Client descriptors | 7 | 7 |
+| Peer descriptors | 9 | 9 |
+| Deadline overrun µs | 26.7 | 44.6 |
+
+Each execution included 1,000 lifecycle exchanges. Visible runs showed flat client and peer PSS from cycle 250 through 1000. Resume, expiry and replacement reproduced 6144 / 6144 / 12288 accepted bytes and 8192 bytes outstanding.
+
+### Native comparison and idle overhead
+
+| Measurement | Run 1 | Run 3 |
+|---|---:|---:|
+| Tests passed | 5/5 | 5/5 |
+| Suite seconds | 3.399 | 3.366 |
+| Nonblocking send ms | 0.119 | 0.119 |
+| Positive-timeout send ms | 0.136 | 0.120 |
+| Blocking send ms | 61.441 | 61.346 |
+| Blocking stale-readiness receive ms | 151.258 | 151.241 |
+| Positive-timeout stale-readiness receive ms | 50.295 | 50.229 |
+| Reused poll ns/call | 3513 | 3476 |
+| Fresh poll ns/call | 7211 | 7052 |
+| Complete production service ns/call | 19302 | 19198 |
+
+First sends accepted 6144 nonblocking, 6144 positive-timeout and 65536 blocking bytes in both visible runs. Stale readiness used a 50 ms pending deadline. Blocking receive deliberately waited for peer release. Keep fresh registration. The absolute saving does not justify tracking registration across ownership changes. These elapsed times measure neither application CPU utilization nor battery consumption.
+
+### Kernel recovery after 65 seconds idle
+
+| Measurement | Run 2 | Run 3 |
+|---|---:|---:|
+| Total sockets | 151 | 151 |
+| TCP in use | 2 | 2 |
+| TCP allocated | 3 | 3 |
+| Orphans | 0 | 0 |
+| TIME_WAIT | 0 | 0 |
+| TCP memory pages | 237 | 0 |
+| Available RAM MiB | 278 | 277 |
+| Swap used MiB | 11 | 11 |
+
+Three default and three comparison passes yielded 39 successful individual test executions and 3,000 more lifecycle exchanges, bringing 009–011 to 19,000 on Pi. Native behavior closely matched cloud observations. No progressive resource accumulation observed. No platform corrections, kernel tuning or reboots required. Real-device Wi-Fi, sustained single-process operation and integrated responsiveness remain separate objectives.
