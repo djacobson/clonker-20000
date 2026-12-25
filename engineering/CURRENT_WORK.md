@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter:** 6 — Linux Transport Engineering. Assignment 013 [Networking Library API Guide](../docs/NETWORKING_API.md) ready for review. Both [examples passed on Codex loopback](assignments/013_NETWORKING_LIBRARY_API_GUIDE.md).
+**Current:** Assignment 014 [Denon adapter](investigations/014_DENON_TCP_ADAPTER.md) ready for review. Controlled loopback passed 10/10, both TCP regressions 8/8 each. No Pi deployment or receiver contact. Next proposed step is owner-run standalone receiver qualification.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
@@ -33,7 +33,7 @@
 - [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. David recorded 13 passing experimental suites on the naked Pi (13,000 exchanges).
 - [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md#owner-qualification-on-december-24-2026) passed three owner Pi loopback suites. Wi-Fi, sustained and integrated operation pending.
 - [011 owner Pi results](investigations/011_NATIVE_TCP_IO_FLEXIBILITY.md#linux-tcp-05--owner-qualification-on-december-24-2026) bring cumulative loopback coverage to 19,000 lifecycle exchanges.
-- [012 promotion and regression commands](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md). Session remains preferred. NativeSession supported by explicit selection. Both suites passed in cloud. Promoted code awaits owner Pi regression.
+- [012 promotion and regression commands](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md). Session remains preferred. NativeSession supported by explicit selection. Both suites passed in cloud. Owner LINUX-TCP-06 passed both production suites on dc262a0 December 24, 2026. Both qualified for this stage. Cumulative Pi lifecycle exchanges 20,000 including one inferred run. Final idle recovery unmeasured.
 - Follow [future HTTP requirements](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering) before library selection.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.

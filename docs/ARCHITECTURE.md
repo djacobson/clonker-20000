@@ -40,3 +40,10 @@ Prefer mature networking facilities and initially favor non-blocking I/O. Qualif
 One owner drives each persistent TCP stream, including receive maintenance while idle. Prefer nonblocking Session for responsiveness. NativeSession supports explicit call policies where an adapter needs them. True blocking can stall the owner and delay cancellation indefinitely. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 
 See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlines, policy selection and runnable examples.
+
+The standalone [Denon adapter](PROTOCOLS.md#linux-denon-avr) accepts one
+operation at a time. The future router supplies the destination and preserves
+the original action context. The dispatcher retains queued detents and their
+timestamps, schedules service even during pacing and idle, and handles global
+failure policy. Only the adapter drives its session. Multiplexing across
+adapters and service latency budgets remain open.
