@@ -216,8 +216,9 @@ class Comparison(unittest.TestCase):
 
                 op = c.start_write(b"A", monotonic() + 2, mode="blocking")
                 with patch.object(socket.socket, "setblocking", fail_restore):
-                    with self.assertRaisesRegex(OSError, "restore failure"):
+                    with self.assertRaisesRegex(OSError, "restore failure") as caught:
                         c.service(op.deadline)
+                assert f"operation={op}" in caught.exception.__notes__[0]
                 assert op.accepted == 1 and op.outcome == "complete"
                 assert raw.fileno() == -1 and not c.connected
                 assert exact(peer, 1) == b"A" and peer.recv(1) == b""

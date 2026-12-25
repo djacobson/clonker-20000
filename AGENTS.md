@@ -29,7 +29,7 @@ Clonker 20000 is an extensible device-control platform for future commercial dev
 
 ## Networking library
 
-Design for reuse across future devices, protocols and potentially other projects.
+Build shared mechanisms for Clonker adapters. Let measured equipment needs guide optimization without generalizing for hypothetical consumers. Keep lifecycle, framing, limits and delivery evidence in transports. Adapters choose retention, timing, eligibility and recovery policy.
 
 - **Default** is the preferred implementation for normal production use.
 - **Supported optional** capabilities are explicitly selected, documented, qualified and maintained, even without an active production consumer.
@@ -37,7 +37,7 @@ Design for reuse across future devices, protocols and potentially other projects
 
 Evaluate optional support by demonstrated functionality, plausible future usefulness, complexity and maintenance cost. Ownership of a matching device is unnecessary. Keep default paths clean and independent. Prefer localized extensions, composition or simple subclasses over pervasive branches. Avoid speculative frameworks, unnecessary dependencies and duplicate transports.
 
-Adapters can select policy by device, command category or operation. Generic transports remain independent of manufacturer knowledge. Optional capabilities need no configuration editor exposure.
+Expose bounded routine evidence and meaningful failure context independently of Flight Recorder. Enable expensive tracing selectively and avoid excessive logging. Optional capabilities need no configuration editor exposure.
 
 Every new default or supported optional networking capability must include concise public API documentation and practical, validated usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
 
@@ -83,6 +83,8 @@ Develop the system incrementally:
 6. Integrate simulated physical controls.
 7. Integrate actual physical controls.
 8. Validate production operation and battery performance.
+
+Review applicable [deferred enhancements](engineering/DEFERRED_ENHANCEMENTS.md) when beginning subsystem work. Iterate between consumer requirements and underlying mechanisms. Within owner authorization, justify localized refinements with evidence and regression tests. Obtain approval for public contract changes, execution-model changes or broad refactoring.
 
 Do not wholesale migrate the CircuitPython implementation.
 

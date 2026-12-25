@@ -53,7 +53,7 @@ Inherits the full [Session](#session) contract. The constructor selects the poli
 | `"blocking"` | True native blocking. **A call can stall indefinitely, preventing cooperative cancellation, deadline enforcement and other work by the owner.** Readiness can go stale. |
 | Positive `float` ≤ 2147483.647 | CPython waits synchronously on a nonblocking descriptor. Each call's timeout in seconds is capped by any remaining pending budget, including reads during writes. |
 
-Invalid modes (including integer timeouts) raise `ValueError` before admission. Blocking and timeout connects run inside `begin`. Polling is separate from native calls. Even `service(0)` can wait inside one, and `until` cannot interrupt it. Reusable exits restore nonblocking mode, including for transfer. Native timeout or mode change failure retires the stream and propagates the error (including possible `RuntimeError`). If restoration fails after the final send, the write can still show `"complete"`.
+Invalid modes (including integer timeouts) raise `ValueError` before admission. Blocking and timeout connects run inside `begin`. Polling is separate from native calls. Even `service(0)` can wait inside one, and `until` cannot interrupt it. Reusable exits restore nonblocking mode, including for transfer. Native timeout or mode change failure retires the stream and propagates the error (including possible `RuntimeError`). If restoration fails after the final send, the write can still show `"complete"`. Note 9001 includes that write record. Secondary close notes (9002) include the exception class and OS error text when available.
 
 ### Runnable loopback examples
 
