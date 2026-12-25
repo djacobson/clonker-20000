@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. Linux adapters remain planned and untested. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The Linux Denon adapter has passed controlled loopback tests only. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -15,3 +15,60 @@ The table summarizes Clonker 10000 behavior. Project owner David Jacobson report
 Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H launches Quick Settings explicitly. Check focus and actual picture mode before retrying an interrupted sequence.
 
 **Linux validation priority** is standalone LG WSS with plain WS comparison. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
+
+## Linux Denon AVR
+
+[Adapter](../clonker/devices/denon.py) · [qualification and owner plan](../engineering/investigations/014_DENON_TCP_ADAPTER.md)
+
+For validated Denon HTTP actions call `route(kind, method, path)`. Only
+`fundamental` and `custom` with GET and exact
+`/goform/formiPhoneAppDirect.xml?<name>` match. Both share one stream.
+A return of None reserves generic HTTP handling (currently unavailable).
+Never fall back following a TCP error.
+
+| Name returned | Purpose |
+|---|---|
+| MVUP, MVDOWN | One master volume step per detent |
+| MUON, MUOFF | Mute on, off |
+| MSQUICK1, MSQUICK2, MSQUICK3 | Quick Select 1–3 |
+| MSMOVIE | Movie audio mode |
+
+Send ASCII name plus one CR. Only explicit diagnostic calls may additionally
+use `MV?`. No arbitrary TCP passthrough.
+
+1. Create `d = Denon()` and call `d.select(endpoint)` with numeric IPv4
+   optionally followed by the HTTP port. Only the IP matters on TCP 23.
+   A keyword `tcp_port` permits local peers. Changing the TCP destination
+   cancels work, retires the stream and clears framing and pacing.
+2. With `d.pending is None`, call `op = d.start(name, deadline, observed_ns=stamp)`.
+   Use an absolute monotonic deadline including pacing and setup. Preserve the
+   original input time in integer nanoseconds or omit it if unknown. Busy
+   admission raises RuntimeError. Retain unadmitted work in the Dumb Queue.
+3. Call `d.service(until)` through setup, pacing, writing and idle. Default
+   zero polls once. A future absolute monotonic time permits one bounded poll,
+   shortened for pending work. A disconnected idle adapter returns immediately.
+   Revisit after each wake. Each turn processes at most one 4096-byte chunk.
+   Returned nonempty CR-delimited byte strings exclude CR. Fragments carry
+   across turns. Discard lines over 256 bytes through CR as a local memory
+   bound. Reports can be unsolicited, including numeric MV observations.
+4. Retain the read-only command record. Inspect `op.outcome` (pending,
+   complete, failed or cancelled), `op.write` (None until admitted, then
+   [transport progress](NETWORKING_API.md#session)), and `d.session.connect`.
+   Service errors propagate and retire the stream. Even a failed command
+   can have a complete write. Never retry automatically. A fresh explicit
+   request may reconnect. `d.cancel()` retires pending work and retains
+   selection. `d.close()` also forgets selection and closes idle streams.
+   Neither can retract bytes.
+
+`d.eligible` is the earliest next write time, copied to `op.eligible` on
+admission. Zero means unrestricted. Each success adds 50 ms to write.ended
+unless two successive same-direction inputs are increasing and under 80 ms
+apart. For gap g in ms subtract floor(25000000 × k² / 3600) ns with
+k = min(60, floor(80 − g)). The floor spacing is 25 ms. Reversal, missing
+or non-increasing observations, discrete commands and inactivity of at least
+200 ms restore baseline for the following send. Gaps from 80 ms already
+give baseline. There is no independent inactivity timer.
+
+For comparisons pass a fresh `NativeSession()` to Denon with optional
+`volume_mode` and `discrete_mode` write overrides. Queries use discrete.
+Native blocking may prevent cancellation indefinitely. Session remains default.

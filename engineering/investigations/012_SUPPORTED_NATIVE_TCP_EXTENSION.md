@@ -32,3 +32,33 @@ PYTHONPATH=. timeout -k 2 60 python3 -B engineering/probes/qualify_011.py
 ```
 
 LINUX-TCP-05 covers the earlier prototype. No deployment or equipment contact here. Wi-Fi, sustained single-process operation and integrated responsiveness remain open.
+
+## LINUX-TCP-06 — owner production regression, December 24, 2026
+
+David ran dc262a0 on Raspberry Pi Zero 2 W, Linux 6.18.65+rpt-rpi-v8,
+aarch64, glibc 2.41, CPython 3.13.5.
+
+Default persistent TCP passed 8/8 in 1.838 s with 1,000 lifecycle exchanges.
+Client/peer PSS started at 19426/15893 KiB and measured 16875/16025 KiB
+at each of 250, 500, 750 and 1000 cycles. Descriptors stayed at 7/9 and
+orphans at zero throughout sampling. TIME_WAIT went from 1 to 1001.
+TCP memory started at zero and measured 237 pages from cycle 500 onward.
+Pressure resume, expiry and replacement accepted 6144 / 6144 / 12288 bytes
+with 8192 outstanding output bytes. Deadline overrun was 0.046561 ms.
+
+Supported NativeSession passed 8/8 in 3.441 s including all new production
+extension regressions.
+
+| Policy | First send bytes | First send ms | Stale-readiness receive ms |
+|---|---:|---:|---:|
+| Nonblocking | 6144 | 0.154321 | — |
+| Blocking | 65536 | 61.309865 | 151.177129 |
+| Positive timeout | 6144 | 0.112186 | 51.146311 |
+
+Reused poll, fresh poll and complete service measured 3512, 7082 and
+19055 ns/call respectively. Both implementations qualify for this stage.
+Cumulative Pi coverage reaches 20,000 lifecycle exchanges including the
+previously documented inferred successful run. No progressive warm PSS
+accumulation or descriptor leakage observed. This final run did not measure
+post-run idle recovery. Actual device Wi-Fi, sustained single-process loads
+and integrated responsiveness remain separate objectives.
