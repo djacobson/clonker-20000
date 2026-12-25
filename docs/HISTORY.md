@@ -8,4 +8,5 @@ Significant milestones only. Routine changes are recorded in Git.
 
 - **Chapter 2 — Engineering knowledge transfer:** Original application, protocols, platform workarounds and hardware reuse investigated.
 - **Chapter 3 — Linux platform bring-up:** Optimized standalone baseline, local Python/socket qualification and recovery established.
-- **December 22, 2026 — Chapter 4, Power, Persistence & Recovery:** Battery transition reboot characterized, ext4 error policy hardened, optimized image verified, Git and direct iPad development workflows qualified. Application architecture review follows.
+- **December 22, 2026 — Chapter 4, Power, Persistence & Recovery:** Battery transition reboot characterized, ext4 error policy hardened, optimized image verified, Git and direct iPad development workflows qualified.
+- **December 25, 2026 — Chapter 6** completed TCP and standalone [Denon qualification](PROTOCOLS.md#linux-denon-avr) on the Pi Zero 2 W.

@@ -62,7 +62,7 @@ For navigation/skip and volume the resolver checks membership within each group.
 
 **Reported equipment evidence.** Sunroom testing observed keydown, local extension, reversal and idle release, with roughly 113–114 ms initial downs versus 0.7 ms extensions in one investigation (`/docs/FIRMWARE_NETWORK.md:1860-1875`). Preserve release ownership and bounded retries.
 
-**Owner decision.** David deliberately selected fixed braking after adaptive braking gave unsatisfactory results on the equipment. Use the fixed 100 ms idle release as the Linux baseline. Validate that behavior across input speeds and queue delays. The adaptive formula above is historical context only.
+**Owner decision.** David deliberately selected fixed braking after adaptive braking gave unsatisfactory results on the equipment. Use the fixed 100 ms idle release as the Linux baseline. Validate that behavior across input speeds and queue delays. Before Linux Roku work, review the original implementation and historical hold, release and recovery tests. David wants to retain the adaptive demand-braking algorithm above as a small, selectable, independently testable policy if it adds no material complexity to fixed braking. It adjusts key-release timing, unlike Denon discrete-command spacing. Future models may benefit. Improved responsiveness on existing hardware has not been demonstrated.
 
 ## Denon AVR
 

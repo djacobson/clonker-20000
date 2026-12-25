@@ -105,5 +105,5 @@ Successive local transmission completions in the eight-command burst:
 Mean overshoot approximately 0.732 ms, maximum approximately 0.872 ms.
 The original adaptive pacing behavior is preserved on target. These intervals
 include scheduling, service and transmission overhead. They measure neither
-isolated timer accuracy nor receiver execution. Continue with the
-[015 owner procedure](015_REAL_DEVICE_DENON_QUALIFICATION.md).
+isolated timer accuracy nor receiver execution. See the
+[015 equipment results](015_REAL_DEVICE_DENON_QUALIFICATION.md).

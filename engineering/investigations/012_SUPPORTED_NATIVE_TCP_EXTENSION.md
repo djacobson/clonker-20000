@@ -57,8 +57,15 @@ extension regressions.
 
 Reused poll, fresh poll and complete service measured 3512, 7082 and
 19055 ns/call respectively. Both implementations qualify for this stage.
-Cumulative Pi coverage reaches 20,000 lifecycle exchanges including the
-previously documented inferred successful run. No progressive warm PSS
-accumulation or descriptor leakage observed. This final run did not measure
-post-run idle recovery. Actual device Wi-Fi, sustained single-process loads
-and integrated responsiveness remain separate objectives.
+
+Pi lifecycle coverage totals 19,000 documented exchanges (13,000 in 009,
+3,000 in 010, 2,000 visible in 011 and 1,000 here). The 20,000 estimate
+includes 1,000 inferred from the guarded loop reaching Run 3 in
+[011](011_NATIVE_TCP_IO_FLEXIBILITY.md). Run 2 suite output was unavailable.
+No progressive warm PSS accumulation or descriptor leakage was observed.
+Final post-run idle recovery was unmeasured.
+
+After [equipment qualification](015_REAL_DEVICE_DENON_QUALIFICATION.md),
+nonblocking Session remains the first-class default. NativeSession remains
+a supported option with nonblocking, positive-timeout and true blocking
+I/O. True blocking offers no cooperative deadline guarantee.

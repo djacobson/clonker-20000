@@ -50,7 +50,7 @@ git diff --numstat cdebd99 -- clonker reports +12 / −2. Two call sites changed
 
 ## LINUX-TCP-05 — owner qualification on December 24, 2026
 
-David ran both suites three consecutive times on Raspberry Pi Zero 2 W at 6724022, Linux 6.18.65+rpt-rpi-v8 aarch64, glibc 2.41, CPython 3.13.5. The guarded shell loop reached idle recovery and Run 3, establishing Run 2 success. Screenshots did not retain individual Run 2 suite measurements.
+David ran both suites three consecutive times on Raspberry Pi Zero 2 W at 6724022, Linux 6.18.65+rpt-rpi-v8 aarch64, glibc 2.41, CPython 3.13.5. The guarded shell loop reached idle recovery and Run 3, supporting the inference that Run 2 passed. Screenshots did not retain individual Run 2 suite measurements.
 
 ### Default regression
 
@@ -64,7 +64,7 @@ David ran both suites three consecutive times on Raspberry Pi Zero 2 W at 672402
 | Peer descriptors | 9 | 9 |
 | Deadline overrun µs | 26.7 | 44.6 |
 
-Each execution included 1,000 lifecycle exchanges. Visible runs showed flat client and peer PSS from cycle 250 through 1000. Resume, expiry and replacement reproduced 6144 / 6144 / 12288 accepted bytes and 8192 bytes outstanding.
+Each visible execution included 1,000 lifecycle exchanges. Visible runs showed flat client and peer PSS from cycle 250 through 1000. Resume, expiry and replacement reproduced 6144 / 6144 / 12288 accepted bytes and 8192 bytes outstanding.
 
 ### Native comparison and idle overhead
 
@@ -96,4 +96,4 @@ First sends accepted 6144 nonblocking, 6144 positive-timeout and 65536 blocking 
 | Available RAM MiB | 278 | 277 |
 | Swap used MiB | 11 | 11 |
 
-Three default and three comparison passes yielded 39 successful individual test executions and 3,000 more lifecycle exchanges, bringing 009–011 to 19,000 on Pi. Native behavior closely matched cloud observations. No progressive resource accumulation observed. No platform corrections, kernel tuning or reboots required. Real-device Wi-Fi, sustained single-process operation and integrated responsiveness remain separate objectives.
+Runs 1 and 3 directly document 2,000 additional lifecycle exchanges (18,000 through 011). Including inferred Run 2 gives 19,000 and an inferred total of 39 individual test passes for 011. Native behavior closely matched cloud observations. No progressive resource accumulation observed. No platform corrections, kernel tuning or reboots required. Real-device Wi-Fi, sustained single-process operation and integrated responsiveness remain separate objectives.

@@ -1,15 +1,23 @@
 # Current Work
 
-**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. 015A adds selectable volume display (default `both`, relative dB first). Probe passed 16/16 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
+**Chapter 7 — Linux HTTP Transport Engineering**
 
-[014 LINUX-DENON-01](investigations/014_DENON_TCP_ADAPTER.md) passed 10/10 on owner Pi Zero 2 W at `2dbc5e0` December 25, 2026. Adaptive pacing preserved. No further controlled stress needed.
+Start with [HTTP objectives and retry evidence](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering).
+Review Clonker 10000 production HTTP, recovery tests, Roku experiments and
+engineering history before design. Compare mature Linux libraries. No library
+selected or implementation started.
+
+- Keep ordinary one-shot and persistent sequential HTTP idiomatic. Consider HTTP/1.1 pipelining only if cleanly isolated and qualified.
+- Require explicit operation deadlines, predictable ownership, bounded resources and no automatic replay of uncertain actions. Investigate implicit retries even on action-bearing GETs. One aiohttp call reached a disconnecting peer twice.
+- Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with examples as capabilities become supported.
+- For the later Roku adapter review [historical braking and owner direction](investigations/003_DEVICE_PROTOCOLS.md). Default to fixed 100 ms idle release. Retain selectable adaptive demand braking if independently testable without complicating that path.
 
 **Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
 ## Architecture baseline
 
 - [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
-- Standalone platform and development workflow established. Production TCP qualified on loopback. Application integration, remote equipment qualification, execution model and physical GPIO integration remain open.
+- Standalone platform and development workflow established. Application integration, other device qualification, execution model and physical GPIO integration remain open.
 - Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and paced Denon TCP for matching Custom Actions.
 - Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
 
@@ -29,14 +37,12 @@
 - Linux-native offline imaging, SSH backup, full package manifest, reproducible deployment script source and actual rollback/fast-forward update validation as needed.
 - GPIO mapping, fit, owner board photos, remote LG WSS and combined adapter stress. Track native send stalls, GH22C EINVAL and GH23A MemoryError separately; Linux local tests do not resolve original failures.
 
-## Chapter 6 — transport evaluation
+## Chapter 6 closeout and remaining qualification
 
-- [008 evidence and proposed gates](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md). Codex loopback only. WS/WSS receive cancellation and reuse passed. Descriptor counts recovered, WSS memory stability remains open. One aiohttp GET reached a disconnecting peer twice. Exclude that mode for commands.
-- [009 native TCP](investigations/009_LINUX_NATIVE_TCP.md) passed controlled cloud probes including pressure and 1,000 separate-peer cycles. David recorded 13 passing experimental suites on the naked Pi (13,000 exchanges).
-- [010 production TCP](investigations/010_PERSISTENT_TCP_IMPLEMENTATION.md#owner-qualification-on-december-24-2026) passed three owner Pi loopback suites. Wi-Fi, sustained and integrated operation pending.
-- [011 owner Pi results](investigations/011_NATIVE_TCP_IO_FLEXIBILITY.md#linux-tcp-05--owner-qualification-on-december-24-2026) bring cumulative loopback coverage to 19,000 lifecycle exchanges.
-- [012 promotion and regression commands](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md). Session remains preferred. NativeSession supported by explicit selection. Both suites passed in cloud. Owner LINUX-TCP-06 passed both production suites on dc262a0 December 24, 2026. Both qualified for this stage. Cumulative Pi lifecycle exchanges 20,000 including one inferred run. Final idle recovery unmeasured.
-- Follow [future HTTP requirements](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md#future-http-engineering) before library selection.
+- [TCP evidence](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md) covers 19,000 directly documented Pi lifecycle exchanges, 20,000 including one inferred run. Final idle recovery unmeasured. Nonblocking Session remains the default. NativeSession supports optional positive timeouts and true blocking without cooperative deadline guarantees for blocking calls.
+- [Controlled Denon](investigations/014_DENON_TCP_ADAPTER.md) and [standalone equipment qualification](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) complete on Pi, deployed commit `b9aa62b`. Keep nonblocking operation, adaptive discrete-command pacing and readiness-driven idle receive maintenance.
+- Qualify mixed workloads, full application and recipe execution, sustained production use and physical controls separately. Before interactive commands give exact confirmation tokens and response deadlines.
+- [008 cloud loopback](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md) showed WS/WSS receive cancellation and reuse, with descriptor recovery. WSS memory stability remains open.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
 - Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
 
