@@ -16,8 +16,8 @@ inside the quotes. TCP uses port 23. Keep addresses and raw logs private.
 timeout -k 2 100 python3 -Bu -m engineering.probes.denon_015 '<RECEIVER_IPV4>'
 ```
 
-For 015A, append `--volume-display relative` (default), `--volume-display absolute`
-or `--volume-display both` to any stage. Raw reports stay visible. For
+For 015A, append `--volume-display relative`, `--volume-display absolute`
+or `--volume-display both` (default) to any stage. Raw reports stay visible. For
 `MV455`, observations, panel checks and diagnostics use `−34.5 dB`, `45.5`
 or `−34.5 dB (45.5 absolute)` respectively.
 
@@ -164,7 +164,7 @@ selection, custom routing, missing terminal, blocking worker refusal,
 bounds, cancellation and retirement. No deliberate blocking stall or
 production changes. No Pi deployment or actual equipment access.
 
-015A rerun passed 16/16 in 4.919 s, including the relative default,
+015A rerun passed 16/16, including the combined default,
 all three display modes, raw reports, baseline, expected levels, restoration
 prompts, guard limits and invalid display option rejection.
 

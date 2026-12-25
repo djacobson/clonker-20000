@@ -38,7 +38,7 @@ def options(argv):
     p.add_argument("--policy", choices=POLICIES, default="session",
                    help="native write overrides use 50 ms or supervised blocking")
     p.add_argument("--volume-display", choices=("relative", "absolute", "both"),
-                   default="relative", help="volume presentation (default: relative dB)")
+                   default="both", help="volume presentation (default: %(default)s)")
     p.add_argument("--idle", type=float, default=60, help="read idle seconds (0.1–300)")
     p.add_argument("--window", type=float, default=2, help="report seconds (0.1–10)")
     a = p.parse_args(argv)

@@ -94,8 +94,8 @@ class Qualification(unittest.TestCase):
         self.drive(t, [[(b"MUON\rMVMAX 80\rMV4", b"55\r"), (b"MV45\r",), (b"MV45\r",)]])
         self.assertEqual(self.commands, [(A, b"MV?\r")] * 3)
         self.assertEqual(len(t.connections), 1)
-        self.assertEqual(t.a.volume_display, "relative")
-        self.assertIn("rx b'MV455' −34.5 dB\n", self.output.getvalue())
+        self.assertEqual(t.a.volume_display, "both")
+        self.assertIn("rx b'MV455' −34.5 dB (45.5 absolute)\n", self.output.getvalue())
         with self.assertRaises(RuntimeError):
             t.send("MVUP")
 

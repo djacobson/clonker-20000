@@ -1,6 +1,6 @@
 # Current Work
 
-**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. 015A adds selectable volume display (default relative dB). Probe passed 16/16 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
+**Current:** Assignment 015 [owner procedure and evidence](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) prepared. 015A adds selectable volume display (default `both`, relative dB first). Probe passed 16/16 cloud loopback and guard tests. No deployment or equipment contact by Codex. Next after review and merge is the owner Wi-Fi read-only baseline. Real-device qualification and final write policies remain open.
 
 [014 LINUX-DENON-01](investigations/014_DENON_TCP_ADAPTER.md) passed 10/10 on owner Pi Zero 2 W at `2dbc5e0` December 25, 2026. Adaptive pacing preserved. No further controlled stress needed.
 
