@@ -37,11 +37,11 @@ Linux qualification responsibilities.
 - **Superseded by an approved Linux decision.** Only the toggle branch
   wrote history, overlooking implicit unmute. [030](030_ROKU_POST.md) and
   [031](031_DENON.md) record Sunroom CEC and direct receiver observations,
-  including direct MUOFF. DE-001 applies to accepted adjustments including
-  recipe steps when policy identifies that effect. Never infer it from
-  arbitrary volume intent or treat native VolumeMute as explicit MUON.
-  035 simulates the policy. Router and equipment tests must identify exact
-  qualifying commands, including whether a local demand extension qualifies.
+  including direct MUOFF. The report supplied evidence for DE-001.
+  No report is needed at runtime. Policy identifies volume commands,
+  including recipe steps, before execution. Acceptance alone makes the
+  next mute ON. Keep native VolumeMute distinct from explicit MUON.
+  A local demand extension alone sends no volume command.
 - **Retain behavior with redesigned implementation.** device_config._custom_actions,
   actions._poll_task and test_lg_custom_action.py distinguish ordered work
   from equipment readiness. One item, 1–16 nonblank steps, 0–60000 ms from
@@ -138,7 +138,7 @@ Linux qualification responsibilities.
 dispatch. Remaining release, activation and transport decisions belong to
 integration. No physical, display or network qualification inferred.
 
-## Offline qualification
+## Initial offline qualification
 
 ```sh
 python -B -m unittest -v engineering.probes.qualify_035
@@ -150,3 +150,15 @@ PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning -m unittest 
 - Combined **165/166 passed twice** (91.504 s and 91.312 s). Both failures were qualify_023.Event.test_cancel_wait line 101. The peer recorded MV? without MVDOWN. POLL and all dispatcher cases passed both times. Earlier 160/160 passed with loopback enabled after sandbox restrictions caused 113 socket errors on the initial 160-test attempt.
 - Isolated cancellation pair **2/2 passed**. Two additional 20-trial observations reproduced 3 and 5 failures respectively across both modes. In the second series all five missing MVDOWN entries were present after peer join. See the [diagnostic and exact reproduction](023_PI_QUALIFICATION_DENON_ASYNCIO.md#assignment-035-cloud-follow-up). No qualified transport or prior assertion changed.
 - No warnings or ResourceWarnings observed. Cloud Python 3.12.14, simulation and loopback only.
+
+## PR review qualification
+
+The focused and combined commands above were repeated after review.
+The [Denon repetition command](023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
+uses the synchronized fixture. Added checks cover shared v5 branch targets,
+native Roku volume and mute, non-volume recipes and a cleanup failure
+that leaves one owner unavailable until explicit recovery and wake.
+
+- Dispatcher 27/27 passed in 0.197 s.
+- Denon cancellation 50/50 passed in 6.277 s (25 EVENT and 25 POLL).
+- Combined 169/169 passed in 90.505 s. One asyncio slow-task diagnostic in `qualify_022.Qualification.test_unwind` (101 ms). No ResourceWarnings, other warnings or intermittent failures observed in these runs.

@@ -9,6 +9,8 @@ readiness checks, async execute(operation) returning Result at acceptance
 or failure, and async cleanup(operation, result) for safe retirement.
 Signal wake() when external eligibility changes. Checks must be pure.
 Only the executor interprets commands or owns equipment resources.
+Before cleanup returns or raises, fence unresolved ownership and releases
+through ready(). Queue retirement alone cannot establish readiness.
 """
 
 import asyncio
@@ -31,15 +33,14 @@ class Outcome(Enum):
 class Result:
     outcome: Outcome
     error: Exception | None = None
-    unmuted: bool = False
 
 
 @dataclass(frozen=True)
 class Policy:
-    """Equal non-None groups conflict. Declare possible implicit unmute up front."""
+    """Equal non-None groups conflict. Identify volume commands before dispatch."""
 
     group: object = None
-    may_unmute: bool = False
+    volume_adjustment: bool = False
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,7 @@ class Dispatcher:
         return work.ticket
 
     def _branch(self, room, name, toggle):
+        # v5 gives both branches one target. Preparation shares the Device.
         direction = self._history.get((id(room), toggle.on_command.device.id, name), True)
         return (toggle.on_command if direction else toggle.off_command), direction
 
@@ -147,15 +149,15 @@ class Dispatcher:
         return Operation(work.ticket, work.room, work.action_id, command,
                          item.admitted_at, step, direction)
 
-    def _ordering_keys(self, op):
-        policy = self._executor.policy(op) if op.command.configured else Policy()
+    @staticmethod
+    def _ordering_keys(op, policy):
         keys = set()
         if policy.group is not None:
             keys.add(("group", policy.group))
         target = (id(op.room), op.command.device.id)
         if op.direction is not None:
             keys.add((*target, op.action_id))
-        if policy.may_unmute:
+        if policy.volume_adjustment:
             keys.add((*target, "mute-toggle"))
         return keys
 
@@ -185,7 +187,8 @@ class Dispatcher:
             op = self._operation(item)
             keys = set()
             try:
-                keys = self._ordering_keys(op)
+                policy = self._executor.policy(op) if op.command.configured else Policy()
+                keys = self._ordering_keys(op, policy)
                 # Earlier due work fences conflicts even while externally busy.
                 conflict = not keys.isdisjoint(blocked)
                 blocked.update(keys)
@@ -194,18 +197,18 @@ class Dispatcher:
                 if op.command.configured and not self._executor.ready(op):
                     return False
             except Exception as error:
-                selected = op, keys, error
+                selected = op, keys, False, error
                 return True
-            selected = op, keys, None
+            selected = op, keys, policy.volume_adjustment, None
             return True
 
         selected = None
         while (item := self._queue.take(eligible)) is not None:
-            op, keys, error = selected
+            op, keys, volume, error = selected
             if not op.command.configured:
                 self._queue.retire(item)
                 continue
-            task = self._loop.create_task(self._run(item, op, error))
+            task = self._loop.create_task(self._run(item, op, volume, error))
             self._active[item] = task, op, keys
             task.add_done_callback(lambda done, item=item: self._finish(item, done))
 
@@ -214,7 +217,7 @@ class Dispatcher:
         if not self._queue.outstanding:
             self._idle.set()
 
-    async def _run(self, item, op, check_error):
+    async def _run(self, item, op, volume, check_error):
         work = item.payload
         try:
             if check_error is not None:
@@ -234,7 +237,7 @@ class Dispatcher:
             target = (id(op.room), op.command.device.id)
             if op.direction is not None:
                 self._history[*target, op.action_id] = not op.direction
-            if result.unmuted:
+            if volume:
                 self._history[*target, "mute-toggle"] = True
         elif result.outcome is not Outcome.CANCELLED:
             self.last_failure = op, result

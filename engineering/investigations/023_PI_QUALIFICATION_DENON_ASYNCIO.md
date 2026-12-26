@@ -340,3 +340,19 @@ for _ in range(10):
 print(result.testsRun, len(result.failures), len(result.errors))
 PY
 ```
+
+### Peer synchronization
+
+PR #41 follow-up calls `doCleanups()` in test_cancel_wait before comparing
+the exact peer list. PeerFixture checks for extra bytes, joins the reader
+with its existing four-second bound, surfaces reader errors and closes the
+listener. The cancelled outcome, absent write and exact MV? then MVDOWN
+assertions remain intact. No transport change. This addresses the observed
+fixture race without assigning a cause to earlier uninstrumented failures.
+
+```bash
+PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning -m unittest -v $(for i in {1..25}; do echo qualify_023.Event.test_cancel_wait qualify_023.Poll.test_cancel_wait; done)
+```
+
+Cloud loopback passed 50/50 (25 EVENT and 25 POLL) in 6.277 s with no
+warnings or intermittent failures.

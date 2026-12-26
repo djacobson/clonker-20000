@@ -22,15 +22,20 @@ class Execution:
         self.cleanup_gates = {}
         self.results = {}
         self.busy = set()
+        self.fenced = set()
         self.checks = 0
         self.group = lambda op: op.command.device.endpoint
 
     def policy(self, op):
-        return Policy(self.group(op), op.action_id == VOLUME or op.step is not None)
+        # Recognize the fixture's recipe commands at the execution boundary.
+        volume = op.action_id in (VOLUME, "volume-down") or (
+            op.step is not None and op.command.data.get("path") in {
+                "/goform/formiPhoneAppDirect.xml?MVUP", "/keypress/VolumeUp"})
+        return Policy(self.group(op), volume_adjustment=volume)
 
     def ready(self, op):
         self.checks += 1
-        return op.action_id not in self.busy
+        return op.action_id not in self.busy and self.group(op) not in self.fenced
 
     async def execute(self, op):
         self.calls.append(op)
@@ -47,6 +52,7 @@ class Execution:
         if op.ticket in self.cleanup_gates:
             await self.cleanup_gates[op.ticket].wait()
             if result.error:
+                self.fenced.add(self.group(op))
                 raise OSError("secondary")
 
 
@@ -233,8 +239,7 @@ class Dispatch(unittest.IsolatedAsyncioTestCase):
         self.io.group = lambda op: op.action_id
         d = self.start()
         d.submit(MUTE)
-        ticket = d.submit(VOLUME)
-        self.io.results[ticket] = Result(Outcome.ACCEPTED, unmuted=True)
+        d.submit(VOLUME)
         d.submit(MUTE)
         await self.drain()
         self.assertEqual([o.direction for o in self.io.calls], [True, None, True])
@@ -245,26 +250,46 @@ class Dispatch(unittest.IsolatedAsyncioTestCase):
         d = self.start()
         d.submit(MUTE)
         await self.drain()
-        self.io.results[d.submit(VOLUME, room_id="room-2")] = Result(
-            Outcome.ACCEPTED, unmuted=True)
+        d.submit(VOLUME, room_id="room-2")
         await self.drain()
         d.submit(MUTE)
         d.submit(MUTE)
-        self.io.results[d.submit(CUSTOM)] = Result(Outcome.ACCEPTED, unmuted=True)
+        d.submit(CUSTOM)
         d.submit(MUTE)
         await self.drain()
         self.assertEqual([o.direction for o in self.io.calls if o.action_id == MUTE],
                          [True, False, True, True])
 
-    async def test_volume_without_effect_and_unsuccessful_effects(self):
+    async def test_unsuccessful_volume_preserves_history(self):
         d = self.start()
-        for result in (Result(Outcome.ACCEPTED), Result(Outcome.FAILED, unmuted=True),
-                       Result(Outcome.UNCERTAIN, unmuted=True)):
+        for outcome in (Outcome.CANCELLED, Outcome.FAILED, Outcome.UNCERTAIN):
             d.submit(MUTE)
-            self.io.results[d.submit(VOLUME)] = result
+            self.io.results[d.submit(VOLUME)] = Result(outcome)
             d.submit(MUTE)
             await self.drain()
             self.assertFalse(self.io.calls[-1].direction)
+
+    async def test_shared_toggle_targets_and_native_volume_down(self):
+        d = self.start()
+        for room in self.config.rooms.values():
+            for name in (MUTE, POWER):
+                toggle = room.actions[name]
+                self.assertIs(toggle.on_command.device, toggle.off_command.device)
+        room = d.select("room-2")
+        for name in (MUTE, "volume-down", MUTE):
+            d.submit(name)
+        await self.drain()
+        self.assertIs(self.io.calls[-1].command, room.actions[MUTE].on_command)
+        self.assertEqual(self.io.calls[-1].command.data["path"], "/keypress/VolumeMute")
+
+    async def test_nonvolume_recipe_does_not_reset_history(self):
+        d = self.start()
+        d.submit(MUTE)
+        d.submit(CUSTOM)
+        await self.drain()
+        d.submit(MUTE)
+        await self.drain()
+        self.assertFalse(self.io.calls[-1].direction)
 
     async def test_failure_and_uncertainty_abandon_only_recipe(self):
         d = self.start()
@@ -290,6 +315,29 @@ class Dispatch(unittest.IsolatedAsyncioTestCase):
         await self.drain()
         self.assertIs(d.last_failure[1].error, primary)
         self.assertEqual(str(d.last_cleanup_error[1]), "secondary")
+
+    async def test_cleanup_failure_fences_only_unresolved_owner(self):
+        d = self.start(2)
+        ticket = d.submit("home")
+        self.io.results[ticket] = TimeoutError("primary")
+        gate = self.io.cleanup_gates[ticket] = asyncio.Event()
+        first = await self.next_call()
+        gate.set()
+        await self.drain()
+        self.assertEqual(d.status()["outstanding"], 0)
+        self.assertEqual(str(d.last_failure[1].error), "primary")
+        self.assertEqual(str(d.last_cleanup_error[1]), "secondary")
+
+        d.submit("back")
+        independent = d.submit(VOLUME)
+        self.io.gates[independent] = asyncio.Event()
+        self.assertIs((await self.next_call()).ticket, independent)
+        self.assertEqual(d.status()["pending"], 1)
+        self.io.fenced.remove(self.io.group(first))
+        d.wake()
+        self.assertEqual((await self.next_call()).action_id, "back")
+        self.io.gates[independent].set()
+        await self.drain()
 
     async def test_global_cancel_cleanup_and_recovery(self):
         d = self.start(2)
@@ -379,7 +427,7 @@ class Dispatch(unittest.IsolatedAsyncioTestCase):
         d = self.start()
         d.submit(MUTE)
         await self.drain()
-        self.io.results[d.submit(CUSTOM)] = Result(Outcome.ACCEPTED, unmuted=True)
+        d.submit(CUSTOM)
         await self.drain()
         d.submit(MUTE)
         await self.drain()

@@ -44,7 +44,8 @@ device interpretation. Reuse Denon TCP for matching Custom Actions. Never
 retry an uncertain TCP send over HTTP. Keep pending work and active holds,
 including releases, on their original targets across room changes. Keep
 local selection and OLED feedback independent of network progress.
-Qualify DE-001 with actual device policies, including recipe steps. Track
+Identify actual volume commands for DE-001, including recipe steps.
+Keep unresolved owners fenced through readiness after queue retirement. Track
 simulated history separately from verified state. Exercise room changes,
 saturation, no-op inputs and slow peers with synthetic controls.
 
@@ -79,8 +80,9 @@ open, including conflict scope, overload, cleanup and raw key handling.
 
 - **Owner review proposal.** Consider historical aggregate Denon diagnostics
   during Flight Recorder integration. No decision yet.
-- Revisit the [intermittent EVENT and POLL cancellation results](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
-  during integrated Denon/Roku qualification.
+- The [Denon cancellation fixture](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
+  now joins its reader before checking commands. Retain EVENT and POLL
+  cancellation coverage during integrated qualification.
 - Mixed traffic, integrated queue behavior and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls

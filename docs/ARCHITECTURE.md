@@ -87,13 +87,17 @@ its recipe. Acceptance starts the configured millisecond wait. After safe
 cleanup the same item rejoins the tail even at zero wait. The final step
 retires immediately after cleanup.
 
-Power and mute start ON independently per room and device slot. Resolve
-in execution order and alternate on accepted Fundamental toggles only,
-including identical native key branches. Explicit recipe commands do
-not toggle history. For a volume adjustment that can imply unmute,
-declare `Policy(may_unmute=True)` for ordering and report `Result` with
-`unmuted=True` only when applicable. Acceptance then makes the next
-mute ON for that target, including recipe adjustments. Room changes,
+Power and mute start ON independently per room and device slot. Each v5
+toggle has one target, so both prepared branches share the same Device.
+Resolve in execution order and alternate on accepted Fundamental toggles
+only. Identical native Roku key branches stay native. Explicit mute or
+power commands in recipes do not alternate the prediction.
+
+The executor marks volume commands with `Policy(volume_adjustment=True)`,
+including recognized recipe steps. This orders them with mute for that
+room and target. Acceptance alone resets the next mute direction to ON.
+No mute query, extra command or report is required. Failed, cancelled
+and uncertain sends leave history unchanged. Room changes,
 late equipment errors and manual cancellation preserve accepted effects.
 Retain the instance for unchanged saves. A fresh instance resets history
 on restart or future changed activation.
@@ -111,7 +115,10 @@ The executor must classify interrupted sends and keep original-target
 release obligations. Awaited `cleanup(operation, result)` must finish or
 securely transfer those obligations and fence unresolved owners before
 returning or raising. Dispatcher cancellation never interrupts that phase.
-Capacity and ordering remain charged until task completion. Primary
+Capacity and ordering remain charged until task completion. Retiring an
+item releases queue capacity. The executor must keep `ready(operation)`
+false for conflicts while ownership or a release remains unresolved,
+allow independent work and call `wake()` when availability changes. Primary
 failure and secondary cleanup error are retained separately. Real owner
 maintenance, defensive keyup, outage detection and stuck-owner escalation
 remain integration work. See the [historical transfer](../engineering/investigations/035_ACTION_DISPATCHER.md).
