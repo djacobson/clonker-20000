@@ -1,0 +1,696 @@
+{
+  "rooms": {
+    "room-1": {
+      "actions": {
+        "back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Back"
+          },
+          "target": "device-3"
+        },
+        "home": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Home"
+          },
+          "target": "device-3"
+        },
+        "mute-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/goform/formiPhoneAppDirect.xml?MUOFF"
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/goform/formiPhoneAppDirect.xml?MUON"
+          },
+          "target": "device-2"
+        },
+        "nav-down": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Down"
+          },
+          "target": "device-3"
+        },
+        "nav-left": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Left"
+          },
+          "target": "device-3"
+        },
+        "nav-right": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Right"
+          },
+          "target": "device-3"
+        },
+        "nav-up": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Up"
+          },
+          "target": "device-3"
+        },
+        "play-pause": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Play"
+          },
+          "target": "device-3"
+        },
+        "power-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Power"
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Power"
+          },
+          "target": "device-3"
+        },
+        "select": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Select"
+          },
+          "target": "device-3"
+        },
+        "skip-back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Rev"
+          },
+          "target": "device-3"
+        },
+        "skip-forward": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Fwd"
+          },
+          "target": "device-3"
+        },
+        "volume-down": {
+          "command": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/goform/formiPhoneAppDirect.xml?MVDOWN"
+          },
+          "target": "device-2"
+        },
+        "volume-up": {
+          "command": {
+            "kind": "http",
+            "method": "GET",
+            "path": "/goform/formiPhoneAppDirect.xml?MVUP"
+          },
+          "target": "device-2"
+        }
+      },
+      "custom_actions": [
+        {
+          "id": "custom-action-1",
+          "name": "Movie",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "POST",
+                "path": "/keypress/Home"
+              },
+              "target": "device-3",
+              "wait_after_ms": 3000
+            },
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSQUICK1"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-2",
+          "name": "Music",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "POST",
+                "path": "/keypress/Home"
+              },
+              "target": "device-3",
+              "wait_after_ms": 3000
+            },
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSQUICK2"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-3",
+          "name": "Vinyl",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "POST",
+                "path": "/keypress/Home"
+              },
+              "target": "device-3",
+              "wait_after_ms": 3000
+            },
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSQUICK3"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-4",
+          "name": "Audio Cycle",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSMOVIE"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-5",
+          "name": "Picture Cycle",
+          "steps": [
+            {
+              "command": {
+                "kind": "ssap",
+                "uri": "ssap://system.launcher/launch",
+                "payload": {
+                  "id": "com.webos.app.quicksettings"
+                }
+              },
+              "target": "device-1",
+              "wait_after_ms": 750
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "DOWN"
+              },
+              "target": "device-1",
+              "wait_after_ms": 250
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "DOWN"
+              },
+              "target": "device-1",
+              "wait_after_ms": 250
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "ENTER"
+              },
+              "target": "device-1",
+              "wait_after_ms": 500
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "RIGHT"
+              },
+              "target": "device-1",
+              "wait_after_ms": 750
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "BACK"
+              },
+              "target": "device-1",
+              "wait_after_ms": 250
+            },
+            {
+              "command": {
+                "kind": "pointer",
+                "button": "BACK"
+              },
+              "target": "device-1",
+              "wait_after_ms": 0
+            }
+          ]
+        }
+      ],
+      "devices": {
+        "device-1": {
+          "client_key": "",
+          "endpoint": "192.0.2.1:3001",
+          "type": "lg-webos"
+        },
+        "device-2": {
+          "endpoint": "192.0.2.2:8080",
+          "type": "denon"
+        },
+        "device-3": {
+          "endpoint": "192.0.2.3:8060",
+          "type": "roku"
+        }
+      },
+      "name": "Den"
+    },
+    "room-2": {
+      "actions": {
+        "back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Back"
+          },
+          "target": "device-3"
+        },
+        "home": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Home"
+          },
+          "target": "device-3"
+        },
+        "mute-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/VolumeMute"
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/VolumeMute"
+          },
+          "target": "device-3"
+        },
+        "nav-down": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Down"
+          },
+          "target": "device-3"
+        },
+        "nav-left": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Left"
+          },
+          "target": "device-3"
+        },
+        "nav-right": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Right"
+          },
+          "target": "device-3"
+        },
+        "nav-up": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Up"
+          },
+          "target": "device-3"
+        },
+        "play-pause": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Play"
+          },
+          "target": "device-3"
+        },
+        "power-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Power"
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Power"
+          },
+          "target": "device-3"
+        },
+        "select": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Select"
+          },
+          "target": "device-3"
+        },
+        "skip-back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Rev"
+          },
+          "target": "device-3"
+        },
+        "skip-forward": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/Fwd"
+          },
+          "target": "device-3"
+        },
+        "volume-down": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/VolumeDown"
+          },
+          "target": "device-3"
+        },
+        "volume-up": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": "/keypress/VolumeUp"
+          },
+          "target": "device-3"
+        }
+      },
+      "custom_actions": [
+        {
+          "id": "custom-action-1",
+          "name": "Movie",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "POST",
+                "path": "/keypress/Home"
+              },
+              "target": "device-3",
+              "wait_after_ms": 3000
+            },
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSQUICK1"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-2",
+          "name": "Music",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "POST",
+                "path": "/keypress/Home"
+              },
+              "target": "device-3",
+              "wait_after_ms": 3000
+            },
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSQUICK2"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "custom-action-3",
+          "name": "Audio Cycle",
+          "steps": [
+            {
+              "command": {
+                "kind": "http",
+                "method": "GET",
+                "path": "/goform/formiPhoneAppDirect.xml?MSMOVIE"
+              },
+              "target": "device-2",
+              "wait_after_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "ca-mwwfgcd3-2cjh1d90",
+          "name": "Picture Cycle",
+          "steps": [
+            {
+              "command": {
+                "button": "MENU",
+                "kind": "pointer"
+              },
+              "target": "device-1",
+              "wait_after_ms": 500
+            },
+            {
+              "command": {
+                "button": "RIGHT",
+                "kind": "pointer"
+              },
+              "target": "device-1",
+              "wait_after_ms": 250
+            },
+            {
+              "command": {
+                "button": "ENTER",
+                "kind": "pointer"
+              },
+              "target": "device-1",
+              "wait_after_ms": 250
+            },
+            {
+              "command": {
+                "button": "RIGHT",
+                "kind": "pointer"
+              },
+              "target": "device-1",
+              "wait_after_ms": 500
+            },
+            {
+              "command": {
+                "button": "MENU",
+                "kind": "pointer"
+              },
+              "target": "device-1",
+              "wait_after_ms": 0
+            }
+          ]
+        }
+      ],
+      "devices": {
+        "device-1": {
+          "client_key": "",
+          "endpoint": "192.0.2.1:3000",
+          "type": "lg-webos"
+        },
+        "device-2": {
+          "endpoint": "192.0.2.2:8080",
+          "type": "denon"
+        },
+        "device-3": {
+          "endpoint": "192.0.2.3:8060",
+          "type": "roku"
+        }
+      },
+      "name": "Sunroom"
+    },
+    "room-3": {
+      "actions": {
+        "back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "home": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "mute-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "GET",
+            "path": ""
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "GET",
+            "path": ""
+          },
+          "target": "device-2"
+        },
+        "nav-down": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "nav-left": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "nav-right": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "nav-up": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "play-pause": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "power-toggle": {
+          "off_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "on_command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "select": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "skip-back": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "skip-forward": {
+          "command": {
+            "kind": "http",
+            "method": "POST",
+            "path": ""
+          },
+          "target": "device-3"
+        },
+        "volume-down": {
+          "command": {
+            "kind": "http",
+            "method": "GET",
+            "path": ""
+          },
+          "target": "device-2"
+        },
+        "volume-up": {
+          "command": {
+            "kind": "http",
+            "method": "GET",
+            "path": ""
+          },
+          "target": "device-2"
+        }
+      },
+      "custom_actions": [],
+      "devices": {
+        "device-1": {
+          "endpoint": "",
+          "type": "generic-http"
+        },
+        "device-2": {
+          "endpoint": "",
+          "type": "generic-http"
+        },
+        "device-3": {
+          "endpoint": "",
+          "type": "generic-http"
+        }
+      },
+      "name": "Room 3"
+    }
+  },
+  "version": 5
+}

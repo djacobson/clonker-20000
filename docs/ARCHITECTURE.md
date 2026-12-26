@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). The Linux application has yet to be implemented or qualified.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, standalone transports and the Denon adapter are implemented. Application integration remains planned.
 
 ## From input to equipment
 
@@ -29,9 +29,57 @@ Application diagnostics combine a bounded Flight Recorder, Failure Fingerprintin
 
 RUN is the primary responsiveness benchmark. CONFIG enables the integrated administrative web interface. The Configuration Editor, recipe chooser, Test Remote and pairing workflows retain the Clonker 10000 experience. Web requests delegate to the same underlying services as the rest of the application.
 
-The initial configuration contract is Clonker 10000 v5 JSON. Compatibility in both directions for supported features still needs verification. Validate and prepare configuration at controlled boundaries. Commands read one authoritative active configuration without repeatedly parsing it.
+### Startup configuration
 
-Unchanged saves leave operation alone. Changed saves may temporarily interrupt controls while preserving safe cancellation, release handling and [durable storage and recovery](PLATFORM.md). CONFIG otherwise needs reasonable physical responsiveness.
+[device_config.load(path)](../clonker/device_config.py) returns one immutable
+snapshot after [validated recovery](PLATFORM.md#configuration-storage).
+The application owns the active reference. For an already parsed document,
+`device_config.prepare(data)` validates and prepares an independent snapshot.
+Neither interface publishes state or contacts equipment.
+
+```python
+room = config.rooms["room-1"]
+navigation = room.actions["nav-up"]
+power_on = room.actions["power-toggle"].on_command
+first_recipe = room.custom_actions[0]  # when present
+```
+
+Use room membership to distinguish an unassigned position from a present
+room with all commands disabled (Fidget Mode). A room exposes its name,
+devices by slot, Fundamental Actions by ID and ordered Custom Actions with
+ID, name and steps. Each command refers to its room's device and exposes
+read-only v5 command data, including nested SSAP objects and arrays.
+Recipe steps also carry the original `wait_after_ms`. Retain the command
+for later work such as release. Selection, gesture state, toggle predictions
+and sessions live outside the snapshot.
+
+`configured` requires a nonblank command and an endpoint, except that
+Wake-on-LAN uses its own destination. A toggle needs either alternative,
+and the selected alternative has its own flag. A Custom Action needs every
+step. Authentication, adapter support and reachability are separate.
+Historical Denon HTTP fields survive intact for the adapter's TCP routing
+rules. Configuration performs no transport selection.
+
+### JSON and future editing
+
+[config_json](../clonker/config_json.py) implements the
+[Clonker 10000 v5 schema](https://github.com/djacobson/clonker-10000/blob/c908b67/docs/CONFIGURATION.md).
+`from_json` accepts UTF-8 bytes or text. `validate_config` accepts parsed
+data. Both return independent normalized dictionaries. `to_json` produces
+compact canonical text and `revision` computes the historical FNV-1a editor
+token. Only version and rooms belong at the root. Editor revision and
+device metadata travel separately. Generic HTTP, Denon, Roku and LG webOS
+are valid even before adapter integration. Apple TV and Fire TV remain disabled.
+
+Keep the 16,384-byte input and serialized output limits. The published
+Roku/Denon starter is 17,274 bytes formatted and 8,387 bytes canonical.
+As in the editor, parse trusted recipe text first and use
+`config_json.to_json(json.loads(text))` before installing it as a file.
+Startup rejects oversized files before parsing.
+
+Future unchanged saves should leave operation alone. Changed saves may
+interrupt controls while preserving cancellation, release handling and
+durability. Editing, saving and live activation remain separate future work.
 
 ## Linux design choices
 

@@ -1,0 +1,388 @@
+{
+  "version": 5,
+  "rooms": {
+    "room-1": {
+      "name": "Den",
+      "devices": {
+        "device-1": {
+          "type": "lg-webos",
+          "endpoint": "192.0.2.1:3001",
+          "client_key": ""
+        },
+        "device-2": {
+          "type": "generic-http",
+          "endpoint": ""
+        },
+        "device-3": {
+          "type": "generic-http",
+          "endpoint": ""
+        }
+      },
+      "actions": {
+        "power-toggle": {
+          "target": "device-1",
+          "on_command": {
+            "kind": "wake-on-lan",
+            "mac": "02:00:00:00:00:00",
+            "broadcast": "192.168.50.255",
+            "port": 9
+          },
+          "off_command": {
+            "kind": "ssap",
+            "uri": "ssap://system/turnOff"
+          }
+        },
+        "mute-toggle": {
+          "target": "device-1",
+          "on_command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/setMute",
+            "payload": {
+              "mute": true
+            }
+          },
+          "off_command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/setMute",
+            "payload": {
+              "mute": false
+            }
+          }
+        },
+        "volume-up": {
+          "target": "device-1",
+          "command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/volumeUp"
+          }
+        },
+        "volume-down": {
+          "target": "device-1",
+          "command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/volumeDown"
+          }
+        },
+        "nav-up": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "UP"
+          }
+        },
+        "nav-down": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "DOWN"
+          }
+        },
+        "nav-left": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "LEFT"
+          }
+        },
+        "nav-right": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "RIGHT"
+          }
+        },
+        "select": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "ENTER"
+          }
+        },
+        "home": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "HOME"
+          }
+        },
+        "back": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "BACK"
+          }
+        },
+        "skip-back": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        },
+        "skip-forward": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        },
+        "play-pause": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        }
+      },
+      "custom_actions": [
+        {
+          "id": "ca-mx3kxdiq-64lfr0jg",
+          "name": "Picture Cycle",
+          "steps": [
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "ssap",
+                "uri": "ssap://system.launcher/launch",
+                "payload": {
+                  "id": "com.webos.app.quicksettings"
+                }
+              },
+              "wait_after_ms": 750
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "DOWN"
+              },
+              "wait_after_ms": 250
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "DOWN"
+              },
+              "wait_after_ms": 250
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "ENTER"
+              },
+              "wait_after_ms": 500
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "RIGHT"
+              },
+              "wait_after_ms": 750
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "BACK"
+              },
+              "wait_after_ms": 250
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "BACK"
+              },
+              "wait_after_ms": 0
+            }
+          ]
+        }
+      ]
+    },
+    "room-2": {
+      "name": "Sunroom",
+      "devices": {
+        "device-1": {
+          "type": "lg-webos",
+          "endpoint": "192.0.2.1:3000",
+          "client_key": ""
+        },
+        "device-2": {
+          "type": "generic-http",
+          "endpoint": ""
+        },
+        "device-3": {
+          "type": "generic-http",
+          "endpoint": ""
+        }
+      },
+      "actions": {
+        "power-toggle": {
+          "target": "device-1",
+          "on_command": {
+            "kind": "wake-on-lan",
+            "mac": "02:00:00:00:00:00",
+            "broadcast": "192.168.50.255",
+            "port": 9
+          },
+          "off_command": {
+            "kind": "ssap",
+            "uri": "ssap://system/turnOff"
+          }
+        },
+        "mute-toggle": {
+          "target": "device-1",
+          "on_command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/setMute",
+            "payload": {
+              "mute": true
+            }
+          },
+          "off_command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/setMute",
+            "payload": {
+              "mute": false
+            }
+          }
+        },
+        "volume-up": {
+          "target": "device-1",
+          "command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/volumeUp"
+          }
+        },
+        "volume-down": {
+          "target": "device-1",
+          "command": {
+            "kind": "ssap",
+            "uri": "ssap://audio/volumeDown"
+          }
+        },
+        "nav-up": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "UP"
+          }
+        },
+        "nav-down": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "DOWN"
+          }
+        },
+        "nav-left": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "LEFT"
+          }
+        },
+        "nav-right": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "RIGHT"
+          }
+        },
+        "select": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "ENTER"
+          }
+        },
+        "home": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "HOME"
+          }
+        },
+        "back": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": "BACK"
+          }
+        },
+        "skip-back": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        },
+        "skip-forward": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        },
+        "play-pause": {
+          "target": "device-1",
+          "command": {
+            "kind": "pointer",
+            "button": ""
+          }
+        }
+      },
+      "custom_actions": [
+        {
+          "id": "ca-mww7rlvq-g5l5phct",
+          "name": "Picture Cycle",
+          "steps": [
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "MENU"
+              },
+              "wait_after_ms": 500
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "RIGHT"
+              },
+              "wait_after_ms": 250
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "ENTER"
+              },
+              "wait_after_ms": 250
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "RIGHT"
+              },
+              "wait_after_ms": 500
+            },
+            {
+              "target": "device-1",
+              "command": {
+                "kind": "pointer",
+                "button": "MENU"
+              },
+              "wait_after_ms": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
