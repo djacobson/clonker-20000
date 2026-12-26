@@ -32,6 +32,8 @@ For plain TCP Session use [Readiness](../../docs/NETWORKING_API.md#readiness) wh
 
 **Decision.** Maintain one authoritative validated active configuration. Parse, validate and prepare at controlled boundaries such as load and save. Provide efficient read-only access during command execution without repeated normalization, validation or needless copies. Routes must agree with active data. Keep live connections, gesture state and toggle predictions separate.
 
+**Initial Linux implementation and qualification.** Preserve the Clonker 10000 v5 JSON format wherever practical. Start with a fixed configuration loaded at startup without requiring the HTML editor. Validate, normalize and prepare it during initialization. Efficient helper functions and immutable runtime structures optimized for Python are welcome. Verify startup with existing JSON files and confirm routine control events use the prepared data without repeating that work.
+
 An unchanged save must leave active work and sessions alone. A changed save must preserve configuration integrity and cleanup for the original destinations. Never reinterpret old work using new routes. Persistence and activation can fail independently.
 
 **Open.** Representation, delivery, publication and activation sequence. The revisioned snapshot and detailed transition in 006 are candidates. See 5.1.09 for durability.
@@ -62,6 +64,12 @@ Preserve the [dispatch baseline and regression scenarios](../investigations/002_
 - Order work where correctness requires it, inside the relevant operation or adapter. Avoid strict global ordering and blanket endpoint serialization. Neither original type barriers nor the endpoint isolation trial in 006 establishes a universal ordering rule.
 - Preserve press-first arrows and skips, release to the captured target across room changes, fixed 100 ms Roku volume braking and input-based Denon pacing, including persistent TCP reuse for matching Custom Actions. Continue servicing releases and replies even with an empty buffer.
 - Apply [bounded recovery](#progressive-recovery) to execution failures. Cancelling pending work cannot undo a transmitted keydown. Preserve necessary release attempts through cancellation and configuration changes, and report unresolved effects. An unreachable device may never receive the release. Never automatically replay a command whose transmission outcome is uncertain.
+
+**Dispatcher implementation and qualification.** Keep the Dumb Queue independent of configuration. Exercise these cases with synthetic controls first and repeat with physical controls during integration.
+
+- Keep room selection, Custom Action scrolling and local OLED feedback independent of network execution. Measure input-to-feedback latency during rapid scrolling with idle, slow and unresponsive peers to verify that selection stays exceptionally responsive.
+- Accept intentional no-op assignments as valid configuration. Exercise a whole no-op room (Fidget Mode) and verify local feedback without device queue entries, network traffic or error diagnostics attributable to those inputs.
+- Switch rooms with a command outstanding and a key held. Verify that outstanding commands and required releases retain their original device targets while new actions use the newly selected room.
 
 **Preference.** Size and tune using realistic traces, including bursts and release delays. Ordinary historical occupancy was often very shallow. The 16 active slots cited in 006 and older references to 128 describe the reference history, not Linux capacity targets.
 
