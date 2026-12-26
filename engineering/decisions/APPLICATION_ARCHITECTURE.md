@@ -71,11 +71,33 @@ Preserve the [dispatch baseline and regression scenarios](../investigations/002_
 - Accept intentional no-op assignments as valid configuration. Exercise a whole no-op room (Fidget Mode) and verify local feedback without device queue entries, network traffic or error diagnostics attributable to those inputs.
 - Switch rooms with a command outstanding and a key held. Verify that outstanding commands and required releases retain their original device targets while new actions use the newly selected room.
 
-**Preference.** Size and tune using realistic traces, including bursts and release delays. Ordinary historical occupancy was often very shallow. The 16 active slots cited in 006 and older references to 128 describe the reference history, not Linux capacity targets.
+**Storage decision.** Bound admission before creating asynchronous tasks.
+Use a dynamic CPython deque and a set of in-flight items under one
+[limit](../../docs/ARCHITECTURE.md#dumb-queue). David observed that normal
+occupancy rarely exceeded one entry. A simple scan suits that workload.
+Preallocation would add slot bookkeeping and field reset obligations for
+little expected benefit on Linux. The provisional 128 is a new defensive
+ceiling. Revisit with realistic bursts, input age and release delays.
 
-**Decision.** Retain central dispatch and bound admission before creating asynchronous tasks. During dispatcher engineering compare existing preallocated slots with simpler bounded storage under the same traces, measuring latency tails, memory, saturation behavior and maintenance cost.
+**Historical transfer.** Clonker 10000 [actions.py](https://github.com/djacobson/clonker-10000/blob/c908b67/firmware/clonker/actions.py)
+uses 16 slots. The deleted actions_dq.py backed up the earlier dynamic
+implementation. Older references to 128 describe that history.
+See firmware/tests/TRANSPORT_FAILURE_LAB.md §27.2 and system/test_dumb_queue.py.
 
-**Open.** Both representations remain viable. Capacity, execution interfaces, exact cancellation triggers, cleanup ownership and handling a changed save during an unresolved hold remain undecided.
+- DQ1–7 and DQ12 retain FIFO among eligible items, rejection, bypass,
+  stable identity, tail continuation and repeated retirement. Dispatcher
+  qualification still needs to cover progress across owners, ordering
+  barriers and acceptance-based waits. Carry original prepared commands
+  through routing instead of looking up current room mappings again.
+- DQ8–11 require dispatcher, router and synthetic control tests for captured
+  holds, releases under overload and failure cleanup. Apply progressive
+  recovery instead of assuming every error clears unrelated work.
+- DQ13–16 transfer full occupancy, retirement and cancellation safety.
+  Pending clear leaves active capacity charged. Verify actual owner shutdown
+  during integration. Permanent slots, masks and recycled fields no longer apply.
+
+**Open.** Dispatcher execution interfaces, cancellation triggers, cleanup
+ownership, release overload handling and changed saves during unresolved holds.
 
 ## 5.1.08 — Display subsystem
 

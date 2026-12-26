@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, standalone transports and the Denon adapter are implemented. Application integration remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, standalone transports and the Denon adapter are implemented. Application integration remains planned.
 
 ## From input to equipment
 
@@ -8,16 +8,39 @@ Physical controls, simulated controls and the CONFIG Test Remote share a command
 
 | Responsibility | Question it answers |
 |---|---|
-| Dispatcher and Dumb Queue | When may this action or next Custom Action step run? |
+| Dumb Queue | Which accepted items are pending or in flight? |
+| Dispatcher | When may this action or next Custom Action step run? |
 | Device router | Where does the active room configuration direct it? |
 | Device adapter | How does this equipment perform the operation? |
 | Transport | How are messages exchanged over the network? |
 
-The Dumb Queue bounds pending work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [optional Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
+The Dumb Queue bounds all outstanding work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [optional Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
 
 For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Use [progressive recovery](../engineering/decisions/APPLICATION_ARCHITECTURE.md#progressive-recovery), including bounded defensive releases even after cancellation. An unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
 
 Equipment owns its state. The remote keeps operational information such as holds and predicted toggle directions. Queue admission, command acceptance and verified equipment changes are different observations.
+
+## Dumb Queue
+
+[`DumbQueue(capacity=128)`](../clonker/dumb_queue.py) runs synchronously
+on one event loop. The provisional limit covers pending items (including
+delayed continuations) plus in-flight items. No tasks start here.
+
+- `admit(payload)` returns a distinct WorkItem holding the original reference
+  and monotonic admission time. A full queue raises `OverflowError` without eviction.
+- `take()` moves the head into flight. `take(eligible)` selects the first
+  matching item without reordering the rest. Both return None if unavailable.
+  The dispatcher supplies a synchronous predicate over items, leaving the
+  queue unchanged during selection.
+- `requeue(item)` moves the same item to the tail even at capacity.
+  `retire(item)` releases its place. Both raise `KeyError` for an item
+  outside this queue's in-flight set.
+- `clear_pending()` returns the number discarded. Keep active work in
+  flight until cleanup makes retirement safe. Only requeue work that can
+  safely be discarded by a pending clear.
+- `outstanding` counts both groups. `status()` also reports pending depth,
+  capacity, lifetime peak outstanding and the oldest original admission's
+  age in seconds (None when empty). Only inspection scans for age.
 
 ## Application and feedback
 

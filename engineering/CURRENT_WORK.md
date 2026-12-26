@@ -1,11 +1,12 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 033 owner follow-up.** [Runtime configuration](../docs/ARCHITECTURE.md#startup-configuration)
-and read-only backup recovery are implemented and qualified offline.
-Both formatted starters load under the Linux 256 KiB limit.
-Durable writes, activation and
-editor integration remain open. No deployment or equipment tests.
-Dumb Queue is next in sequence and needs its own assignment.
+**Assignment 034.** The standalone [Dumb Queue](../docs/ARCHITECTURE.md#dumb-queue)
+is ready for review. Dispatcher integration is next and needs its own
+assignment. No deployment or equipment tests.
+
+Assignment 033 merged in PR #39. Both formatted starters load under
+the Linux 256 KiB limit. Read-only backup recovery is qualified offline.
+Durable writes, activation and editor integration remain open.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
@@ -34,14 +35,13 @@ Run the non-interactive [configuration suite](probes/qualify_033.py) with
 Keep device type definitions in `config_json.py`. When the router or editor
 needs them, consider moving the single registry to `device_types.py`.
 
-**Queue and dispatch.** Review the original Dumb Queue and dispatcher
-source against [historical behavior](investigations/002_APPLICATION_ARCHITECTURE.md).
-Reconcile the 16-slot and 128 references and storage differences from
-source before choosing capacity or representation. Keep admission bounded
-before task creation and the queue independent of configuration. Preserve
-useful ordering, fairness and completion semantics. Time Custom Action
-waits from acceptance and return continuations to the tail even at zero
-wait. Let independent owners progress concurrently.
+**Queue and dispatch.** Follow the [storage decision and historical test mapping](decisions/APPLICATION_ARCHITECTURE.md#5107--dumb-queue).
+Run `python -B -m unittest -v engineering.probes.qualify_034` from root.
+Admit before task creation. Choose eligibility and ordering barriers in
+dispatch, preserving independent owner progress. Time Custom Action waits
+from command acceptance and return continuations to the tail even at zero
+wait. Pending clear cannot cancel active work. Define cleanup and retirement
+before integrating cancellation or release overload handling.
 
 **Routing and feedback.** Dispatch decides when, routing selects the target
 and adapters own device policy. Preserve generic HTTP without mandatory
@@ -84,7 +84,7 @@ open, including conflict scope, overload, cleanup and raw key handling.
 
 - **Owner review proposal.** Consider historical aggregate Denon diagnostics
   during Flight Recorder integration. No decision yet.
-- Revisit the [intermittent EVENT cancellation result](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
+- Revisit the [intermittent EVENT and POLL cancellation results](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
   during integrated Denon/Roku qualification.
 - Mixed traffic, integrated queue behavior and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
