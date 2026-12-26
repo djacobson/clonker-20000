@@ -1,11 +1,10 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 037.** [Normalized controls](../docs/ARCHITECTURE.md#normalized-controls)
-exercise the stack through the Device Router merged in PR #42.
-See [transfer and qualification](investigations/037_SYNTHETIC_CONTROLS.md).
-Run `python -B -m unittest -v engineering.probes.qualify_037` from root.
-No deployment or live tests. Next is production Roku. Review the
-[candidate adapter lifecycle](../docs/ARCHITECTURE.md#candidate-pattern-for-asynchronous-adapters)
+**Assignment 038.** [Production Roku](investigations/038_ROKU.md)
+integrates with the router and normalized Controls, based on PR #43.
+Cloud loopback only. No deployment or live equipment testing.
+Run `python -B -m unittest -v engineering.probes.qualify_038`.
+Keep [037 intermittent Denon evidence](investigations/037_SYNTHETIC_CONTROLS.md)
 and preserve the CONFIG-only Test Remote for the editor port.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
@@ -23,7 +22,8 @@ for cosmetic changes.
 4. Device router
 5. Synthetic control input
 6. Production Roku adapter
-7. Integrated Denon and Roku qualification
+7. Gesture integration (039)
+8. Integrated Pi Zero Denon and Roku qualification (040)
 
 ## Implementation guidance
 
@@ -44,17 +44,19 @@ cleanup fences and release obligations independently of disposable work.
 the original snapshot until dispatcher and router close. Repeat synthetic room
 changes, saturation, no-op inputs, slow peers and local feedback with
 physical controls. Run `python -B -m unittest -v engineering.probes.qualify_036`.
-Roku and LG remain unsupported except for endpoint-independent wake.
+LG remains unsupported except for endpoint-independent wake.
 
-**Roku.** Use [029](investigations/029_ROKU_TRANSFER.md) for behavioral
-transfer. Retain shared HTTP endpoint ownership, persistent sequential
-reuse with provisional one-second retention, press-first navigation,
-native holds, fixed 100 ms demand braking, local demand extensions and
-release before reversal. Maintain holds independently even with an empty
-queue. Bound defensive releases, respect retirement fences and never
-replay uncertain commands. Keep adaptive braking as a dormant experiment
-where simple and independently testable. Leave [029 owner decisions](investigations/029_ROKU_TRANSFER.md#owner-review-before-committing-design)
-open, including conflict scope, overload, cleanup and raw key handling.
+**039 gestures.** Preserve [029](investigations/029_ROKU_TRANSFER.md)
+press-first navigation and skips. Capture the original owner and key.
+Process release before 250 ms promotion, retry admission under saturation,
+gate re-press and test room changes and cancellation. Current Controls
+still sends one tap. Keep release debt independent of the Dumb Queue.
+
+**040 integrated qualification.** Measure mixed Pi load, timer lateness,
+admission age, repeated direction changes, stop and overshoot, shared
+aliases, HTTP reuse and Denon progress. Set safe model-specific fixtures
+and independent recovery before owner equipment trials. Keep fixed 100 ms
+braking and provisional one-second reuse. No detent shedding policy.
 
 ## Completed standalone qualification
 

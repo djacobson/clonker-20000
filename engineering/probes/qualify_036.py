@@ -334,6 +334,9 @@ class Routing(Loopback):
 
     async def test_noop_and_deferred_adapters(self):
         self.actions["back"] = dict(target="device-1", command=dict(kind="pointer", button="BACK"))
+        # Exercise the unsupported path with LG now that Roku executes.
+        self.data["rooms"]["room-2"]["actions"]["home"] = dict(
+            target="device-1", command=dict(kind="pointer", button="HOME"))
         self.start()
         self.assertIsNone(self.d.submit("home", room_id="room-3"))
         self.d.submit("home", room_id="room-2")

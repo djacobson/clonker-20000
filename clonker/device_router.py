@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from clonker.actions import Outcome, Policy, Result
 from clonker.device_config import Toggle
-from clonker.devices import denon
+from clonker.devices import denon, roku
 from clonker.devices.denon_async import Receiver
 from clonker.net import http, wake_on_lan
 
@@ -26,6 +26,7 @@ class _Route:
     native: str | None = None
     session: http.Session | None = None
     target: bytes | None = None
+    owner: roku.Roku | None = None
     destination: tuple[str, int] | None = None
 
 
@@ -70,12 +71,15 @@ class DeviceRouter:
         self._config = config  # Keep command identities alive for the route table.
         self._closed = False
         self._http = {}
+        self._roku = {}
         self._groups = {}
         self._receivers = {}
         self.wake = None
         aliases = {}
         for room in config.rooms.values():
             for device in room.devices.values():
+                if device.type == "roku" and device.endpoint:
+                    self._roku[_endpoint(device.endpoint)] = None
                 if device.type == "denon" and device.endpoint:
                     endpoint = _endpoint(device.endpoint)
                     aliases[endpoint] = ("denon", endpoint[0])
@@ -95,7 +99,7 @@ class DeviceRouter:
         if data["kind"] == "wake-on-lan":
             destination = _host(data["broadcast"]), data["port"]
             return _Route(Policy(("wol", data["mac"])), destination=destination)
-        if device.type not in ("generic-http", "denon"):
+        if device.type not in ("generic-http", "denon", "roku"):
             return _Route(Policy())
 
         endpoint = _endpoint(device.endpoint)
@@ -113,10 +117,20 @@ class DeviceRouter:
                 return _Route(policy, self._receivers[group], native)
 
         if endpoint not in self._http:
-            session = http.Session(endpoint, persistent=True, on_retired=self._retired)
+            if endpoint in self._roku:
+                owner = roku.Roku(endpoint, self._request, self._retired)
+                self._roku[endpoint] = owner
+                session = owner.session
+            else:
+                session = http.Session(endpoint, persistent=True, on_retired=self._retired)
             self._http[endpoint] = session
             self._groups.setdefault(group, []).append(session)
-        return _Route(Policy(group, volume), session=self._http[endpoint],
+        native = None
+        if device.type == "roku":
+            native = roku.recognize(key, data["method"], data["path"])
+            volume = roku.volume_adjustment(key, data["method"], data["path"])
+        return _Route(Policy(group, volume), native=native, owner=self._roku.get(endpoint),
+                      session=self._http[endpoint],
                       target=data["path"].encode("utf-8", "surrogatepass"))
 
     def policy(self, operation):
@@ -125,7 +139,10 @@ class DeviceRouter:
         return self._routes[id(operation.command)].policy
 
     def ready(self, operation):
-        group = self.policy(operation).group
+        route = self._routes[id(operation.command)]
+        if route.owner and not route.owner.ready(route.native):
+            return False
+        group = route.policy.group
         receiver = self._receivers.get(group)
         if receiver and receiver.fenced:
             return False
@@ -146,22 +163,25 @@ class DeviceRouter:
                 if write is not None and write.outcome == "complete":
                     return Result(Outcome.ACCEPTED)
                 return _interrupted(error, write is not None and write.accepted > 0)
+        elif route.owner:
+            return await route.owner.execute(command.data["method"], route.target, route.native,
+                                             int(operation.admitted_at * 1e9))
         elif route.session:
-            return await self._request(route, command.data["method"])
+            return await self._request(route.session, command.data["method"], route.target)
         elif route.destination:
             wake_on_lan.send(command.data["mac"], route.destination)
         else:
             raise NotImplementedError(f"No runtime adapter for {command.device.type}")
         return Result(Outcome.ACCEPTED)
 
-    async def _request(self, route, method):
-        session = route.session
+    @staticmethod
+    async def _request(session, method, target):
         previous = session.last
         try:
             # Idle expiry can win the turn between selection and task entry.
             if session.recovery_required:
                 await session.aclose()
-            response = await session.request(method, route.target, discard=True)
+            response = await session.request(method, target, discard=True)
         except (Exception, asyncio.CancelledError) as error:
             attempt = session.last
             if attempt is previous:
@@ -184,7 +204,9 @@ class DeviceRouter:
         self._closed = True
         results = await asyncio.gather(
             *(r.close() for r in self._receivers.values()),
-            *(s.aclose() for s in self._http.values()), return_exceptions=True)
+            *(owner.close() for owner in self._roku.values() if owner),
+            *(s.aclose() for ep, s in self._http.items() if ep not in self._roku),
+            return_exceptions=True)
         errors = [r for r in results if isinstance(r, BaseException)]
         if errors:
             raise BaseExceptionGroup("Router shutdown", errors)
