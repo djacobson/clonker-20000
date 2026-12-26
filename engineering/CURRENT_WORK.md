@@ -2,9 +2,9 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 020](assignments/020_APPLICATION_EXECUTION_ARCHITECTURE.md) follows merged #25. Review the [execution comparison and recovery trials](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md) and [approved separation of HTTP contracts](decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope). Cloud simulation and loopback only. No implementation selection, production change or deployment.
+[Assignment 021](assignments/021_TCP_READINESS_ASYNCIO_INTEGRATION.md) follows merged #26. [Loopback comparison and proposal](investigations/021_TCP_READINESS_ASYNCIO_INTEGRATION.md) for owner review. No supported interface change or deployment.
 
-- Seek owner review of one application asyncio loop with selective blocking offload. Decide Session readiness experiments, cleanup overrun policy and target measurement priorities before integration.
+- Follow the [approved single-loop direction and progressive recovery](decisions/APPLICATION_ARCHITECTURE.md). Decide whether to authorize descriptor observation and a separate selectable wait helper, then qualify on Pi before integration. Cleanup budgets and restart supervision remain open.
 - Direct async httpcore leads ordinary trials. Session + h11 remains promising for dedicated fixed batches. Keep [019 recovery and association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) in scope. Neither candidate selected. Block suspect generations and never replay uncertain actions.
 - Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
@@ -18,7 +18,7 @@
 ## Architecture baseline
 
 - [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
-- Standalone platform and development workflow established. Application integration, other device qualification, execution model and physical GPIO integration remain open.
+- Standalone platform and development workflow established. Application integration, other device qualification and physical GPIO integration remain open.
 - Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and paced Denon TCP for matching Custom Actions.
 - Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
 

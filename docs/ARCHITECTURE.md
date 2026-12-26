@@ -15,13 +15,13 @@ Physical controls, simulated controls and the CONFIG Test Remote share a command
 
 The Dumb Queue bounds pending work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
 
-For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Significant execution failures normally cancel pending work globally. Necessary cleanup survives cancellation, though an unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
+For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Use [progressive recovery](../engineering/decisions/APPLICATION_ARCHITECTURE.md#progressive-recovery), including bounded defensive releases even after cancellation. An unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
 
 Equipment owns its state. The remote keeps operational information such as holds and predicted toggle directions. Queue admission, command acceptance and verified equipment changes are different observations.
 
 ## Application and feedback
 
-Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical controls keep pin assignments centralized and coordinate dedicated input handlers. The display accepts simple status messages and manages OLED updates, replacement and expiry.
+One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical controls keep pin assignments centralized and coordinate dedicated input handlers. The display accepts simple status messages and manages OLED updates, replacement and expiry.
 
 Application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
 
@@ -35,9 +35,9 @@ Unchanged saves leave operation alone. Changed saves may temporarily interrupt c
 
 ## Linux design choices
 
-Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Execution model, libraries, module layout and activation sequence remain open.
+Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Libraries, module layout and activation sequence remain open.
 
-One owner drives each persistent TCP stream, including receive maintenance while idle. Prefer nonblocking Session for responsiveness. NativeSession supports explicit call policies where an adapter needs them. True blocking can stall the owner and delay cancellation indefinitely. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
+One owner drives each persistent TCP stream, including receive maintenance while idle. Prefer nonblocking Session for responsiveness. NativeSession supports explicit call policies where an adapter needs them. Keep both timeout and blocking calls off the application loop even after readiness. True blocking can stall the owner and delay cancellation indefinitely. Wakeups must cover absolute deadlines even without socket activity. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 
 See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlines, policy selection and runnable examples.
 

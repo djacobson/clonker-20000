@@ -1,6 +1,6 @@
 # Application architecture decision
 
-**Status:** Accepted direction for Clonker 20000 following Chapter 5 owner review. Implementation and qualification pending.
+**Status:** Accepted direction for Clonker 20000 including Chapter 7 owner decisions. Implementation and qualification pending.
 
 This record governs where it differs from [Assignment 006](../investigations/006_COMPARATIVE_ARCHITECTURE.md). That independent investigation remains the source for traces, risks and proposed experiments. Its proposed file tree and experiment order are illustrative. Below, **Decision** records required behavior or responsibility, **Preference** guides tradeoffs, and **Open** marks choices still to make. Examples do not commit the project to an implementation.
 
@@ -16,7 +16,7 @@ This record governs where it differs from [Assignment 006](../investigations/006
 
 **Preference.** Favor clear boundaries. Require measurements before making performance exceptions.
 
-**Open.** Execution and concurrency model. The asyncio scheduler and limited blocking offload suggested in 006 remain hypotheses for evaluation.
+**Decision.** Use a single application asyncio loop. Keep short decisions synchronous and selectively isolate slow synchronous operations. Keep a dedicated networking thread as a contingency for measured interference. Maintain one production execution architecture. Native socket mode and choice of wakeup are separate. Keep potentially blocking native calls off the loop.
 
 ## 5.1.03 — Device routing
 
@@ -59,11 +59,13 @@ Preserve the [dispatch baseline and regression scenarios](../investigations/002_
 - Permit independent commands during Custom Actions. Advance steps in sequence after acceptance, time waits from acceptance and return continuations to the tail even for zero wait. A waiting recipe does not reserve equipment.
 - Order work where correctness requires it, inside the relevant operation or adapter. Avoid strict global ordering and blanket endpoint serialization. Neither original type barriers nor the endpoint isolation trial in 006 establishes a universal ordering rule.
 - Preserve press-first arrows and skips, release to the captured target across room changes, fixed 100 ms Roku volume braking and input-based Denon pacing, including persistent TCP reuse for matching Custom Actions. Continue servicing releases and replies even with an empty buffer.
-- On significant execution failure, global cancellation of disposable work remains the baseline. Selective endpoint cancellation needs demonstrated practical benefit. Cancelling pending work cannot undo a transmitted keydown. Preserve necessary release attempts through cancellation and configuration changes, and report unresolved effects. An unreachable device may never receive the release. Never automatically replay a command whose transmission outcome is uncertain.
+- Apply [bounded recovery](#progressive-recovery) to execution failures. Cancelling pending work cannot undo a transmitted keydown. Preserve necessary release attempts through cancellation and configuration changes, and report unresolved effects. An unreachable device may never receive the release. Never automatically replay a command whose transmission outcome is uncertain.
 
 **Preference.** Size and tune using realistic traces, including bursts and release delays. Ordinary historical occupancy was often very shallow. The 16 active slots cited in 006 and older references to 128 describe the reference history, not Linux capacity targets.
 
-**Open.** Preallocated task slots and bounded dynamic collections are both viable. Capacity, execution interfaces, exact cancellation triggers, cleanup ownership and handling a changed save during an unresolved hold remain undecided.
+**Decision.** Retain central dispatch and bound admission before creating asynchronous tasks. During dispatcher engineering compare existing preallocated slots with simpler bounded storage under the same traces, measuring latency tails, memory, saturation behavior and maintenance cost.
+
+**Open.** Both representations remain viable. Capacity, execution interfaces, exact cancellation triggers, cleanup ownership and handling a changed save during an unresolved hold remain undecided.
 
 ## 5.1.08 — Display subsystem
 
@@ -107,7 +109,7 @@ Qualify transports individually alongside CircuitPython counterparts, then quali
 
 **Preference.** Favor mature Linux and Python libraries and let their facilities shape one idiomatic implementation per transport. Start with non-blocking production I/O. Keep useful per-adapter blocking and non-blocking engineering options where inexpensive and separate from user settings. Avoid divergent implementations solely for historical comparisons. Reference-quality modules are welcome. A general networking framework is outside scope.
 
-**Open.** Library choices, execution model, transport boundaries, LG identity checks, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
+**Open.** Library choices, transport boundaries, LG identity checks, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
 
 ## HTTP ownership and scope
 
@@ -119,4 +121,22 @@ Prefer an explicit owner per endpoint. Compare constrained pooling where it simp
 
 **Experimental direction.** HTTP Pipelining v1 admits only small fixed batches of adapter-approved independent requests with predictable small replies. Bound count and aggregate bytes, use one absolute deadline and cancel as a batch. Associate finals in order, preserve the completed prefix and separate uncertain delivery from unsent work. Never replay automatically. Retire the dedicated connection after each batch. Exclude streaming, dynamic admission, dependent commands and individual cancellation or deadlines.
 
-**Open.** Library, execution model, interfaces, limits, framing subset and promotion remain undecided.
+**Open.** Library, interfaces, limits, framing subset and promotion remain undecided.
+
+## Progressive recovery
+
+Choose the least disruptive reliable recovery for a handheld controller. These are options of increasing scope, without mandatory stages, implementation classes or automatic triggers.
+
+1. Retire and reconnect the affected stream.
+2. Cancel affected work and reconcile device or endpoint resources.
+3. Cancel disposable work and reset communications globally.
+4. Restart the Clonker application process.
+5. Reboot Linux only if ultimately justified.
+
+Preserve unaffected devices where practical. Allow global reset when local repair is unreliable or disproportionately complex. Extraordinary failure need not preserve outstanding work. Fence conflicting communication until the former writer and owner are known to have stopped. Cancellation alone is insufficient. Bound cleanup, evidence collection and defensive device releases so none can indefinitely delay escalation. Preserve the last valid persistent configuration and never automatically replay uncertain commands. Study supervised process restart with systemd separately, including protection against restart loops.
+
+### Learning from recovery
+
+Record original failure severity separately from the recovery required. Use efficient bounded routine events with stable numeric IDs, original operation and target, connection and configuration generations, primary evidence before cleanup and separate secondary failures. Record attempts, duration, escalation reasons, outcomes, evidence of restored service and remaining uncertainty. Rich observability does not require continuous verbose logs.
+
+Correlate recurring signatures so engineers can investigate, for example, replacing a recurring global reset with a proven local repair. Refine policies through engineering review rather than automatic runtime adaptation. Investigate bounded retention of important evidence across restarts later. Avoid continuous routine SD card writes.
