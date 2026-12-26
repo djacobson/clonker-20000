@@ -1,13 +1,104 @@
 # 026 — Pi Zero 2 W ordinary HTTP loopback
 
-**Physical Pi results pending owner execution and review.** Base c75b349
+**Assignment 026 closed — standalone Pi loopback passed December 26, 2026.**
+Runbook base c75b349
 (PR #31). [025 report](../assignments/025_ORDINARY_HTTP.md),
 [ownership decision](../decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope),
 [contract](../../docs/NETWORKING_API.md#ordinary-asynchronous-http),
 [Pi TCP precedent](023_PI_QUALIFICATION_DENON_ASYNCIO.md).
-No equipment, deployment or production changes.
 
-## Owner runbook
+## Owner qualification
+
+The owner ran the checks on a dedicated Raspberry Pi Zero 2 W development
+test bed without attached Clonker controls. The established Clonker deployment
+checkout was clean on `main`, synchronized with `origin/main` at
+`16a4177519ad0c54f95b42f82eccd2071285d37a`. With owner approval, setup
+used this checkout and the existing development virtual environment in place
+of the separate checkout and temporary environment below.
+
+Linux 6.18.65+rpt-rpi-v8 (aarch64), CPython 3.13.5, 278 MiB RAM initially
+available. All pins installed from wheels (httpcore 1.0.9, h11 0.16.0,
+anyio 4.14.2, certifi 2026.10.19 and idna 3.18). The Python version marker
+correctly excluded `typing_extensions`. Both `pip check` and required imports
+passed. This verifies compatibility in the existing environment. Independent
+reproduction on a pristine ARM environment remains unverified.
+
+### First-run results
+
+- HTTP passed 15/15 in 10.410 s, including timeout, cancellation, retirement,
+  integrity, resource limit and recovery assertions. Churn latency was
+  20.601 ms median and 55.628 ms maximum. FD counts were 8 before and 8
+  after, with no resource warnings. The surplus-response follow-up returned
+  200 one-shot and 403 persistent, reproducing the documented risk of
+  associating an earlier extra response with a later request.
+- TCP passed 78/78 in 21.318 s, including EVENT and POLL cancellation.
+  Across 1,000 churn cycles, client FDs stayed at 7 and peer FDs at 9
+  from start to finish. Samples showed no orphaned TCP sockets. The
+  [intermittent cloud assertion](#cloud-verification-only) did not recur.
+  The fixture timing hypothesis remains unproven.
+
+No timing adjustments, production changes or assertion relaxations were needed.
+
+### Loopback measurements
+
+Both commands reported PASS for loopback checks.
+
+```bash
+timeout 45 python -Bu -m engineering.probes.http_026 --count 25 --cycles 1 --idle 2
+timeout 180 python -Bu -m engineering.probes.http_026 --count 500 --cycles 10 --idle 10
+```
+
+| Measurement | Short one-shot | Short persistent | Extended one-shot | Extended persistent |
+|---|---:|---:|---:|---:|
+| Requests | 25 | 25 | 500 | 500 |
+| Connections | 25 | 1 | 500 | 1 |
+| Reuses | 0 | 24 | 0 | 499 |
+| Median latency (ms) | 11.654 | 4.447 | 11.624 | 4.439 |
+| p95 latency (ms) | 13.226 | 4.767 | 11.841 | 4.608 |
+| Maximum latency (ms) | 44.293 | 10.487 | 44.141 | 10.957 |
+| Maximum loop delay (ms) | 21.866 | 0.875 | 21.630 | 1.157 |
+| Wall time (s) | — | — | 5.892 | 2.259 |
+| CPU (% of one core) | — | — | 99.948 | 99.965 |
+
+Short recovery used four requests on three connections. Read timeout took
+512.495 ms, cancellation 2.982 ms and retirement at most 2.602 ms.
+Process RSS rose from 25,856 to 26,556 KiB. Idle CPU was approximately
+0.749% of one core.
+
+Extended recovery induced ten read timeouts and ten cancellations with
+twenty successful recovery exchanges. The peer saw 40 requests on 21
+connections with 19 reuses. Maximum recovery loop delay was 2.016 ms.
+
+| Extended recovery (ms) | Median | p95 | Maximum |
+|---|---:|---:|---:|
+| Read timeout | 505.719 | 512.533 | 512.533 |
+| Cancellation | 2.915 | 3.062 | 3.062 |
+| Retirement | 0.899 | 2.748 | 2.774 |
+
+Extended process RSS started at 25,844 KiB and reached 26,532 after
+one-shot, 26,544 after persistent, 26,676 after recovery and 26,680 after
+idle (+836 KiB overall). Idle CPU was 1.109% of one core with maximum
+loop delay of 0.337 ms.
+
+Neither run showed unexpected peer requests or automatic replay. Every
+phase returned to seven FD entries and zero other live tasks.
+
+### Conclusion
+
+Ordinary asynchronous HTTP passed standalone Pi Zero 2 W loopback
+qualification. Extended latency was consistent with the short run.
+Connection ownership and recovery behaved as expected with no observed
+accumulation of descriptors or outstanding tasks. Persistent surplus-response
+association remains a protocol limitation.
+
+CPU, RSS and scheduling observations include the simulated peer and
+instrumentation. RSS samples cannot establish indefinite leak freedom.
+No physical home theater equipment was contacted, so equipment latency
+and reliability remain unknown. No production adapter integration took place.
+Mixed device traffic, GPIO/OLED responsiveness, representative battery
+consumption and application-level recovery remain deferred.
+
+## Original owner runbook (historical)
 
 Use one Bash SSH session on the Pi. Run one block at a time through stage 4.
 Keep both output streams and the revision for review. All tests are
@@ -47,7 +138,6 @@ export PYTHONPATH=.:engineering/probes &&
 The [pins](../../requirements.txt) use portable Python packages. Expect
 httpcore 1.0.9, h11 0.16.0, anyio 4.14.2, certifi 2026.10.19 and idna
 3.18. Only Python 3.12 needs the additional typing_extensions pin here.
-Actual index availability and 3.13 ARM compatibility remain to be verified.
 
 ### 2. Non-interactive HTTP qualification (roughly 3–30 seconds)
 
