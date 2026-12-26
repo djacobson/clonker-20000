@@ -237,6 +237,9 @@ class Session:
             op = self.connect
         if op:
             op.finish("failed")
+        elif phase == "send":
+            # Native mode restoration can fail after the last byte.
+            op = self.write
         diagnostic = Diagnostic.TCP_OPERATION_FAILED
         error.add_note(f"{diagnostic.value} {diagnostic.name} {phase=} "
                        f"at={monotonic()} endpoint={self.endpoint} operation={op} "
@@ -265,7 +268,8 @@ class Session:
                 if primary is None:
                     cleanup.add_note(note)
                     raise
-                primary.add_note(note)
+                detail = cleanup.strerror if isinstance(cleanup.strerror, str) else ""
+                primary.add_note(f"{note} cleanup={type(cleanup).__name__} {detail[:160]!r}")
 
     def __enter__(self):
         return self

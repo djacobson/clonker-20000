@@ -2,7 +2,10 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 017](assignments/017_HTTP_LIBRARY_INVESTIGATION.md) investigated historical consumers, Linux candidates and TCP diagnostics. Review [evidence and owner choices](investigations/017_HTTP_LIBRARY_INVESTIGATION.md) before authorizing a prototype. No library selected or production HTTP implemented. Cloud loopback only. Response loss duplicated action-shaped GETs with aiohttp and default urllib3 retries. Preserve independent recording-peer checks and explicit no-replay policy.
+[Assignment 018](assignments/018_HTTP_COMPARATIVE_EXPERIMENTS.md) extends [017](investigations/017_HTTP_LIBRARY_INVESTIGATION.md). Review the [comparative results and approval questions](investigations/018_HTTP_COMPARATIVE_EXPERIMENTS.md). Cloud loopback only. TCP failure notes refined and regressions passed. No production HTTP, library or execution model selected.
+
+- Next investigate surplus reply association and cancellation during pool cleanup before trusting persistent reuse. Compare a strict h11 boundary with isolated clients and test mixed scheduling under synthetic controls. Pipeline remains experimental.
+- Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
 - Keep ordinary one-shot and persistent sequential HTTP idiomatic. Consider HTTP/1.1 pipelining only if cleanly isolated and qualified.
 - Require explicit operation deadlines, predictable ownership, bounded resources and no automatic replay of uncertain actions.
