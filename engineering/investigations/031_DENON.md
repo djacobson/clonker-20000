@@ -95,9 +95,27 @@ even the first down if the query still gated it. The test now distinguishes
 the first down by operation identity and targets a subsequent paced down,
 keeping the exact wire and cancellation assertions. No transport change.
 
-Final run **120/120 passed in 89.114 s**, including both cancellation modes.
+Before fixture cleanup **120/120 passed in 89.114 s**, including both cancellation modes.
 All three socket-enabled runs emitted an unraisable ResourceWarning for
-an unclosed loopback socket during 010 test_churn. The unchanged spawned
-009 serve helper closes accepted peers but lacks explicit listener close.
-Descriptor samples remained stable. This fixture warning remains open.
+an unclosed loopback socket during 010 test_churn. Descriptor samples remained
+stable despite the warning.
 No remaining assertion regression observed.
+
+### Churn listener cleanup
+
+Before editing, an isolated run of `qualify_010.Transport.test_churn`
+reproduced the warning. A temporary listener trace matched the exact
+loopback address and port in the warning. The parent closes its listener
+after spawning and accepted peers already close individually. The spawned
+[009 serve helper](../probes/qualify_009.py) left its own copy open.
+
+The child now wraps setup and all 1,000 exchanges in `with server:`.
+Timeouts, peer behavior, assertions and 250-cycle samples are unchanged.
+Direct loopback checks confirmed a closed listener (file descriptor −1)
+and peer EOF after both a successful exchange and a deliberately invalid
+byte that raised the original assertion. The isolated churn rerun with
+allocation tracing and `-W always::ResourceWarning` passed without warnings.
+
+After cleanup the full command above passed **120/120 in 89.096 s**
+on CPython 3.12.14 with `-W error::ResourceWarning`. Combined stdout
+and stderr showed no warnings, ignored exceptions or failures.
