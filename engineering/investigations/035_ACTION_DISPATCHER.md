@@ -30,6 +30,10 @@ Linux qualification responsibilities.
   save and selector movement preserve (system/test_config_activation).
   035 orders rapid requests at execution and isolates targets. Keep
   activation tests for integration. Prediction is never proof.
+  /docs/DEVELOPMENT_HISTORY.md:1688–1706,1738–1749 records Test Remote
+  room isolation, changed-save reset and actual Denon alternation. After
+  OSError(119,) the next request selected MUON again. Two blank ON presses
+  both remained no-ops.
 - **Superseded by an approved Linux decision.** Only the toggle branch
   wrote history, overlooking implicit unmute. [030](030_ROKU_POST.md) and
   [031](031_DENON.md) record Sunroom CEC and direct receiver observations,
@@ -66,7 +70,8 @@ Linux qualification responsibilities.
   16 permanent dictionaries, masks and field reuse do not. Lab §§24 and
   following and /docs/DEVELOPMENT_HISTORY.md report varying LG Picture
   Cycle outcomes under isolation and production loads. No attribution of
-  WSS failure to queue allocation is justified.
+  WSS failure to queue allocation is justified. In particular GH23A
+  recurred with the preallocated queue after F11.1-PQ passed.
 - **Superseded by an approved Linux decision.** DQ9/10/15, actions.clear,
   fail_async and device_adapters.cancel_active attempted Roku, LG and Denon
   cleanup independently before freeing identities, preserving first cleanup
@@ -89,7 +94,10 @@ Linux qualification responsibilities.
   press, retry promotion while held, retain failed release admission and
   gate same-button re-press. Synthetic tests must change rooms mid-hold and
   verify original adapter, command and device through release. 035 checks
-  capture and cleanup only. Release-first switch is dormant.
+  capture and cleanup only. Release-first switch is dormant. Commit
+  bf01909 documents physical tests on all six and the accepted extra
+  movement when keydown starts before automatic repetition. Keep the
+  30 ms press and 10 ms release debounce for synthetic comparison.
 - **Retain** local wrapping, first selection on room change and empty-list
   behavior (physical.py _run_selected_custom, selectors.py, lab G1A–C).
   No room means UNASSIGNED and no physical dispatch. 035 exposes local
@@ -106,7 +114,10 @@ Linux qualification responsibilities.
 - **Defer to the appropriate future subsystem.** devices/roku.py records
   down before transmission because delivery can be uncertain. Same-direction
   volume extends locally, release precedes reversal. Keep fixed 100 ms
-  demand brake, 2 s volume and 30 s button caps and independent empty-queue
+  demand brake. Start initial idle timing after successful down, release
+  on endpoint change too and block fresh down until release resolves.
+  /docs/DEVELOPMENT_HISTORY.md:2416–2481 reports fast twists extending
+  locally and indirect maximum-hold restart evidence. Keep 2 s volume and 30 s button caps and independent empty-queue
   servicing. Keyup retries at 500 ms then 2 s and eventual abandonment differ
   from admission retry. Repeat test_roku_hold_recovery, test_roku_keyup_retry
   and test_roku_inertia. Adaptive braking disappointed on equipment, keep
@@ -115,7 +126,9 @@ Linux qualification responsibilities.
 - **Defer to routing and adapters.** devices/denon._adaptive_pacing_ns,
   test_denon_adaptive_pacing and test_typed_adapters support original input
   times for discrete detents and persistent TCP for recognized recipe GETs.
-  Linux defaults unpaced per 031. Test reversal physically. Keep generic
+  /docs/DEVELOPMENT_HISTORY.md:2345 records excessive repeated HTTP
+  cost for rotary control, motivating dedicated TCP. Linux defaults
+  unpaced per 031. Test reversal physically. Keep generic
   fallback for unmatched commands, never retry uncertain writes. LG SSAP
   transmission can precede rejection, pointer setup has separate ownership
   (devices/lg_webos.py, test_lg_dispatcher_lifecycle, test_lg_failure_recovery).
@@ -124,3 +137,16 @@ Linux qualification responsibilities.
 **Gate.** No reversal or new equipment policy required for simulated
 dispatch. Remaining release, activation and transport decisions belong to
 integration. No physical, display or network qualification inferred.
+
+## Offline qualification
+
+```sh
+python -B -m unittest -v engineering.probes.qualify_035
+PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning -m unittest -v qualify_010 qualify_011 qualify_014 qualify_015 qualify_022 qualify_023 qualify_025 qualify_028 qualify_030 qualify_031 qualify_033 qualify_034 qualify_035
+PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning -m unittest -v qualify_023.Event.test_cancel_wait qualify_023.Poll.test_cancel_wait
+```
+
+- Focused **24/24 passed**. During development an idle assertion counted a legitimate completion wake (17/18). Holding that independent operation open isolated the idle interval. The revised 18/18 and intermediate 22/22 passed.
+- Combined **165/166 passed twice** (91.504 s and 91.312 s). Both failures were qualify_023.Event.test_cancel_wait line 101. The peer recorded MV? without MVDOWN. POLL and all dispatcher cases passed both times. Earlier 160/160 passed with loopback enabled after sandbox restrictions caused 113 socket errors on the initial 160-test attempt.
+- Isolated cancellation pair **2/2 passed**. Two additional 20-trial observations reproduced 3 and 5 failures respectively across both modes. In the second series all five missing MVDOWN entries were present after peer join. See the [diagnostic and exact reproduction](023_PI_QUALIFICATION_DENON_ASYNCIO.md#assignment-035-cloud-follow-up). No qualified transport or prior assertion changed.
+- No warnings or ResourceWarnings observed. Cloud Python 3.12.14, simulation and loopback only.

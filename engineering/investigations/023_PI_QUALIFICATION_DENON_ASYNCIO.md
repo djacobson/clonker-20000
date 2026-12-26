@@ -302,3 +302,41 @@ Assignment 034 also observed this signature on cloud loopback in
 `qualify_023.Poll.test_cancel_wait` at line 101 (141 of 142 passed).
 The peer recorded only `MV?`. Both POLL and EVENT cancellation tests
 passed on the unchanged repeat. The cause remains unknown.
+
+### Assignment 035 cloud follow-up
+
+On Python 3.12.14 the initial 160-test run passed. The expanded run
+reproduced the EVENT line 101 mismatch. The isolated pair then passed.
+The PeerFixture in qualify_015.py appends commands on another thread.
+Its cleanup joins that thread **after** test_cancel_wait checks the list.
+
+A temporary TestResult observed the unchanged tests. First series, 3/20
+failures (1 EVENT, 2 POLL), all had both commands after cleanup. The
+fixture captured the first series' immediate stdout. With a retained
+snapshot, 5/20 failures (1 EVENT, 4 POLL) showed only MV? at addFailure
+and exactly MV? then MVDOWN at stopTest. Both series had zero errors.
+No ResourceWarnings observed. This demonstrates a peer observation race
+in these samples. It cannot retrospectively establish every earlier
+failure's cause. For integrated qualification consider synchronizing
+with the peer before comparing the exact list. Keep the cancelled
+operation and no-write assertions. No transport or test change here.
+
+```sh
+PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning - <<'PY'
+import unittest
+from qualify_023 import Event, Poll
+class Observation(unittest.TestResult):
+    def addFailure(self, test, err):
+        self.at_failure = test.commands.copy()
+        super().addFailure(test, err)
+    def stopTest(self, test):
+        if self.failures and self.failures[-1][0] is test:
+            print(test.id(), self.at_failure, "after cleanup", test.commands.copy(), self.failures[-1][1].split("AssertionError:")[-1][:90])
+        super().stopTest(test)
+result = Observation()
+for _ in range(10):
+    for case in Event, Poll:
+        case("test_cancel_wait").run(result)
+print(result.testsRun, len(result.failures), len(result.errors))
+PY
+```

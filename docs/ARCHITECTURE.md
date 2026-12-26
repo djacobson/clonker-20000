@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, standalone transports and the Denon adapter are implemented. Application integration remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, standalone transports and the Denon adapter are implemented. Application integration remains planned.
 
 ## From input to equipment
 
@@ -41,6 +41,80 @@ delayed continuations) plus in-flight items. No tasks start here.
 - `outstanding` counts both groups. `status()` also reports pending depth,
   capacity, lifetime peak outstanding and the oldest original admission's
   age in seconds (None when empty). Only inspection scans for age.
+
+## Action Dispatcher
+
+Construct [Dispatcher(config, executor, capacity=128, feedback=None)](../clonker/actions.py)
+on the running asyncio loop. One instance serves one prepared snapshot.
+The execution boundary is qualified with simulation only.
+
+- `select(room_id)` returns the room. Changing rooms resets the local recipe
+  index. `scroll(delta)` wraps and returns the selection or None, including
+  under saturation. Read with `scroll()` and submit the selected ID on press.
+  The first configured room is the initial selection until controls select one.
+- `submit(action_id, room_id=None, delay=0)` captures the prepared action and
+  room immediately. Explicit room requests leave local selection alone.
+  Delay is in seconds. A ticket identifies admitted work. Unknown IDs,
+  invalid delays and incomplete recipes raise ValueError. OverflowError
+  rejects without eviction. Fully unconfigured Fundamentals return None
+  before admission even at capacity. A partially configured toggle with
+  outstanding work may need a place until its branch is known. A blank
+  branch retires silently without execution or prediction change.
+- Show selection and admission feedback locally. An optional synchronous
+  `feedback(operation, result)` receives attempted step outcomes before
+  cleanup, including the original room and predicted direction for mute
+  text on acceptance. Keep it short. Display replacement, expiry and
+  acknowledgment belong to the display and controls.
+
+### Scheduling and execution contract
+
+Admission, completion, cancellation and external `wake()` notifications
+coalesce into a loop callback. One timer covers the earliest future
+deadline. No periodic scan runs at idle. A pure `policy(operation)` returns
+a Policy with an optional hashable ordering group. A pure `ready(operation)`
+checks external availability. Signal wake when that changes. Earlier due
+operations block conflicts even while busy. Future steps reserve nothing.
+The router must group conflicting routes across protocols, including
+shared owners. The dispatcher adds ordering for prediction effects.
+
+One task per claimed operation awaits `execute(operation)`. Preserve the
+ticket, original command, device, monotonic admission time and zero-based
+recipe step (None for Fundamentals). Return Result at acceptance, failure,
+cancellation or uncertainty. Translate transmission evidence explicitly.
+Denon write completion differs from an HTTP success response and neither
+proves equipment state. Never replay uncertain work. A failed step ends
+its recipe. Acceptance starts the configured millisecond wait. After safe
+cleanup the same item rejoins the tail even at zero wait. The final step
+retires immediately after cleanup.
+
+Power and mute start ON independently per room and device slot. Resolve
+in execution order and alternate on accepted Fundamental toggles only,
+including identical native key branches. Explicit recipe commands do
+not toggle history. For a volume adjustment that can imply unmute,
+declare `Policy(may_unmute=True)` for ordering and report `Result` with
+`unmuted=True` only when applicable. Acceptance then makes the next
+mute ON for that target, including recipe adjustments. Room changes,
+late equipment errors and manual cancellation preserve accepted effects.
+Retain the instance for unchanged saves. A fresh instance resets history
+on restart or future changed activation.
+
+### Cancellation and retirement
+
+Use `cancel(lambda op: op.ticket is ticket)` for one operation or recipe.
+Match current steps by device or ownership group for wider failures.
+Use `cancel()` for an established outage. Pending matches disappear,
+active matches receive one cancellation request and cannot continue
+their recipes. New submissions remain possible. `await join()` waits for
+idle. `await close()` stops network admission, cancels and drains.
+
+The executor must classify interrupted sends and keep original-target
+release obligations. Awaited `cleanup(operation, result)` must finish or
+securely transfer those obligations and fence unresolved owners before
+returning or raising. Dispatcher cancellation never interrupts that phase.
+Capacity and ordering remain charged until task completion. Primary
+failure and secondary cleanup error are retained separately. Real owner
+maintenance, defensive keyup, outage detection and stuck-owner escalation
+remain integration work. See the [historical transfer](../engineering/investigations/035_ACTION_DISPATCHER.md).
 
 ## Application and feedback
 
@@ -117,8 +191,7 @@ See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlin
 The standalone [Denon adapter](PROTOCOLS.md#linux-denon-avr) accepts one
 operation at a time. The future router supplies the destination and preserves
 the original action context. The dispatcher retains queued detents and their
-timestamps, schedules service even during pacing and idle, and handles global
-failure policy. Only the adapter drives its session. Multiplexing across
+timestamps. Adapter integration must maintain service during pacing and idle. Only the adapter drives its session. Multiplexing across
 adapters and service latency budgets remain open.
 
 ## HTTP
