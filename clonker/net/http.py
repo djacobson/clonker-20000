@@ -131,9 +131,13 @@ def _check_head(response, limits):
 
 
 class Session:
-    """One fixed endpoint. Construct on the running loop. Call aclose at shutdown."""
+    """One fixed endpoint on the running loop. Call aclose at shutdown.
 
-    def __init__(self, endpoint, *, persistent=False, limits=Limits()):
+    Optional synchronous on_retired() signals successful retirement,
+    including idle expiry. Recheck readiness before scheduling work.
+    """
+
+    def __init__(self, endpoint, *, persistent=False, limits=Limits(), on_retired=None):
         host, port = endpoint
         if type(host) is not str or type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("numeric IPv4 and port required")
@@ -143,6 +147,7 @@ class Session:
             raise ValueError("boolean persistence required")
         self.endpoint = (str(IPv4Address(host)), port)
         self.persistent = persistent
+        self._on_retired = on_retired
         self.limits = limits
         self.last = self.last_failure = self.last_retirement = None
         self.generation = 0
@@ -224,6 +229,8 @@ class Session:
         self._retiring = None
         op.cleanup = "closed"
         self._cleanup = None
+        if self._on_retired is not None:
+            self._on_retired()  # Signal availability even after autonomous idle expiry.
 
     async def _observe(self, timeout):
         if self._cleanup is not None:

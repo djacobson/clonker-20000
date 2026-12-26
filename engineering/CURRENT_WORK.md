@@ -1,9 +1,9 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 035.** The [Action Dispatcher](../docs/ARCHITECTURE.md#action-dispatcher)
-is ready for review with simulated execution. See the [behavioral inventory
-and test transfer](investigations/035_ACTION_DISPATCHER.md). Assignment 034
-merged in PR #40. Device routing is next. No deployment or equipment tests.
+**Assignment 036.** [Device Router](../docs/ARCHITECTURE.md#device-router)
+integrates Denon, generic HTTP and Wake-on-LAN. See the [transfer and
+qualification record](investigations/036_DEVICE_ROUTER.md). Assignment
+035 merged in PR #41. Synthetic input is next. No deployment or live tests.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
@@ -29,8 +29,7 @@ for accepted work. Keep selection and simulated history outside the snapshot.
 Run the non-interactive [configuration suite](probes/qualify_033.py) with
 `python -B -m unittest -v engineering.probes.qualify_033` from repository root.
 
-Keep device type definitions in `config_json.py`. When the router or editor
-needs them, consider moving the single registry to `device_types.py`.
+Use the [ordered catalog](../clonker/devices/device_types.py) for editor metadata.
 
 **Queue and dispatch.** Run
 `python -B -m unittest -v engineering.probes.qualify_035` from root.
@@ -38,16 +37,11 @@ Keep the [queue decision](decisions/APPLICATION_ARCHITECTURE.md#5107--dumb-queue
 Supply conflict groups, readiness wakeups and acceptance evidence. Preserve
 cleanup fences and release obligations independently of disposable work.
 
-**Routing and feedback.** Dispatch decides when, routing selects the target
-and adapters own device policy. Preserve generic HTTP without mandatory
-device interpretation. Reuse Denon TCP for matching Custom Actions. Never
-retry an uncertain TCP send over HTTP. Keep pending work and active holds,
-including releases, on their original targets across room changes. Keep
-local selection and OLED feedback independent of network progress.
-Identify actual volume commands for DE-001, including recipe steps.
-Keep unresolved owners fenced through readiness after queue retirement. Track
-simulated history separately from verified state. Exercise room changes,
-saturation, no-op inputs and slow peers with synthetic controls.
+**Routing and feedback.** Bind router wake before admitting work. Retain
+the original snapshot until dispatcher and router close. Exercise room
+changes, saturation, no-op inputs, slow peers and local feedback with
+synthetic controls. Run `python -B -m unittest -v engineering.probes.qualify_036`.
+Roku and LG remain unsupported except for endpoint-independent wake.
 
 **Roku.** Use [029](investigations/029_ROKU_TRANSFER.md) for behavioral
 transfer. Retain shared HTTP endpoint ownership, persistent sequential
@@ -83,7 +77,7 @@ open, including conflict scope, overload, cleanup and raw key handling.
 - The [Denon cancellation fixture](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
   now joins its reader before checking commands. Retain EVENT and POLL
   cancellation coverage during integrated qualification.
-- Mixed traffic, integrated queue behavior and physical rotary comparison
+- Sustained mixed traffic, integrated controls and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls
   and Flight Recorder integration follow later. Retain [platform](../docs/PLATFORM.md)
