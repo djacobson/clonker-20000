@@ -1,69 +1,89 @@
-# Current Work
+# Chapter 9 — Bringing the Clonker to Life
 
-**Denon adapter review**
+**Start with immutable runtime configuration.** Assignment 032 closes the
+standalone TCP and ordinary HTTP qualification checkpoint. This roadmap
+sets the approved order. Each implementation needs its own assignment.
 
-[Assignment 024](assignments/024_TCP_ENGINEERING_CLOSEOUT.md) closes current TCP engineering. The owner qualified both readiness modes on the Pi with simulated peers and actual Denon receivers at [023 closeout](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#owner-qualification-on-314dd27). Use nonblocking Session with EVENT by default in the future Linux application. Retain selectable POLL.
+Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
+and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
+[Clonker 10000](https://github.com/djacobson/clonker-10000) source, tests
+and history before each subsystem. Apply the source readability guidance
+to new or naturally revisited modules. Leave qualified transports alone
+for cosmetic changes.
 
-**[025 ordinary HTTP](assignments/025_ORDINARY_HTTP.md) passed cloud and Raspberry Pi Zero 2 W loopback qualification.**
+## Approved sequence
 
-- Direct async httpcore 1.0.9 with one owner per endpoint, one-shot or sequential reuse. See [API and limits](../docs/NETWORKING_API.md#ordinary-asynchronous-http). Preserve [019 association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [020 retirement obligations](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md). Never replace a fenced owner or replay uncertain actions.
-- [026 closed December 26, 2026](investigations/026_PI_HTTP.md#owner-qualification). The intermittent cloud TCP cancellation assertion did not recur on the Pi. Its cause remains unproven.
+1. Immutable runtime configuration
+2. Dumb Queue
+3. Action dispatcher
+4. Device router
+5. Synthetic control input
+6. Production Roku adapter
+7. Integrated Denon and Roku qualification
 
-## Owner-approved sequence
+## Implementation guidance
 
-1. [029 Roku knowledge transfer](investigations/029_ROKU_TRANSFER.md) complete (#35).
-2. [028 physical read-only HTTP](investigations/028_ROKU_HTTP.md#owner-qualification) complete, 102/102 GETs. Keep one-second retention. No shared HTTP changes or pipelining indicated.
-3. [030 controlled Roku POST](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) closed December 26. Owner reported 33/33 POSTs, 135/135 combined. Only Sunroom covered all stages.
-4. **[031 Denon comparison and DE-003](investigations/031_DENON.md) ready for review.** Linux previously always paced. Default now unpaced, historical pacing opt-in. Earlier Pi evidence covers paced operation. Physical rotary comparison deferred.
-5. Port the Dumb Queue and core action dispatcher. Bring these forward for realistic adapter development and testing with synthetic control events before GPIO.
-6. Complete and integrate the Roku adapter.
-7. Engineer TLS / WS / WSS transports.
-8. Transfer LG adapter knowledge and implement the adapter.
-9. Integrate physical controls and qualify the full application.
+**Configuration.** Preserve Clonker 10000 v5 JSON compatibility. Start
+with existing files at startup. Load, validate, normalize and prepare
+efficient immutable structures outside command execution. Keep room and
+Custom Action selection fast without repeated parsing or validation.
+Support unused rooms and valid no-op actions, including a whole no-op
+room (Fidget Mode). Allow future atomic replacement of the active snapshot.
+Keep live sessions and gesture history separate. Defer the HTML editor.
 
-## Follow-up
+**Queue and dispatch.** Review the original Dumb Queue and dispatcher
+source against [historical behavior](investigations/002_APPLICATION_ARCHITECTURE.md).
+Reconcile the 16-slot and 128 references and storage differences from
+source before choosing capacity or representation. Keep admission bounded
+before task creation and the queue independent of configuration. Preserve
+useful ordering, fairness and completion semantics. Time Custom Action
+waits from acceptance and return continuations to the tail even at zero
+wait. Let independent owners progress concurrently.
 
-- Revisit burst CPU and timer delays with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load. Revisit provisional cleanup timing and restart supervision separately. Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
-- Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with validated examples as capabilities become supported.
-- For the later Roku adapter review [historical braking and owner direction](investigations/003_DEVICE_PROTOCOLS.md). Default to fixed 100 ms idle release. Retain selectable adaptive demand braking if independently testable without complicating that path.
+**Routing and feedback.** Dispatch decides when, routing selects the target
+and adapters own device policy. Preserve generic HTTP without mandatory
+device interpretation. Reuse Denon TCP for matching Custom Actions. Never
+retry an uncertain TCP send over HTTP. Keep pending work and active holds,
+including releases, on their original targets across room changes. Keep
+local selection and OLED feedback independent of network progress.
+Implement DE-001 in the dispatcher with device-specific semantics. Track
+simulated history separately from verified state. Exercise room changes,
+saturation, no-op inputs and slow peers with synthetic controls.
 
-## Architecture baseline
+**Roku.** Use [029](investigations/029_ROKU_TRANSFER.md) for behavioral
+transfer. Retain shared HTTP endpoint ownership, persistent sequential
+reuse with provisional one-second retention, press-first navigation,
+native holds, fixed 100 ms demand braking, local demand extensions and
+release before reversal. Maintain holds independently even with an empty
+queue. Bound defensive releases, respect retirement fences and never
+replay uncertain commands. Keep adaptive braking as a dormant experiment
+where simple and independently testable. Leave [029 owner decisions](investigations/029_ROKU_TRANSFER.md#owner-review-before-committing-design)
+open, including conflict scope, overload, cleanup and raw key handling.
 
-- [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
-- Standalone platform and development workflow established. Application integration, other device qualification and physical GPIO integration remain open.
-- Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and persistent Denon TCP for matching Custom Actions.
-- Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
+## Completed standalone qualification
 
-## Completed platform work
+- [031](investigations/031_DENON.md) records owner Pi regression on clean
+  main `6b8274e` (PR #37). All 120 passed, no ResourceWarnings observed,
+  one 101 ms asyncio slow-task diagnostic. Listener cleanup qualified on
+  cloud and Pi. Use nonblocking Session with EVENT by default, POLL optional.
+- David completed 23 unpaced TCP transmissions in five Sunroom AVR-X1800H
+  trials. Keep Denon unpaced by default with internal adaptive pacing
+  available. Short bursts succeeded. Write completion preceded receiver
+  reports. Sustained rates and immediate Denon reversal remain unqualified.
+- [026/027 Pi HTTP](investigations/026_PI_HTTP.md) passed loopback.
+  Preserve [HTTP limits](../docs/NETWORKING_API.md#ordinary-asynchronous-http).
+  Owner Roku probes passed [102 GETs](investigations/028_ROKU_HTTP.md)
+  and [33 POSTs](investigations/030_ROKU_POST.md). Only Sunroom covered
+  every POST stage. Both Roku via HDMI-CEC and direct Denon TCP showed
+  implicit unmute. Direct Denon also reported `MUOFF`.
 
-- L1–L10 accepted December 20; further L6 optimization deferred. See PLATFORM.md and DEVELOPMENT.md for measurements and L4 recovery. Original card retained; optimized 64 GB Endurance card retains 29.2 GiB root. Local TCP/UDP/TLS passed, remote WSS not tested.
-- L11: DFR0969 NORMAL and HOLD battery operation and charger insertion passed; charger removal rebooted Pi in 3 NORMAL and 1 HOLD trials on expendable media. Recovery passed; no guarantee of write integrity. Halted Pi keeps pack on even NORMAL, no native WoL after poweroff. NORMAL provisional for 20000, HOLD retained for 10000. Battery-side overhead and runtime not measured.
-- L11E/F: retain writable ext4 and default writeback, volatile journal, RAM temporary files; root errors=remount-ro verified, PR #8 merged. Approved storage.py design under clonker/system, atomic durable saves and backup recovery not implemented. Extended interruption tests deferred.
-- L12: optimized image 31,914,983,424 bytes, Verify Only passed after restart; single-thread v2 archive CRC and decompressed SHA matched raw. Companion archive checksum created. No physical restore of this archive; intermittent Lenovo errors unexplained. Earlier L4 physical restore remains evidence.
-- L13: ~/clonker-20000/{app,dev,runtime,venv,bin}; native Git clone with dedicated read-only deploy key, guarded deploy.sh (clean main, ff-only), no-op and dirty/wrong-branch rejection passed. Working Copy SSH Command isolated dev upload, unchanged skip, new/modified file and venv execution passed; deletion leaves stale remote files. Accidental home upload cleaned; app checkout clean. Five Termius snippets passed. Platform closeout deployment was 5efa74a. No app service or device dependencies.
-- Final platform snapshot: 6h37m uptime, 276 MiB available RAM, 12 MiB swap used, 35.4°C, root 9%, throttled=0x0, zero failed units.
+## Open and subsequent work
 
-## Deferred investigations
-
-- L6 alternative networking: read-only NM timing found 6.113 s activation and ~4.781 s log gap near Netplan settings; actual network readiness ~23.7 s vs systemd total ~20.7 s. Cause not proven. Owner wants reversible networkd + wpa_supplicant trial on spare media, disable NM without uninstalling, preserve DHCP reservation, Wi-Fi power policy and recovery, compare readiness and adapter compatibility. No change approved now. Cloud-init rollback, swap resize investigation and further service tuning deferred.
-- Extended power-loss write integrity, battery runtime, HOLD internal consumption, durable storage implementation and recovery tests. No additional abrupt power tests on valuable media.
-- Linux-native offline imaging, SSH backup, full package manifest, reproducible deployment script source and actual rollback/fast-forward update validation as needed.
-- GPIO mapping, fit, owner board photos, remote LG WSS and combined adapter stress. Track native send stalls, GH22C EINVAL and GH23A MemoryError separately; Linux local tests do not resolve original failures.
-
-## Chapter 6 closeout and remaining qualification
-
-- [TCP evidence](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md) covers 19,000 directly documented Pi lifecycle exchanges, 20,000 including one inferred run. Final idle recovery unmeasured. Nonblocking Session remains the default. NativeSession supports optional positive timeouts and true blocking without cooperative deadline guarantees for blocking calls.
-- [Controlled Denon](investigations/014_DENON_TCP_ADAPTER.md) and [standalone equipment qualification](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) complete on Pi, deployed commit `b9aa62b`. Keep nonblocking operation, optional adaptive discrete-command pacing and readiness-driven idle receive maintenance.
-- Qualify mixed workloads, full application and recipe execution, sustained production use and physical controls separately. Before interactive commands give exact confirmation tokens and response deadlines.
-- [008 cloud loopback](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md) showed WS/WSS receive cancellation and reuse, with descriptor recovery. WSS memory stability remains open.
-- Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.
-- Owner reports possible classic stall improvement on CircuitPython 11.0.1 with other Picture Cycle abandonments. No confirmed fix or shared cause. No deployment or equipment tests in 008.
-
-## References
-
-- [Engineering instructions](../AGENTS.md)
-- [Architecture](../docs/ARCHITECTURE.md)
-- [Platform](../docs/PLATFORM.md)
-- [Development](../docs/DEVELOPMENT.md)
-- [Customization](../docs/LINUX_CUSTOMIZATION.md)
-- [Original repository](https://github.com/djacobson/clonker-10000)
+- **Owner review proposal.** Consider historical aggregate Denon diagnostics
+  during Flight Recorder integration. No decision yet.
+- Mixed traffic, integrated queue behavior and physical rotary comparison
+  remain unqualified. Revisit CPU, timer delay and feedback under load.
+- TLS, WS, WSS, LG adapter, full configuration editor, physical controls
+  and Flight Recorder integration follow later. Retain [platform](../docs/PLATFORM.md)
+  and [deployment](../docs/DEVELOPMENT.md) references for storage, recovery,
+  power and hardware follow-up.

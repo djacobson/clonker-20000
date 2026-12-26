@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
