@@ -71,11 +71,13 @@ token. Only version and rooms belong at the root. Editor revision and
 device metadata travel separately. Generic HTTP, Denon, Roku and LG webOS
 are valid even before adapter integration. Apple TV and Fire TV remain disabled.
 
-Keep the 16,384-byte input and serialized output limits. The published
-Roku/Denon starter is 17,274 bytes formatted and 8,387 bytes canonical.
-As in the editor, parse trusted recipe text first and use
-`config_json.to_json(json.loads(text))` before installing it as a file.
-Startup rejects oversized files before parsing.
+Linux accepts up to 262,144 bytes (256 KiB) for each storage candidate,
+UTF-8 JSON input and canonical JSON output. Both published starter recipes
+load directly in their original formatting. All v5 structural limits remain
+unchanged. Clonker 10000 retains its 16 KiB limit. Check the size of the
+actual file before transferring it back. Compact serialization with
+`config_json.to_json` may help, but a file still exceeding 16 KiB cannot
+be loaded there.
 
 Future unchanged saves should leave operation alone. Changed saves may
 interrupt controls while preserving cancellation, release handling and

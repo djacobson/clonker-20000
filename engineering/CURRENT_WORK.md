@@ -1,8 +1,9 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 033 is ready for review.** [Runtime configuration](../docs/ARCHITECTURE.md#startup-configuration)
+**Assignment 033 owner follow-up.** [Runtime configuration](../docs/ARCHITECTURE.md#startup-configuration)
 and read-only backup recovery are implemented and qualified offline.
-Main had deferred the storage module. Durable writes, activation and
+Both formatted starters load under the Linux 256 KiB limit.
+Durable writes, activation and
 editor integration remain open. No deployment or equipment tests.
 Dumb Queue is next in sequence and needs its own assignment.
 
@@ -29,6 +30,9 @@ for cosmetic changes.
 for accepted work. Keep selection and simulated history outside the snapshot.
 Run the non-interactive [configuration suite](probes/qualify_033.py) with
 `python -B -m unittest -v engineering.probes.qualify_033` from repository root.
+
+Keep device type definitions in `config_json.py`. When the router or editor
+needs them, consider moving the single registry to `device_types.py`.
 
 **Queue and dispatch.** Review the original Dumb Queue and dispatcher
 source against [historical behavior](investigations/002_APPLICATION_ARCHITECTURE.md).
@@ -80,6 +84,8 @@ open, including conflict scope, overload, cleanup and raw key handling.
 
 - **Owner review proposal.** Consider historical aggregate Denon diagnostics
   during Flight Recorder integration. No decision yet.
+- Revisit the [intermittent EVENT cancellation result](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
+  during integrated Denon/Roku qualification.
 - Mixed traffic, integrated queue behavior and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls

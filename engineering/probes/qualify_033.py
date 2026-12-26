@@ -22,21 +22,26 @@ class Schema(unittest.TestCase):
         for path, revision in ((LG, "b84d9322"), (MIXED, "a2354e43")):
             with self.subTest(path=path):
                 data = recipe(path)
+                self.assertEqual(runtime.load(path), runtime.prepare(data))
                 compact = wire.to_json(data)
                 self.assertEqual(wire.from_json(compact), data)
                 self.assertEqual(wire.revision(data), revision)
                 self.assertEqual(wire.to_json(json.loads(compact)), compact)
 
-    def test_storage_boundary(self):
-        self.assertRaises(ValueError, wire.from_json, MIXED.read_bytes())
-        text = wire.to_json(recipe()).ljust(wire.MAX_CONFIG_BYTES)
-        self.assertEqual(wire.from_json(text.encode()), recipe())
-        self.assertRaises(ValueError, wire.from_json, text + " ")
-        self.assertRaises(ValueError, wire.from_json, b"\xff")
+    def test_json_byte_boundary(self):
+        self.assertEqual(wire.MAX_CONFIG_BYTES, 262144)
         data = recipe()
-        data["rooms"]["room-1"]["actions"]["volume-up"]["command"]["payload"] = {
-            "large": "x" * wire.MAX_CONFIG_BYTES
-        }
+        payload = {"large": ""}
+        data["rooms"]["room-1"]["actions"]["volume-up"]["command"]["payload"] = payload
+        payload["large"] = "x" * (wire.MAX_CONFIG_BYTES - len(wire.to_json(data).encode()))
+        text = wire.to_json(data)
+        self.assertEqual(len(text.encode()), wire.MAX_CONFIG_BYTES)
+        self.assertEqual(wire.from_json(text.encode()), data)
+        self.assertEqual(wire.from_json(text), data)
+        self.assertRaises(ValueError, wire.from_json, text.encode() + b" ")
+        self.assertRaises(ValueError, wire.from_json, text.replace("x", "é", 1))
+        self.assertRaises(ValueError, wire.from_json, b"\xff")
+        payload["large"] += "x"
         self.assertRaises(ValueError, wire.to_json, data)
 
     def test_normalization(self):
@@ -209,10 +214,11 @@ class Startup(unittest.TestCase):
             older = path.with_suffix(".json.bak.old")
             older.write_bytes(LG.read_bytes())
             backup.write_text(wire.to_json(recipe(MIXED)))
-            path.write_bytes(LG.read_bytes())
+            at_limit = LG.read_bytes().ljust(wire.MAX_CONFIG_BYTES)
+            path.write_bytes(at_limit)
             self.assertNotIn("room-3", runtime.load(path).rooms)
             with self.assertLogs("clonker.system.storage", level="WARNING"):
-                for bad in (b"{", b"{}", b"\xff", MIXED.read_bytes()):
+                for bad in (b"{", b"{}", b"\xff", at_limit + b" "):
                     path.write_bytes(bad)
                     self.assertIn("room-3", runtime.load(path).rooms)
                     self.assertEqual(path.read_bytes(), bad)

@@ -13,7 +13,7 @@ import math
 import re
 
 CONFIG_VERSION = 5
-MAX_CONFIG_BYTES = 16384
+MAX_CONFIG_BYTES = 256 * 1024
 ROOM_IDS = ("room-1", "room-2", "room-3")
 DEVICE_IDS = ("device-1", "device-2", "device-3")
 ACTION_IDS = (
