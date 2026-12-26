@@ -1,12 +1,9 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 034.** The standalone [Dumb Queue](../docs/ARCHITECTURE.md#dumb-queue)
-is ready for review. Dispatcher integration is next and needs its own
-assignment. No deployment or equipment tests.
-
-Assignment 033 merged in PR #39. Both formatted starters load under
-the Linux 256 KiB limit. Read-only backup recovery is qualified offline.
-Durable writes, activation and editor integration remain open.
+**Assignment 035.** The [Action Dispatcher](../docs/ARCHITECTURE.md#action-dispatcher)
+is ready for review with simulated execution. See the [behavioral inventory
+and test transfer](investigations/035_ACTION_DISPATCHER.md). Assignment 034
+merged in PR #40. Device routing is next. No deployment or equipment tests.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
@@ -35,13 +32,11 @@ Run the non-interactive [configuration suite](probes/qualify_033.py) with
 Keep device type definitions in `config_json.py`. When the router or editor
 needs them, consider moving the single registry to `device_types.py`.
 
-**Queue and dispatch.** Follow the [storage decision and historical test mapping](decisions/APPLICATION_ARCHITECTURE.md#5107--dumb-queue).
-Run `python -B -m unittest -v engineering.probes.qualify_034` from root.
-Admit before task creation. Choose eligibility and ordering barriers in
-dispatch, preserving independent owner progress. Time Custom Action waits
-from command acceptance and return continuations to the tail even at zero
-wait. Pending clear cannot cancel active work. Define cleanup and retirement
-before integrating cancellation or release overload handling.
+**Queue and dispatch.** Run
+`python -B -m unittest -v engineering.probes.qualify_035` from root.
+Keep the [queue decision](decisions/APPLICATION_ARCHITECTURE.md#5107--dumb-queue).
+Supply conflict groups, readiness wakeups and acceptance evidence. Preserve
+cleanup fences and release obligations independently of disposable work.
 
 **Routing and feedback.** Dispatch decides when, routing selects the target
 and adapters own device policy. Preserve generic HTTP without mandatory
@@ -49,7 +44,8 @@ device interpretation. Reuse Denon TCP for matching Custom Actions. Never
 retry an uncertain TCP send over HTTP. Keep pending work and active holds,
 including releases, on their original targets across room changes. Keep
 local selection and OLED feedback independent of network progress.
-Implement DE-001 in the dispatcher with device-specific semantics. Track
+Identify actual volume commands for DE-001, including recipe steps.
+Keep unresolved owners fenced through readiness after queue retirement. Track
 simulated history separately from verified state. Exercise room changes,
 saturation, no-op inputs and slow peers with synthetic controls.
 
@@ -84,8 +80,9 @@ open, including conflict scope, overload, cleanup and raw key handling.
 
 - **Owner review proposal.** Consider historical aggregate Denon diagnostics
   during Flight Recorder integration. No decision yet.
-- Revisit the [intermittent EVENT and POLL cancellation results](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
-  during integrated Denon/Roku qualification.
+- The [Denon cancellation fixture](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
+  now joins its reader before checking commands. Retain EVENT and POLL
+  cancellation coverage during integrated qualification.
 - Mixed traffic, integrated queue behavior and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls

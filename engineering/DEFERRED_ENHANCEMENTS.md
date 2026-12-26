@@ -4,9 +4,11 @@ Review at subsystem entry. Recording a request grants no implementation authorit
 
 ## DE-001 — Mute history reconciliation
 
-**Implement during dispatcher development.** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. Source confirms the omission. David physically verified implicit unmute on the Sunroom system through both [Roku HTTP VolumeDown via HDMI-CEC](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) and [direct Denon TCP MVDOWN](investigations/031_DENON.md#owner-equipment-qualification). The direct trial also captured the receiver’s `MUOFF` report. Dispatcher correction remains unimplemented.
+**Implemented and [qualified in simulation](probes/qualify_035.py). Router policy and equipment qualification remain open.** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. Source confirms the omission. David physically verified implicit unmute on the Sunroom system through both [Roku HTTP VolumeDown via HDMI-CEC](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) and [direct Denon TCP MVDOWN](investigations/031_DENON.md#owner-equipment-qualification). The direct trial also captured the receiver’s `MUOFF` report.
 
-When a successful volume adjustment implies unmute by device policy, set simulated mute history to OFF regardless of prior history (next direction ON) for the command's room and target only. Leave failed or uncertain commands alone. This records command history without claiming measured state. Review native Roku toggle separately from explicit Denon ON/OFF.
+An accepted volume command, including a recipe step, sets the next mute
+direction to ON for that room and target. Use only existing toggle history.
+See the [dispatcher contract](../docs/ARCHITECTURE.md#scheduling-and-execution-contract).
 
 ## DE-002 — Consistent OLED room header
 

@@ -98,6 +98,8 @@ class Event(standalone.PeerFixture):
             self.drive(t, [[MV, ()]])
         self.assertEqual(cancelled[0].outcome, "cancelled")
         self.assertIsNone(cancelled[0].write)
+        # PeerFixture joins the reader with a timeout and checks for extra bytes.
+        self.doCleanups()
         self.assertEqual(self.commands, [(A, b"MV?\r"), (A, b"MVDOWN\r")])
 
     def test_disconnect(self):

@@ -85,8 +85,8 @@ implementation. Older references to 128 describe that history.
 See firmware/tests/TRANSPORT_FAILURE_LAB.md §27.2 and system/test_dumb_queue.py.
 
 - DQ1–7 and DQ12 retain FIFO among eligible items, rejection, bypass,
-  stable identity, tail continuation and repeated retirement. Dispatcher
-  qualification still needs to cover progress across owners, ordering
+  stable identity, tail continuation and repeated retirement. [Simulated dispatch](../investigations/035_ACTION_DISPATCHER.md)
+  covers progress across owners, ordering
   barriers and acceptance-based waits. Carry original prepared commands
   through routing instead of looking up current room mappings again.
 - DQ8–11 require dispatcher, router and synthetic control tests for captured
@@ -96,8 +96,8 @@ See firmware/tests/TRANSPORT_FAILURE_LAB.md §27.2 and system/test_dumb_queue.py
   Pending clear leaves active capacity charged. Verify actual owner shutdown
   during integration. Permanent slots, masks and recycled fields no longer apply.
 
-**Open.** Dispatcher execution interfaces, cancellation triggers, cleanup
-ownership, release overload handling and changed saves during unresolved holds.
+**Open.** Integrate the [simulated execution contract](../../docs/ARCHITECTURE.md#action-dispatcher)
+with actual owners. Resolve cancellation triggers, release ownership, release overload handling and changed saves during unresolved holds.
 
 ## 5.1.08 — Display subsystem
 
