@@ -51,7 +51,7 @@ class Peer(unittest.TestCase):
 
     def setUp(self):
         self.server = self.listen()
-        self.d = Denon()
+        self.d = Denon(adaptive_pacing=True)
         self.addCleanup(lambda: self.d.close())
         self.select(self.server)
         self.peer = None
@@ -80,6 +80,15 @@ class Peer(unittest.TestCase):
         while self.d.session.received < target:
             self.assertLess(monotonic(), limit)
             self.reports.extend(self.d.service(limit))
+
+    def test_default_unpaced(self):
+        self.d.close()
+        self.d = Denon()
+        self.select(self.server)
+        for name in ("MVUP", "MVUP", "MUOFF", "MVDOWN"):
+            self.assertEqual(self.send(name).eligible, 0)
+        self.d.close()
+        self.assertEqual(self.peer.recv(1), b"")
 
     def test_mapping_and_reuse(self):
         for kind in ("fundamental", "custom"):
@@ -198,7 +207,8 @@ class Peer(unittest.TestCase):
 
     def test_native(self):
         session = NativeSession()
-        self.d = Denon(session, volume_mode="nonblocking", discrete_mode=.1)
+        self.d = Denon(session, adaptive_pacing=True,
+                       volume_mode="nonblocking", discrete_mode=.1)
         self.select(self.server)
         with patch.object(session, "start_write", wraps=session.start_write) as start:
             self.send("MUON")

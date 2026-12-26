@@ -1,6 +1,6 @@
 # Current Work
 
-**Chapter 7 — Linux HTTP Transport Engineering**
+**Denon adapter review**
 
 [Assignment 024](assignments/024_TCP_ENGINEERING_CLOSEOUT.md) closes current TCP engineering. The owner qualified both readiness modes on the Pi with simulated peers and actual Denon receivers at [023 closeout](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#owner-qualification-on-314dd27). Use nonblocking Session with EVENT by default in the future Linux application. Retain selectable POLL.
 
@@ -13,8 +13,8 @@
 
 1. [029 Roku knowledge transfer](investigations/029_ROKU_TRANSFER.md) complete (#35).
 2. [028 physical read-only HTTP](investigations/028_ROKU_HTTP.md#owner-qualification) complete, 102/102 GETs. Keep one-second retention. No shared HTTP changes or pipelining indicated.
-3. **Current — [030 controlled Roku POST and native holds](investigations/030_ROKU_POST.md)**. Loopback qualification only here. Physical POST awaits review, merge and separate attended [owner stages](investigations/030_ROKU_RUNBOOK.md).
-4. Review Denon adapter behavioral completeness and optional adaptive volume pacing (DE-003).
+3. [030 controlled Roku POST](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) closed December 26. Owner reported 33/33 POSTs, 135/135 combined. Only Sunroom covered all stages.
+4. **[031 Denon comparison and DE-003](investigations/031_DENON.md) ready for review.** Linux previously always paced. Default now unpaced, historical pacing opt-in. Earlier Pi evidence covers paced operation. Physical rotary comparison deferred.
 5. Port the Dumb Queue and core action dispatcher. Bring these forward for realistic adapter development and testing with synthetic control events before GPIO.
 6. Complete and integrate the Roku adapter.
 7. Engineer TLS / WS / WSS transports.
@@ -31,7 +31,7 @@
 
 - [Assignment 006](investigations/006_COMPARATIVE_ARCHITECTURE.md) merged in PR #11. Static comparison only. The [Chapter 5 owner decisions](decisions/APPLICATION_ARCHITECTURE.md) take precedence over its proposals. See the [architecture overview](../docs/ARCHITECTURE.md).
 - Standalone platform and development workflow established. Application integration, other device qualification and physical GPIO integration remain open.
-- Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and paced Denon TCP for matching Custom Actions.
+- Prior evidence covers [application behavior](investigations/002_APPLICATION_ARCHITECTURE.md), [protocols](investigations/003_DEVICE_PROTOCOLS.md), [platform workarounds](investigations/004_PLATFORM_WORKAROUNDS.md) and [hardware reuse](investigations/005_HARDWARE_REUSE.md). Retain press-first arrows and skips, fixed 100 ms Roku braking and persistent Denon TCP for matching Custom Actions.
 - Keep the [customization checklist](../docs/LINUX_CUSTOMIZATION.md) current and secrets private. David approves engineering decisions and merges.
 
 ## Completed platform work
@@ -53,7 +53,7 @@
 ## Chapter 6 closeout and remaining qualification
 
 - [TCP evidence](investigations/012_SUPPORTED_NATIVE_TCP_EXTENSION.md) covers 19,000 directly documented Pi lifecycle exchanges, 20,000 including one inferred run. Final idle recovery unmeasured. Nonblocking Session remains the default. NativeSession supports optional positive timeouts and true blocking without cooperative deadline guarantees for blocking calls.
-- [Controlled Denon](investigations/014_DENON_TCP_ADAPTER.md) and [standalone equipment qualification](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) complete on Pi, deployed commit `b9aa62b`. Keep nonblocking operation, adaptive discrete-command pacing and readiness-driven idle receive maintenance.
+- [Controlled Denon](investigations/014_DENON_TCP_ADAPTER.md) and [standalone equipment qualification](investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md) complete on Pi, deployed commit `b9aa62b`. Keep nonblocking operation, optional adaptive discrete-command pacing and readiness-driven idle receive maintenance.
 - Qualify mixed workloads, full application and recipe execution, sustained production use and physical controls separately. Before interactive commands give exact confirmation tokens and response deadlines.
 - [008 cloud loopback](investigations/008_LINUX_TRANSPORT_LIBRARY_EVALUATION.md) showed WS/WSS receive cancellation and reuse, with descriptor recovery. WSS memory stability remains open.
 - Retain standalone LG-shaped WSS/WS fault testing with websockets, including redirect and identity checks, stalled writes and separate-process churn. No stack selected. Retain independent transport and adapter comparisons before mixed stress and core development.

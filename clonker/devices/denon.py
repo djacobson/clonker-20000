@@ -7,6 +7,8 @@
 Select a receiver, start one command and service through completion and idle.
 Session owns all socket progress. A complete command means local acceptance
 only. CR reports are unsolicited observations, never acknowledgements.
+By default writes are unpaced. Optional adaptive pacing gates the next
+write after each success, including discrete commands.
 All targets use monotonic seconds. Input observations use monotonic_ns.
 """
 
@@ -62,13 +64,15 @@ def spacing_ns(previous, current):
 class Denon:
     """Own one persistent session. Optional write overrides require NativeSession."""
 
-    def __init__(self, session=None, *, volume_mode=None, discrete_mode=None):
+    def __init__(self, session=None, *, adaptive_pacing=False,
+                 volume_mode=None, discrete_mode=None):
         if volume_mode is not None or discrete_mode is not None:
             if not isinstance(session, NativeSession):
                 raise ValueError("write overrides require NativeSession")
         self.session = Session() if session is None else session
         if self.session.endpoint is not None:
             raise ValueError("expected a detached session")
+        self._adaptive_pacing = adaptive_pacing
         self._volume_mode = volume_mode
         self._discrete_mode = discrete_mode
         self.endpoint = None
@@ -125,8 +129,10 @@ class Denon:
                 return []
             chunk = stream.service(until)
             if op and op.write and op.write.outcome == "complete":
-                self.eligible = op.write.ended + spacing_ns(self._previous, op) / 1e9
-                self._previous = op
+                if self._adaptive_pacing:
+                    interval = spacing_ns(self._previous, op)
+                    self.eligible = op.write.ended + interval / 1e9
+                    self._previous = op
                 op.outcome = "complete"
                 self.pending = None
             elif op and stream.pending is None and monotonic() >= op.deadline:

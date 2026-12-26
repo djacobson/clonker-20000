@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ The table summarizes Clonker 10000 behavior. Project owner David Jacobson report
 | Generic HTTP | IPv4 GET or POST with empty body, default port 80. Includes unmatched HTTP and Roku Custom Actions. | A 2xx status line. |
 | Wake-on-LAN | One 102-byte UDP magic packet to configured broadcast and port, independent of device endpoint or pairing. | Datagram sent. Wake requires separate observation. |
 
-**Production decisions.** David selected fixed 100 ms Roku braking after adaptive braking proved unsatisfactory on equipment. Keep fixed 100 ms idle release as the Linux default. Preserve adaptive demand braking as a selectable option if it stays isolated and independently testable. It controls when Roku releases a held key. Denon instead spaces discrete commands. He also confirmed successful receiver tests of the deliberate Denon optimization that lets matching Custom Actions reuse the persistent TCP connection and its pacing.
+**Production decisions.** David selected fixed 100 ms Roku braking after adaptive braking proved unsatisfactory on equipment. Keep fixed 100 ms idle release as the Linux default. Preserve adaptive demand braking as a selectable option if it stays isolated and independently testable. It controls when Roku releases a held key. Optional Denon pacing spaces discrete commands. He also confirmed successful receiver tests of the deliberate Denon optimization that lets matching Custom Actions reuse the persistent TCP connection and its pacing.
 
 Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H launches Quick Settings explicitly. Check focus and actual picture mode before retrying an interrupted sequence.
 
@@ -61,7 +61,9 @@ use `MV?`. No arbitrary TCP passthrough.
    Neither can retract bytes.
 
 `d.eligible` is the earliest next write time, copied to `op.eligible` on
-admission. Zero means unrestricted. Each success adds 50 ms to write.ended
+admission. Zero means unrestricted. The default leaves it zero. For engineering
+comparisons construct `Denon(adaptive_pacing=True)` instead. In that mode
+each success (including a discrete command) adds 50 ms to write.ended
 unless two successive same-direction inputs are increasing and under 80 ms
 apart. For gap g in ms subtract floor(25000000 × k² / 3600) ns with
 k = min(60, floor(80 − g)). The floor spacing is 25 ms. Reversal, missing

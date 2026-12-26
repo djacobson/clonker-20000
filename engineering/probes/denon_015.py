@@ -61,12 +61,12 @@ def options(argv):
 
 def adapter(policy):
     if policy == "session":
-        return Denon()
+        return Denon(adaptive_pacing=True)
     overrides = {}
     if "-" in policy:
         category, mode = policy.split("-")
         overrides[category + "_mode"] = 0.05 if mode == "timeout" else "blocking"
-    return Denon(NativeSession(), **overrides)
+    return Denon(NativeSession(), adaptive_pacing=True, **overrides)
 
 
 class Trial:

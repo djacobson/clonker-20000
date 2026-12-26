@@ -80,10 +80,16 @@ class Event(standalone.PeerFixture):
         t = self.trial("--stage", "burst")
         wait = t.ready.wait
         cancelled = []
+        first_down = None
 
         async def interrupt(*args, **kwargs):
+            nonlocal first_down
             op = t.d.pending
-            if op and op.name == "MVDOWN" and op.eligible > probe.monotonic():
+            # The query may still gate the first step. Cancel only the next one.
+            if op and op.name == "MVDOWN" and first_down is None:
+                first_down = op
+            if (op and op.name == "MVDOWN" and op is not first_down
+                    and op.eligible > probe.monotonic()):
                 cancelled.append(op)
                 asyncio.get_running_loop().call_soon(asyncio.current_task().cancel)
             return await wait(*args, **kwargs)

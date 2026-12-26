@@ -4,7 +4,7 @@ Review at subsystem entry. Recording a request grants no implementation authorit
 
 ## DE-001 — Mute history reconciliation
 
-**Deferred to adapter and dispatcher design.** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. The owner reports implicit unmute on Denon and Roku. Source confirms the omission. Equipment behavior awaits independent verification.
+**Deferred to adapter and dispatcher design.** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. The owner reports implicit unmute on Denon and Roku. Source confirms the omission. [Owner qualification](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) physically confirmed that an ordinary Roku VolumeDown keypress implicitly unmuted the Sunroom audio system over HDMI-CEC. This qualifies neither direct Denon behavior nor a dispatcher history correction.
 
 When a successful volume adjustment implies unmute by device policy, set simulated mute history to OFF regardless of prior history (next direction ON) for the command's room and target only. Leave failed or uncertain commands alone. This records command history without claiming measured state. Review native Roku toggle separately from explicit Denon ON/OFF.
 
@@ -14,10 +14,6 @@ When a successful volume adjustment implies unmute by device policy, set simulat
 
 ## DE-003 — Optional Denon adaptive volume pacing
 
-**Owner-approved near-term Denon completion review, after 030.** Keep Linux
-transmission unpaced by default. If clean and uncomplicated, add a simple
-internal engineering toggle in the Denon adapter. Preserve the Clonker 10000
-algorithm including quadratic Attack Zone behavior, 50 ms baseline, 25 ms
-minimum, gesture timing, reset logic and send interval enforcement. Keep
-shared TCP and the HTML configuration editor unchanged. Qualify synthetic
-timing first if useful, then test the physical rotary encoder.
+**Implemented in [031](investigations/031_DENON.md), physical comparison deferred.**
+Use unpaced Linux operation by default. Select `Denon(adaptive_pacing=True)`
+for historical timing. Compare rotary feel with actual controls when available.
