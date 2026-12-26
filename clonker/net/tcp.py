@@ -77,6 +77,16 @@ class Session:
             return self.connect
         return self.write if self._data is not None else None
 
+    def fileno(self) -> int:
+        """Borrow for readiness only. No socket raises RuntimeError.
+
+        Never close, duplicate, wrap, change modes or do I/O through it.
+        Remove observers before service or mutation, including transfer.
+        """
+        if self._sock is None:
+            raise RuntimeError("no socket")
+        return self._sock.fileno()
+
     def snapshot(self):
         """Explicit Linux TCP state byte, queued input and outstanding output."""
         if self._sock is None:

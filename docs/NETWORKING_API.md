@@ -17,6 +17,7 @@ All times are finite seconds on the `time.monotonic()` clock. Pass absolute targ
 | `begin(endpoint, deadline)` | Supply `(numeric_ipv4_string, port)` with integer port 1–65535 and a future deadline. Returns the connect record, possibly already complete. No DNS. The same endpoint returns the existing record without extending pending deadlines or probing liveness. A valid different endpoint retires the old stream first. |
 | `start_write(data, deadline)` | Requires an established idle stream, nonempty immutable `bytes` and a future deadline. Returns a pending write record. Only `service` sends. |
 | `service(until=0)` | Poll once, immediately by default. Wait at most until the earlier poll target or pending deadline, subject to millisecond rounding and scheduling. Returns one incoming `bytes` chunk (up to 4096 bytes) or `None`, even when progress occurred. Reads first on joint readiness, then attempts up to 65536 bytes of output. |
+| `fileno() -> int` | Borrow solely for readiness while connecting or established. Raises `RuntimeError` without a socket. Session retains ownership. Never duplicate, wrap, communicate, change flags or modes, or close. Disarm before service or mutation. |
 | `snapshot()` | Returns Linux `(TCP_INFO state byte, queued input bytes, outstanding output bytes)` for the owned socket. |
 | `take()` | Requires an established idle stream. Detaches and returns the nonblocking socket. The caller now owns and must close it. |
 | `retire(primary=None)` | Cancels pending work, discards unsent bytes, detaches and attempts one close without waiting for peer shutdown. Safe to repeat. Returns `None`. Pass an active exception as `primary` to attach a close error as a note instead of raising it separately. |
@@ -40,6 +41,43 @@ Both records expose `started`, `deadline`, `ended` (initially `None`) and `outco
 - Invalid ports, payloads and nonfinite times raise `ValueError`. Invalid address text can raise `OSError`. Wrong types can raise `TypeError`. Already expired new requests raise `TimeoutError` before admission. Input validation leaves existing work intact.
 - Missing sockets for service or snapshot and invalid write or transfer states raise `RuntimeError`. Snapshot system errors propagate directly.
 - Pending deadline expiry (including on reuse), setup and service failures mark pending work failed, retire and re-raise. Handle `TimeoutError`, `EOFError` (peer FIN) and socket `OSError` including `ConnectionError`. Inspect exception notes for phase and operation context (9001) or close failure (9002). Inspect saved records before deciding whether to reconnect.
+
+### Readiness
+
+**Supported optional asyncio integration** · `Readiness(session, mode="EVENT", *, active=.002, idle=.050)` from `clonker.net.tcp_async`. Use plain Session only. Keep NativeSession standalone or separately owned off-loop, including per-write overrides. Select once per owner. Linux EVENT is provisionally preferred pending target trials. POLL is the supported reference and fallback. Its positive intervals in seconds trade idle detection delay for fewer turns. The defaults are starting points.
+
+One task owns the session, helper and descriptor interests. Await `wait(limit=None, *, idle=False)` directly. It returns the winning monotonic timestamp after disarming. EVENT watches established reads and pending writes or connects. POLL uses active cadence for pending work and expected replies, idle cadence only when requested without TCP work. Both clip to the pending deadline and any earlier absolute owner limit. Pass the minimum applicable reply, inactivity, retention and eligibility time. Recheck clocks on every return. Only service enforces TCP expiry.
+
+Publish work or cancellation intent on the loop then call `wake()`. Signals coalesce even before waiting. Inspect owner state after **every** wake, including readiness and timers. Never service, mutate, transfer, retire or replace during a wait. No other watchers. Cancel and join the owner before loop shutdown. Cancellation of wait alone leaves TCP untouched. Retire through the owner on abandonment and retain original records. Stop on registration errors. A cleanup failure requires resolving selector ownership before reuse.
+
+This single exchange sends once to an echo peer. A persistent owner continues idle waits and framing between commands. Give other work a turn between immediate continuations.
+
+```python
+from time import monotonic
+from clonker.net.tcp import Session
+from clonker.net.tcp_async import Readiness
+
+async def echo_once(endpoint, mode="EVENT"):
+    with Session() as s:
+        ready = Readiness(s, mode)
+        end = monotonic() + 2
+        s.begin(endpoint, end)
+        while s.pending:
+            s.service(0)
+            if s.pending:
+                await ready.wait()
+        op = s.start_write(b"ping", end)
+        reply = b""
+        while s.pending or len(reply) < 4:
+            reply += s.service(0) or b""
+            if monotonic() >= end:
+                raise TimeoutError("echo")
+            if s.pending or len(reply) < 4:
+                await ready.wait(end)
+        return op, reply
+```
+
+`ready.mode` reports selection. `ready.counts` tracks signals, winning owner/read/write/timer wakes, readiness and timer callbacks, stale tickets and registration or cleanup failures. No routine recorder traffic.
 
 ### NativeSession
 

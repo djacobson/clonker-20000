@@ -2,9 +2,9 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 021](assignments/021_TCP_READINESS_ASYNCIO_INTEGRATION.md) follows merged #26. [Loopback comparison and proposal](investigations/021_TCP_READINESS_ASYNCIO_INTEGRATION.md) for owner review. No supported interface change or deployment.
+[Assignment 022](assignments/022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md) follows merged #27. [Cloud evidence and Pi plan](investigations/022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md). Borrowed Session descriptor and separate asyncio Readiness now supported. No deployment.
 
-- Follow the [approved single-loop direction and progressive recovery](decisions/APPLICATION_ARCHITECTURE.md). Decide whether to authorize descriptor observation and a separate selectable wait helper, then qualify on Pi before integration. Cleanup budgets and restart supervision remain open.
+- Qualify provisional Linux EVENT against POLL on Pi before application integration. Denon loopback only on this path. Earlier equipment evidence applies to standalone operation. Cleanup budgets and restart supervision remain open.
 - Direct async httpcore leads ordinary trials. Session + h11 remains promising for dedicated fixed batches. Keep [019 recovery and association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) in scope. Neither candidate selected. Block suspect generations and never replay uncertain actions.
 - Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
