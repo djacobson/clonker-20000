@@ -166,6 +166,22 @@ support. See [protocol selection](PROTOCOLS.md#linux-routing).
   attempts every close and groups errors. Future hold adapters must also
   retain original-target release obligations independently of queue lifetime.
 
+### Candidate pattern for asynchronous adapters
+
+The [Denon driver](../clonker/devices/denon_async.py) illustrates a
+lifecycle that other adapters can use. Give each equipment resource one
+owner. Run commands asynchronously and maintain idle input or releases
+even with an empty queue. Join conflicting observers before taking over.
+Retain transmission evidence through cancellation, report cleanup errors
+separately and fence unresolved ownership until recovery. Wake the
+dispatcher when readiness returns. Drain dispatch before closing owners.
+The dispatcher alone schedules application work.
+
+Denon bridges a synchronous service API to asyncio. Roku can use the
+asynchronous HTTP transport directly. LG may need long-lived WebSocket
+readers. Revisit shared implementation only after both integrations
+provide evidence. No module split or common base class is required.
+
 ## Application and feedback
 
 One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical controls keep pin assignments centralized and coordinate dedicated input handlers. The display accepts simple status messages and manages OLED updates, replacement and expiry.

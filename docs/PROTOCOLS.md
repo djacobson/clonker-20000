@@ -30,10 +30,18 @@ discard the body and accept only 2xx. A complete rejection fails. A lost or
 invalid response after possible send leaves delivery uncertain. Retirement
 errors cannot undo completed replies. No redirects or automatic retries.
 
+Reuse healthy HTTP/1.1 connections sequentially for up to one second
+of idle time. Honor peer close and retire after EOF-delimited replies.
+A stale connection can still fail after selection. An incomplete framed
+reply after possible send remains uncertain. Generic equipment must meet
+the [HTTP framing and association limits](NETWORKING_API.md#ordinary-asynchronous-http).
+
 For Denon, the router uses EVENT by default, optional `mode="POLL"`,
 a one-second budget per TCP command and optional `adaptive_pacing=True`.
-Only tests override `denon_port=23`. Incomplete operations with accepted
-bytes are uncertain. Before transmission, interruption can cancel safely.
+Only tests override `denon_port=23`. A TCP write marked complete remains
+accepted even if subsequent adapter service fails or is cancelled.
+Accepted bytes without write completion leave delivery uncertain.
+Before transmission, interruption can cancel safely.
 Volume Fundamentals and recognized MVUP/MVDOWN steps participate in
 mute prediction. Known non-volume native commands take precedence over
 a button label. Arbitrary HTTP recipe paths have no inferred effect.

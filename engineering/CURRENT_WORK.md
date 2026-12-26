@@ -3,7 +3,10 @@
 **Assignment 036.** [Device Router](../docs/ARCHITECTURE.md#device-router)
 integrates Denon, generic HTTP and Wake-on-LAN. See the [transfer and
 qualification record](investigations/036_DEVICE_ROUTER.md). Assignment
-035 merged in PR #41. Synthetic input is next. No deployment or live tests.
+035 merged in PR #41. PR #42 review preserves completed TCP writes
+through interruption and retains sequential HTTP reuse. See the
+[candidate adapter lifecycle](../docs/ARCHITECTURE.md#candidate-pattern-for-asynchronous-adapters)
+before Roku and LG integration. Synthetic input is next. No deployment or live tests.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant

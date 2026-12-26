@@ -89,6 +89,12 @@ class Routing(unittest.IsolatedAsyncioTestCase):
             if path == b"/block":
                 self.blocked.set()
                 await self.release.wait()
+            if path == b"/eof":
+                writer.write(b"HTTP/1.1 200 OK\r\n\r\nbody")
+                return
+            if path == b"/short":
+                writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nab")
+                return
             if path == b"/drop":
                 return
             status = b"403 Forbidden" if path == b"/reject" else b"200 OK"
@@ -334,3 +340,173 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         for _, result in self.results:
             self.assertIsInstance(result.error, NotImplementedError)
         self.assertFalse(self.requests)
+
+    async def test_completed_write_survives_service_error_and_cancellation(self):
+        self.start()
+        receiver = self.router._receivers["denon", HOST]
+        stream = receiver.adapter.session
+        send = stream._send
+        for error in (OSError("after send"), asyncio.CancelledError()):
+            with self.subTest(error=type(error).__name__):
+                await self.run_actions(MUTE)
+                await self.wire(b"MUON")
+
+                def interrupt():
+                    send()
+                    raise error
+
+                with patch.object(stream, "_send", interrupt):
+                    await self.run_actions("volume-up")
+                await self.wire(b"MVUP")
+                self.assertEqual(stream.write.outcome, "complete")
+                self.assertEqual(self.results[-1][1].outcome, Outcome.ACCEPTED)
+                self.assertIsNone(self.d.last_failure)
+                self.assertFalse(stream.connected)
+        await self.run_actions(MUTE)
+        await self.wire(b"MUON")
+        self.assertFalse(self.requests)
+
+    async def test_cancel_connect_and_partial_write(self):
+        self.start()
+        receiver = self.router._receivers["denon", HOST]
+        stream = receiver.adapter.session
+        # Hold setup pending before polling a real loopback connect.
+        with patch.object(stream, "service", side_effect=asyncio.CancelledError):
+            await self.run_actions("volume-up")
+        self.assertIsNotNone(stream.connect)
+        self.assertIsNone(stream.write)
+        self.assertEqual(self.results[-1][1].outcome, Outcome.CANCELLED)
+        self.assertIsNone(stream.endpoint)
+
+        def interrupt():
+            stream.write.accepted = 2  # Simulated prefix acceptance.
+            raise asyncio.CancelledError
+
+        with patch.object(stream, "_send", interrupt):
+            await self.run_actions("volume-down")
+        self.assertEqual(self.results[-1][1].outcome, Outcome.UNCERTAIN)
+        self.assertIsNone(stream.endpoint)
+        await self.run_actions(MUTE)
+        await self.wire(b"MUON")
+        self.assertFalse(self.requests)
+
+    async def test_cancel_idle_handoff_then_shutdown(self):
+        self.start()
+        receiver = self.router._receivers["denon", HOST]
+        wait = receiver.readiness.wait
+        observing = asyncio.Event()
+
+        async def cancel_during_join(*args, **kwargs):
+            if not kwargs.get("idle") or observing.is_set():
+                return await wait(*args, **kwargs)
+            observing.set()
+            try:
+                return await wait(*args, **kwargs)
+            finally:
+                # Dispatcher task is awaiting this reader's termination.
+                self.d.cancel()
+
+        with patch.object(receiver.readiness, "wait", cancel_during_join):
+            await self.run_actions(MUTE)
+            await asyncio.wait_for(observing.wait(), 1)
+            reader = receiver._reader
+            await self.run_actions("volume-up")
+        self.assertTrue(reader.done())
+        self.assertEqual(self.results[-1][1].outcome, Outcome.CANCELLED)
+        self.assertIsNone(receiver.adapter.pending)
+        self.assertFalse(receiver.fenced)
+        replacement = receiver._reader
+        self.assertFalse(replacement.done())
+        await self.run_actions(MUTE)
+        self.assertTrue(replacement.done())
+        self.assertIs(await self.wire(b"MUON"), await self.wire(b"MUOFF"))
+        final = receiver._reader
+        await self.d.close()
+        await self.router.close()
+        self.assertTrue(final.done())
+        self.assertIsNone(receiver._reader)
+        self.assertIsNone(receiver.adapter.session.endpoint)
+        await self.stop_peers()
+
+    async def test_selector_failure_fences_only_original_receiver(self):
+        await self.listen(self.denon, "127.0.0.2", self.tcp_port)
+        second = self.data["rooms"]["room-2"]
+        second["devices"]["device-2"]["endpoint"] = "127.0.0.2"
+        second["actions"][MUTE] = self.actions[MUTE]
+        self.start()
+        await self.run_actions(MUTE)
+        await self.wire(b"MUON")
+        receiver = self.router._receivers["denon", HOST]
+        fd = receiver.adapter.session.fileno()
+        loop = asyncio.get_running_loop()
+        remove = loop.remove_reader
+
+        def fail_removal(number):
+            removed = remove(number)  # Keep the real loop clean.
+            if number == fd:
+                raise OSError("simulated selector failure")
+            return removed
+
+        with patch.object(loop, "remove_reader", fail_removal):
+            await self.run_actions("volume-up")
+        self.assertTrue(receiver.fenced)
+        self.assertEqual(self.d.last_failure[1].outcome, Outcome.FAILED)
+        self.assertIsInstance(self.d.last_cleanup_error[1], RuntimeError)
+        self.d.submit("home")  # Same receiver via HTTP alias.
+        self.d.submit(MUTE)
+        self.d.submit(MUTE, room_id="room-2")
+        peer = await self.wire(b"MUON")
+        self.assertEqual(peer.get_extra_info("sockname")[0], "127.0.0.2")
+        self.assertEqual(self.d.status()["pending"], 2)
+        self.assertFalse(self.requests)
+        await self.d.close()
+        await self.router.close()
+        self.assertIsNone(receiver.adapter.session.endpoint)
+
+    async def test_cleanup_error_preserves_accepted_volume(self):
+        self.start()
+        await self.run_actions(MUTE)
+        receiver = self.router._receivers["denon", HOST]
+        finish = receiver.finish
+
+        def fail_after_cleanup():
+            finish()
+            raise OSError("simulated secondary failure")
+
+        with patch.object(receiver, "finish", fail_after_cleanup):
+            await self.run_actions("volume-down")
+        self.assertEqual(self.results[-1][1].outcome, Outcome.ACCEPTED)
+        self.assertIsInstance(self.d.last_cleanup_error[1], OSError)
+        self.assertIsNone(self.d.last_failure)
+        await self.run_actions(MUTE)
+        for name in (b"MUON", b"MVDOWN", b"MUON"):
+            await self.wire(name)
+
+    async def test_http_peer_close_and_incomplete_response(self):
+        self.actions["home"]["command"]["path"] = "/close"
+        self.actions["back"]["command"]["path"] = "/eof"
+        self.actions["volume-down"]["command"]["path"] = "/short"
+        self.start()
+        await self.run_actions("home", "back", "volume-down", "select", "nav-up")
+        self.assertEqual([r.outcome for _, r in self.results],
+                         [Outcome.ACCEPTED, Outcome.ACCEPTED, Outcome.UNCERTAIN,
+                          Outcome.ACCEPTED, Outcome.ACCEPTED])
+        peers = [w for w, _ in self.requests]
+        self.assertEqual(len(peers), 5)
+        self.assertEqual(len(set(peers[:4])), 4)
+        self.assertIs(peers[3], peers[4])
+        self.assertEqual(self.requests[2][1].split()[1], b"/short")
+        self.assertTrue(self.commands.empty())
+
+    async def test_http_idle_expiry_and_fresh_demand(self):
+        self.start()
+        await self.run_actions("home")
+        session = self.router._http[HOST, self.port]
+        async with asyncio.timeout(3):
+            while not session.last_retirement or session.recovery_required:
+                await asyncio.sleep(.01)
+        self.assertEqual(session.last_retirement.retirement, "idle")
+        self.assertEqual(session.last_retirement.cleanup, "closed")
+        await self.run_actions("back")
+        self.assertEqual(len(self.requests), 2)
+        self.assertIsNot(self.requests[0][0], self.requests[1][0])

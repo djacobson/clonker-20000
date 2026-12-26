@@ -98,3 +98,54 @@ ResourceWarnings, failures or errors in either final run. During development
 11/11 passed in 0.981 s, then 11/13 passed in 0.998 s with two KeyErrors
 in new fault probes after receiver indexing changed from host to group.
 Corrected both injection lookups. No earlier suite or assertion weakened.
+
+## PR #42 review
+
+**Demonstrated defect.** The router mapped every interrupted Denon write
+with positive byte progress to UNCERTAIN. Injecting OSError immediately
+after a real MVUP write reproduced this and left the next mute at MUOFF.
+The new test failed before the fix (one test, two subtest failures in
+0.029 s, the second from that stale history). Reproduce with
+`python -B -m unittest -v engineering.probes.qualify_036.Routing.test_completed_write_survives_service_error_and_cancellation`.
+
+Inspect the retained TCP write before classifying interruption. As in
+[014](../probes/qualify_014.py) test_uncertain, the outer command can
+fail after the write is complete. That write satisfies local acceptance
+and DE-001 even through cancellation. Bytes alone do not prove successful
+completion under the transport deadline (010 test_late_full_send).
+No write or zero progress allows cancellation or ordinary failure.
+A prefix is uncertain. Never replay. No transport or adapter edits.
+
+**HTTP policy review.** Retain sequential persistence for Generic HTTP
+and unmatched Denon. Historical devices/device_adapters.py execute used
+net/http_transport.py send (one-shot) for ordinary generic requests.
+Roku used separate persistent ownership. [028](028_ROKU_HTTP.md) and
+[030](030_ROKU_POST.md) establish Roku evidence only. Linux uses a
+single bounded Session per HTTP endpoint and consumes the full framed
+response. A compliant peer can decline reuse. The new loopback tests
+show fresh connections after Connection: close, EOF delimitation and
+one-second idle expiry, uncertainty after truncation, then reuse for
+healthy replies. [025](../probes/qualify_025.py) also covers stale FIN,
+framing errors and surplus replies. One-shot would isolate later requests
+from buffered surplus but costs setup every time and cannot authenticate
+the current response. Assume conforming HTTP/1.1 equipment. Unexpected
+disconnects can race stale checks. No retry, JSON change or claim of
+arbitrary equipment compatibility.
+
+**Lifecycle review.** No duplicate reader or ownership escape reproduced.
+The dispatcher serializes by receiver. Receiver cancels and joins idle
+observation before start. Cancellation during that join leaves the old
+reader done before cleanup restarts observation. Injected selector
+removal failure (after real removal for test isolation) keeps the whole
+receiver group fenced across queue retirement while another IP proceeds.
+This requires external recovery. Ordinary idle FIN permits reconnection
+on fresh demand. New tests also cover connect interruption, simulated
+partial cancellation, post-write errors, secondary cleanup failure and
+dispatcher then router shutdown. Existing pacing, idle report and failure
+recovery tests remain intact. See the [candidate reference pattern](../../docs/ARCHITECTURE.md#candidate-pattern-for-asynchronous-adapters).
+
+**Review qualification.** Repeated both exact commands under Qualification
+above. Focused **22/22 passed in 2.192 s**. Combined **191/191 passed in
+91.407 s**, including 023 EVENT and POLL cancellation. No warnings,
+ResourceWarnings, failures or errors in either final run. Cloud loopback
+and targeted injection only. No live equipment tests.

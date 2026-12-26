@@ -142,6 +142,9 @@ class DeviceRouter:
             except (Exception, asyncio.CancelledError) as error:
                 attempt = route.receiver.command
                 write = attempt.write if attempt else None
+                # Service can fail after TCP has recorded a complete write.
+                if write is not None and write.outcome == "complete":
+                    return Result(Outcome.ACCEPTED)
                 return _interrupted(error, write is not None and write.accepted > 0)
         elif route.session:
             return await self._request(route, command.data["method"])
