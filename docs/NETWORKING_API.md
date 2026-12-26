@@ -184,10 +184,10 @@ with socket.create_server(("127.0.0.1", 0)) as server, NativeSession(mode=0.2) a
 One-shot and sequential persistent sessions passed standalone loopback
 qualification in the cloud and on the [Raspberry Pi Zero 2 W](../engineering/investigations/026_PI_HTTP.md#owner-qualification).
 The owner also qualified [read-only Roku HTTP](../engineering/investigations/028_ROKU_HTTP.md#owner-qualification)
-on two physical models. Physical POST and production integration remain open.
+on two physical models. See also [owner POST trials](../engineering/investigations/030_ROKU_POST.md). Production Roku integration remains open.
 
 Install with `python -m pip install -r requirements.txt` in a virtual environment.
-Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits())`
+Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits(), on_retired=None)`
 per numeric IPv4 and integer port on its running asyncio loop. The default closes
 after every exchange. Select persistence for sequential reuse with a trusted peer.
 Keep the session until cleanup finishes. This example takes a caller-owned session
@@ -239,6 +239,11 @@ async def trial(session):
   `recovery_required` blocks new requests with `RetirementError`. Preserve the
   owner and original target even if shutdown is interrupted. A failed close
   requires external resolution. Preserve primary exceptions if shutdown also fails.
+- Optional `on_retired` is a synchronous, no-argument loop callback after
+  successful retirement, including idle expiry. For example, construct
+  `Session(endpoint, persistent=True, on_retired=dispatcher.wake)`.
+  Schedule a readiness check there. The request itself may still be busy.
+  Failed retirement keeps the fence and sends no availability notification.
 - Inspect `endpoint`, `generation`, `last`, `last_retirement` and `last_failure` as read-only.
   Operation records include owner-local number, generation, reuse, loop times,
   elapsed seconds including observed cleanup, status, received body bytes,
@@ -250,3 +255,19 @@ async def trial(session):
 - Expiry cannot detect all buffered or delayed surplus replies. A persistent
   exchange can consume an earlier extra final. One-shot isolates later calls
   without authenticating the current response.
+
+## Wake-on-LAN
+
+[send(mac, destination)](../clonker/net/wake_on_lan.py) takes validated
+v5 colon-separated hex and a numeric IPv4 address and integer port.
+Use canonical decimal IPv4. For a local UDP test listener on port 9009,
+
+```python
+from clonker.net.wake_on_lan import send
+
+send("02:03:04:05:06:07", ("127.0.0.1", 9009))
+```
+
+One temporary nonblocking broadcast-enabled socket sends six FF bytes
+and sixteen copies of the MAC. Success returns None. Socket errors,
+including backpressure, propagate without retry. No reply or wake check.

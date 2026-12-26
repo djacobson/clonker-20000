@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, standalone transports and the Denon adapter are implemented. Application integration remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports and Denon adapter are implemented. Controls and application startup integration remain planned.
 
 ## From input to equipment
 
@@ -46,7 +46,7 @@ delayed continuations) plus in-flight items. No tasks start here.
 
 Construct [Dispatcher(config, executor, capacity=128, feedback=None)](../clonker/actions.py)
 on the running asyncio loop. One instance serves one prepared snapshot.
-The execution boundary is qualified with simulation only.
+Execution has simulation and loopback coverage.
 
 - `select(room_id)` returns the room. Changing rooms resets the local recipe
   index. `scroll(delta)` wraps and returns the selection or None, including
@@ -119,9 +119,68 @@ Capacity and ordering remain charged until task completion. Retiring an
 item releases queue capacity. The executor must keep `ready(operation)`
 false for conflicts while ownership or a release remains unresolved,
 allow independent work and call `wake()` when availability changes. Primary
-failure and secondary cleanup error are retained separately. Real owner
-maintenance, defensive keyup, outage detection and stuck-owner escalation
+failure and secondary cleanup error are retained separately. Defensive keyup, outage detection and stuck-owner escalation
 remain integration work. See the [historical transfer](../engineering/investigations/035_ACTION_DISPATCHER.md).
+
+## Device Router
+
+Use one [DeviceRouter](../clonker/device_router.py) with the same immutable
+snapshot as its dispatcher. Wire them on one running loop before accepting
+input. Stop producers first. Cancel and drain before retiring owners.
+
+```python
+from clonker.actions import Dispatcher
+from clonker.device_router import DeviceRouter
+
+async def run(config, controls):
+    router = DeviceRouter(config)
+    dispatcher = Dispatcher(config, router)
+    router.wake = dispatcher.wake
+    try:
+        await controls(dispatcher)
+    finally:
+        try:
+            await dispatcher.close()
+        finally:
+            await router.close()
+```
+
+The router prepares a route per configured command identity, including
+both toggle alternatives and each recipe step. The dispatcher picks the
+branch. The captured Device determines destination across room changes.
+[Device types](../clonker/devices/device_types.py) supply editor order,
+suggested ports and configuration capabilities independently of runtime
+support. See [protocol selection](PROTOCOLS.md#linux-routing).
+
+- Policy groups HTTP by numeric endpoint. Denon groups by receiver IP
+  across TCP and configured HTTP ports, including Generic HTTP aliases
+  of those endpoints. Each receiver has a separate single-owner adapter.
+  Wake-on-LAN groups by MAC. Slots and room names never identify sockets.
+- Readiness fences the whole affected group through HTTP retirement.
+  Successful retirement wakes dispatch, including after idle expiry.
+  Failed retirement or unresolved selector removal requires external
+  recovery. Cancel affected pending work before shutdown if using join.
+  A room change never discards an owner.
+- Execution reports transmission evidence. Cleanup hands idle input back
+  to the receiver and reports unresolved retirement separately. Shutdown
+  attempts every close and groups errors. Future hold adapters must also
+  retain original-target release obligations independently of queue lifetime.
+
+### Candidate pattern for asynchronous adapters
+
+The [Denon driver](../clonker/devices/denon_async.py) illustrates a
+lifecycle that other adapters can use. Give each equipment resource one
+owner. Run commands asynchronously and maintain idle input or releases
+even with an empty queue. Join conflicting observers before taking over.
+Retain transmission evidence through cancellation, report cleanup errors
+separately and fence unresolved ownership until recovery. Wake the
+dispatcher when readiness returns. Drain dispatch before closing owners.
+The dispatcher alone schedules application work.
+
+Denon bridges a synchronous service API to asyncio. Roku can use the
+asynchronous HTTP transport directly. LG may need long-lived WebSocket
+readers. Revisit shared implementation only after both integrations
+provide evidence. No module split or common base class is required.
 
 ## Application and feedback
 
@@ -195,14 +254,13 @@ One owner drives each persistent TCP stream, including receive maintenance while
 
 See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlines, policy selection and runnable examples.
 
-The standalone [Denon adapter](PROTOCOLS.md#linux-denon-avr) accepts one
-operation at a time. The future router supplies the destination and preserves
+Each [Denon adapter](PROTOCOLS.md#linux-denon-avr) accepts one
+operation at a time. The router supplies the destination and preserves
 the original action context. The dispatcher retains queued detents and their
-timestamps. Adapter integration must maintain service during pacing and idle. Only the adapter drives its session. Multiplexing across
-adapters and service latency budgets remain open.
+timestamps. The [async driver](../clonker/devices/denon_async.py) maintains service during pacing and idle. Only the adapter drives its session. Integrated service latency budgets remain open.
 
 ## HTTP
 
-[Ordinary HTTP](NETWORKING_API.md#ordinary-asynchronous-http) uses direct asynchronous httpcore connections for one-shot and persistent sequential requests. Qualification so far covers cloud loopback only.
+[Ordinary HTTP](NETWORKING_API.md#ordinary-asynchronous-http) uses direct asynchronous httpcore connections for one-shot and persistent sequential requests. Router integration covers cloud loopback.
 
 [HTTP ownership and scope](../engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope) separates adapter policy from shared connection management. Room selection routes new work. Healthy endpoint connections can survive a switch until normal idle expiration. Prefer explicit ownership and practical response checks. The CONFIG browser server can use a different library. Fixed, bounded command batches remain an experiment separate from sequential HTTP.

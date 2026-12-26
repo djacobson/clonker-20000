@@ -16,6 +16,36 @@ Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H l
 
 **Linux validation priority** is standalone LG WSS with plain WS comparison. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
 
+## Linux routing
+
+The [router](ARCHITECTURE.md#device-router) checks Wake-on-LAN first for
+every enabled type. It sends one magic packet even without a control
+endpoint. An empty MAC is unconfigured. Roku HTTP, LG SSAP and pointer
+operations fail explicitly pending production adapters.
+
+Generic HTTP and unmatched Denon HTTP send the configured GET or POST,
+literal escaped target and empty body. Bare IPv4 uses port 80. The catalog
+port is an editor suggestion. Consume a bounded complete HTTP/1.1 response,
+discard the body and accept only 2xx. A complete rejection fails. A lost or
+invalid response after possible send leaves delivery uncertain. Retirement
+errors cannot undo completed replies. No redirects or automatic retries.
+
+Reuse healthy HTTP/1.1 connections sequentially for up to one second
+of idle time. Honor peer close and retire after EOF-delimited replies.
+A stale connection can still fail after selection. An incomplete framed
+reply after possible send remains uncertain. Generic equipment must meet
+the [HTTP framing and association limits](NETWORKING_API.md#ordinary-asynchronous-http).
+
+For Denon, the router uses EVENT by default, optional `mode="POLL"`,
+a one-second budget per TCP command and optional `adaptive_pacing=True`.
+Only tests override `denon_port=23`. A TCP write marked complete remains
+accepted even if subsequent adapter service fails or is cancelled.
+Accepted bytes without write completion leave delivery uncertain.
+Before transmission, interruption can cancel safely.
+Volume Fundamentals and recognized MVUP/MVDOWN steps participate in
+mute prediction. Known non-volume native commands take precedence over
+a button label. Arbitrary HTTP recipe paths have no inferred effect.
+
 ## Linux Denon AVR
 
 [Adapter](../clonker/devices/denon.py) · [controlled tests](../engineering/investigations/014_DENON_TCP_ADAPTER.md) · [equipment results](../engineering/investigations/015_REAL_DEVICE_DENON_QUALIFICATION.md)
@@ -23,7 +53,7 @@ Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H l
 For validated Denon HTTP actions call `route(kind, method, path)`. Only
 `fundamental` and `custom` with GET and exact
 `/goform/formiPhoneAppDirect.xml?<name>` match. Both share one stream.
-A return of None reserves generic HTTP handling (currently unavailable).
+A return of None selects generic HTTP for this command.
 Never fall back following a TCP error.
 
 | Name returned | Purpose |

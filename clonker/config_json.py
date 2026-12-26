@@ -12,6 +12,8 @@ import json
 import math
 import re
 
+from clonker.devices import device_types
+
 CONFIG_VERSION = 5
 MAX_CONFIG_BYTES = 256 * 1024
 ROOM_IDS = ("room-1", "room-2", "room-3")
@@ -24,14 +26,6 @@ ACTION_IDS = (
 )
 TOGGLES = ("power-toggle", "mute-toggle")
 
-# Disabled Apple TV and Fire TV entries have no v5 command schema.
-HTTP_KINDS = ("http", "wake-on-lan")
-DEVICE_KINDS = {
-    "generic-http": HTTP_KINDS,
-    "denon": HTTP_KINDS,
-    "roku": HTTP_KINDS,
-    "lg-webos": ("ssap", "pointer", "wake-on-lan"),
-}
 COMMAND_VALUE = {
     "http": "path", "ssap": "uri", "pointer": "button", "wake-on-lan": "mac",
 }
@@ -73,11 +67,9 @@ def _endpoint(value, where, *, broadcast=False):
 
 def _device(data, where):
     kind = data.get("type") if isinstance(data, dict) else None
-    if not isinstance(kind, str) or kind not in DEVICE_KINDS:
+    if not isinstance(kind, str) or not device_types.is_enabled(kind):
         raise ValueError(f"Invalid device type at {where}")
-    fields = ("type", "endpoint")
-    if kind == "lg-webos":
-        fields += ("client_key",)
+    fields = ("type", "endpoint", *device_types.get(kind)["attributes"])
     _fields(data, fields, where)
     device = dict(type=kind, endpoint=_endpoint(data["endpoint"], where))
     if kind == "lg-webos":
@@ -99,7 +91,7 @@ def _payload(value):
 
 def _command(data, device, where, *, fundamental=None):
     kind = data.get("kind") if isinstance(data, dict) else None
-    if kind not in DEVICE_KINDS[device["type"]]:
+    if not device_types.supports_command(device["type"], kind):
         raise ValueError(f"Incompatible command at {where}")
 
     if kind == "http":
