@@ -1,5 +1,7 @@
 # 022 — TCP readiness implementation and qualification
 
+See [023 owner Pi results and subsequent Denon plan](023_PI_QUALIFICATION_DENON_ASYNCIO.md) for completed regression and readiness comparisons. The plan below records the earlier handoff.
+
 [Work order](../assignments/022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md) · [API and tested example](../../docs/NETWORKING_API.md#readiness) · [021 baseline](021_TCP_READINESS_ASYNCIO_INTEGRATION.md)
 
 ## Recommendation and ownership
