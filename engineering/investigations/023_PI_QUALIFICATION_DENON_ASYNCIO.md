@@ -2,7 +2,7 @@
 
 [Assignment](../assignments/023_PI_QUALIFICATION_DENON_ASYNCIO.md) · [022 cloud baseline](022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md) · [Owner procedure](#owner-procedure)
 
-## Owner evidence · December 25, 2026
+## Assignment 022 owner evidence · December 25, 2026
 
 David deployed merged Assignment 022 (#28) via Termius and ran these tests.
 ChatGPT transcribed his Termius screenshots. Codex did not run these Pi tests.
@@ -49,9 +49,10 @@ PYTHONPATH=. python -Bu engineering/probes/readiness_021.py --idle 600 --poll 2 
 | Measurement | Short EVENT | Short POLL | Extended EVENT | Extended POLL |
 |---|---:|---:|---:|---:|
 |Idle process CPU (ms)|2.97|1024.41|3.48|13806.95|
+|Idle scheduling callbacks|—|—|4|46832|
 |Idle service calls|4|3516|4|46832|
 |Empty idle calls|4|3516|4|46832|
-|Burst CPU (ms)|427.23|342.14|3828.45|2934.94|
+|Burst process CPU (ms)|427.23|342.14|3828.45|2934.94|
 |Pressure CPU (ms)|199.26|351.63|209.41|346.63|
 |Active service calls|800|810|8000|8004|
 |Empty active calls|0|10|0|4|
@@ -74,6 +75,12 @@ PYTHONPATH=. python -Bu engineering/probes/readiness_021.py --idle 600 --poll 2 
 |Deadline overshoot|.8263/.8647/1.3746|.4098/.7314/1.1642|.8361/1.0064/1.2401|.3557/.3963/.5328|
 |Cancel and retire|.4311/.5597/.7138|.4273/.4922/.5229|.4359/.547/3.3242|.4314/.4848/4.5292|
 
+[Probe](../probes/readiness_021.py) `exchange` runs from immediately before
+`start_write` through verification of the full echo and local write outcome.
+The table gives the median, sorted sample at zero-based index
+`floor(0.95 × (n − 1))` and maximum across all clients. Wake delay and
+admission-to-start time are separate distributions.
+
 ### Interpretation
 
 EVENT eliminated periodic idle service. Its four empty turns marked observation
@@ -88,8 +95,8 @@ was about 25% higher short and 30% higher extended, while pressure CPU was lower
 runs.** Extended EVENT maxima for timer delay (20.0816 ms), wake to owner
 (18.5295 ms) and echo (20.7897 ms) substantially exceeded POLL's. No common
 cause established. Revisit overhead, tails and scheduling preference with GPIO,
-OLED updates, dispatcher work and mixed transports together. Retain provisional
-Linux EVENT and fully supported POLL selected at initialization. No tuning now.
+OLED updates, dispatcher work and mixed transports together. The owner subsequently selected EVENT as the Linux default
+and retained POLL at initialization for engineering and troubleshooting.
 
 Extended idle RSS was essentially stable. Active growth might reflect allocator
 retention or stored measurements. Cause unknown. Baseline threads and descriptors
@@ -119,7 +126,74 @@ retired the pending step without sending it. Peer FIN stopped the trial.
 Missing or ambiguous candidates, out-of-range baseline, unexpected level during
 approval or following a step, declined restoration, incorrect token, missing TTY
 and native mode combinations stopped safely. Simulated prompts include a pipe
-standing in for a terminal. Actual Termius and equipment behavior remain open.
+standing in for a terminal. See the separate live results below.
+
+## Owner qualification on 314dd27
+
+David deployed `314dd27` on Raspberry Pi Zero 2 W `clonker-pizero`.
+All **78/78 automated tests** passed with simulated peers on the Pi.
+These totals include the earlier suites rerun alongside 023.
+
+| Suite | qualify_010 | qualify_011 | qualify_014 | qualify_015 | qualify_022 | qualify_023 |
+|---|---:|---:|---:|---:|---:|---:|
+| Passed | 8 | 8 | 10 | 16 | 6 | 30 |
+
+### Actual Denon receivers
+
+Both modes passed read-only qualification on each receiver, including
+persistent connection reuse after ten seconds idle. Representative scheduling
+callback counts come from the readiness helper. The roughly ten-second EVENT
+maximum service-turn gap includes the deliberate idle wait and gives no
+evidence of event-loop blockage.
+
+| Room | Receiver | Address suffix | Baseline | EVENT callbacks | POLL callbacks |
+|---|---|---|---:|---:|---:|
+| Den | Denon AVR-X3700H | .44 | −14.0 dB | 14 | 2582 |
+| Sunroom | Denon AVR-X1800H | .40 | −26.0 dB | 14 | 2573 |
+
+Both passed Den → Sunroom → Den with matching volume observations and
+three connections each. EVENT recorded 15 callbacks and POLL 2402.
+The probe explicitly replaces endpoints. A production room change alone
+does not require retiring healthy connections.
+
+### Sunroom volume trials
+
+Both modes ended each trial with **PASS owner verified**.
+The pair followed −26.0 → −26.5 → −26.0 dB. The burst followed
+−26.0 → −26.5 → −27.0 → −27.5 → −27.0 → −26.5 → −26.0 dB.
+The owner observed all six changes in each burst. Each of the nine burst
+transmissions per mode took one native send call.
+
+[Denon probe](../probes/denon_015.py) completion latency runs from just before
+adapter command start to local write completion. Spacing measures successive
+local completions against 50 then 25 ms targets in each direction.
+Neither measures receiver execution time. Manual confirmation times differed,
+so total elapsed times cannot compare transport performance.
+
+| Measurement | Pair EVENT | Pair POLL | Burst EVENT | Burst POLL |
+|---|---:|---:|---:|---:|
+| Complete transmissions | 5 | 5 | 9 | 9 |
+| Connection reuses | 4 | 4 | 8 | 8 |
+| Connection establishment (ms) | — | — | 3.006 | 4.270 |
+| First MVDOWN completion latency (ms) | 1.362 | 1.133 | 1.468 | 1.129 |
+| First MVUP completion latency (ms) | 1.231 | 0.897 | 1.360 | 0.899 |
+| MVDOWN first spacing (ms) | — | — | 51.382 | 50.787 |
+| MVDOWN second spacing (ms) | — | — | 25.945 | 26.221 |
+| MVUP first spacing (ms) | — | — | 51.412 | 50.838 |
+| MVUP second spacing (ms) | — | — | 26.176 | 25.675 |
+| Maximum native send duration (ms) | 0.133 | 0.173 | 0.161 | 0.177 |
+| Scheduling callbacks | 21 | 2418 | 34 | 2466 |
+| Total elapsed (s) | — | — | 20.902 | 18.201 |
+
+### Interruptions
+
+- EVENT interrupted during intentional idle reported retirement and `INCONCLUSIVE KeyboardInterrupt`.
+- POLL interrupted under `timeout -k 2 400` reported retirement followed by `Killed`.
+- Repeating POLL without the wrapper reported retirement and `INCONCLUSIVE KeyboardInterrupt`.
+
+The precise cause of the wrapped termination remains unknown. Subsequent
+normal equipment tests passed. [024](../assignments/024_TCP_ENGINEERING_CLOSEOUT.md)
+closes this scope without a runtime correction.
 
 ## Owner procedure
 
@@ -215,7 +289,3 @@ group may precede feedback. Record lag, overshoot or missed steps.
 timeout -k 2 400 python -Bu -m engineering.probes.denon_015 'A_IP' --mode POLL --stage burst
 timeout -k 2 400 python -Bu -m engineering.probes.denon_015 'A_IP' --mode EVENT --stage burst
 ```
-
-After reviewing equipment evidence, resume isolated ordinary async HTTP trials
-with explicit deadlines, endpoint ownership and uncertain-delivery checks.
-Keep optional fixed batches separate. No stack decision or mixed workload yet.

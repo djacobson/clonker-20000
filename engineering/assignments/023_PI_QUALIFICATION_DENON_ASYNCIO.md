@@ -18,3 +18,7 @@ No deployment, equipment access, platform or production changes, speculative
 optimization, dispatcher, new transports, persistent diagnostics, recovery
 framework or deferred enhancements. Refer architecture expansion to David.
 Push and open a PR against main for review without merging.
+
+**Completed.** The owner qualified both modes on the Pi and actual receivers.
+See the [results](../investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#owner-qualification-on-314dd27)
+and [024 decision](024_TCP_ENGINEERING_CLOSEOUT.md) superseding the provisional preference.
