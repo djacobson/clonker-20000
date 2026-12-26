@@ -172,3 +172,70 @@ with socket.create_server(("127.0.0.1", 0)) as server, NativeSession(mode=0.2) a
         received = peer.recv(3, socket.MSG_WAITALL)
         assert received == b"PRU"
 ```
+
+## Ordinary asynchronous HTTP
+
+Install with `python -m pip install -r requirements.txt` in a virtual environment.
+Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits())`
+per numeric IPv4 and integer port on its running asyncio loop. The default closes
+after every exchange. Select persistence for sequential reuse with a trusted peer.
+Keep the session until cleanup finishes. This example takes a caller-owned session
+and uses synthetic loopback routes.
+
+```python
+from clonker.net.http import Session
+
+async def exercise(session: Session):
+    reply = await session.request("GET", b"/data")
+    if reply.status != 200:
+        return reply.status
+    ack = await session.request("POST", b"/data", b"abc", discard=True)
+    return ack.status
+
+async def trial(session):
+    try:
+        return await exercise(session)
+    finally:
+        await session.aclose()
+```
+
+- `await session.request(method, target, body=b"", *, discard=False)` accepts
+  GET without a body or POST with bytes. Supply an already escaped ASCII path
+  starting with / and optional query as bytes. The transport supplies Host,
+  identity encoding preference and POST length. No retries, cookies, redirects,
+  compression, upgrade, TLS or pipelining.
+- `Response` has integer `status`, parsed `headers` as a tuple of byte pairs
+  and byte `body` (None when discarded). Both policies drain and check framing
+  even on discard. Status acceptance belongs to the caller. HTTP/1.1 only.
+  Supports length, chunked, bodyless and EOF framing. EOF prevents reuse.
+- `Limits` takes positive seconds for `total=2` from admission, `connect=.5`,
+  `read=.5`, `write=.5`, `idle=1` and separate `cleanup=.5`. Phase timeouts
+  cannot extend the absolute deadline. Scheduling and cleanup can delay return.
+  A one-shot timer retires idle connections. Reuse also checks library state.
+- Byte limits are `request_head=4096` including request line, `request_body=16384`,
+  `response_head=8192` including normalized final status line and
+  `response_body=65536`. Requests are checked before transmission. Caller
+  buffers, parsed fields and each incoming chunk already exist when checked.
+  Applicable declared sizes are checked before accumulation. httpcore handles
+  interim responses and trailers internally. Only time and library parser
+  safeguards apply there, with no independent count or aggregate byte guarantee.
+- Invalid inputs raise ValueError, overlap or wrong loop RuntimeError. Expect
+  httpcore transport/protocol exceptions, TimeoutError for the total budget and
+  normal asyncio cancellation. After failure or cancellation, retirement waits
+  for writer termination then closes the connection. `await session.aclose()`
+  retires current resources or observes pending cleanup again. A later request
+  can open a fresh generation. During cleanup or after failed close,
+  `recovery_required` blocks new requests with `RetirementError`. Preserve the
+  owner and original target even if shutdown is interrupted. A failed close
+  requires external resolution. Preserve primary exceptions if shutdown also fails.
+- Inspect `endpoint`, `generation`, `last`, `last_retirement` and `last_failure` as read-only.
+  Operation records include owner-local number, generation, reuse, loop times,
+  elapsed seconds including observed cleanup, status, received body bytes,
+  outcome, phase, trace, error and possible_send. Events 9101 and 9102 mark
+  exchange failure and cancellation. Retirement reason, cleanup, overdue,
+  cleanup_elapsed and cleanup_error may update later. A complete exchange can
+  still have failed cleanup. Never infer native byte acceptance or remote execution.
+  A failed send may have taken effect.
+- Expiry cannot detect all buffered or delayed surplus replies. A persistent
+  exchange can consume an earlier extra final. One-shot isolates later calls
+  without authenticating the current response.
