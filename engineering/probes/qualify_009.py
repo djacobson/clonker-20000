@@ -207,15 +207,16 @@ def sample(role, index):
 
 
 def serve(server, cycles):
-    server.settimeout(3)  # Reapply Python timeout after descriptor transfer.
-    baseline = sample("peer", 0)
-    for i in range(1, cycles + 1):
-        with accept(server) as peer:
-            assert exact(peer, 1) == b"x"
-            peer.sendall(b"y")
-            assert peer.recv(1) == b""
-        if i % 250 == 0:
-            assert sample("peer", i) == baseline
+    with server:
+        server.settimeout(3)  # Reapply Python timeout after descriptor transfer.
+        baseline = sample("peer", 0)
+        for i in range(1, cycles + 1):
+            with accept(server) as peer:
+                assert exact(peer, 1) == b"x"
+                peer.sendall(b"y")
+                assert peer.recv(1) == b""
+            if i % 250 == 0:
+                assert sample("peer", i) == baseline
 
 
 def churn():

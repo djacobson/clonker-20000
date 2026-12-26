@@ -13,7 +13,7 @@ Physical controls, simulated controls and the CONFIG Test Remote share a command
 | Device adapter | How does this equipment perform the operation? |
 | Transport | How are messages exchanged over the network? |
 
-The Dumb Queue bounds pending work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
+The Dumb Queue bounds pending work. Independent commands can run during a Custom Action wait. Operations and adapters enforce the ordering they need, including [optional Denon pacing and Roku braking](PROTOCOLS.md). Adapters manage device sessions, including LG pairing, and service replies and releases even when the queue is empty.
 
 For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Use [progressive recovery](../engineering/decisions/APPLICATION_ARCHITECTURE.md#progressive-recovery), including bounded defensive releases even after cancellation. An unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
 

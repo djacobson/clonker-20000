@@ -1,6 +1,6 @@
 # 030 — Controlled Roku POST and native holds
 
-**Simulation complete. Physical POST pending.** [Owner runbook](030_ROKU_RUNBOOK.md).
+**Closed December 26, 2026. Owner completed physical POST.** [Owner runbook](030_ROKU_RUNBOOK.md).
 [029](029_ROKU_TRANSFER.md#proposed-qualification-sequence-separate-authorization-required)
 supplies the reference gestures. [028](028_ROKU_HTTP.md#owner-qualification)
 supports trying sequential reuse with provisional one-second retention.
@@ -71,3 +71,69 @@ idle expiry, simulated FIN, denied status, missing down/up replies,
 cancellation during down and release, refusal through three defensive
 attempts, injected retirement failure and confirmation rejection.
 No regression observed in this scope. No deployment or equipment contact.
+
+## Owner qualification — December 26, 2026
+
+David ran these trials on a Raspberry Pi Zero 2 W with CPython 3.13.5,
+clean main at `8e2b7ce28da0eb7f5a926c68feb351b5eddb2d08`, existing
+deployment checkout and virtual environment. Dependency verification
+succeeded. Local simulated POST passed 14/14 in 14.321 s with no observed
+resource warnings. These are owner reports throughout.
+
+Den Ultra 4850 covered Home only. Sunroom Ultra 4670X covered all 15
+scheduled stages plus repeated navigation and demand extension. The
+original room split was deliberate. Den volume went directly to Denon
+over TCP. Sunroom used Roku HTTP with HDMI-CEC forwarding to Denon and
+was chosen for the original Roku volume experiments.
+
+| Trial (Sunroom unless marked) | Response latencies in order (ms) |
+|---|---|
+| Den Home | 90.17 |
+| Home | 91.51 |
+| Right | 94.62 |
+| Left | 95.55 |
+| Fresh pair | 95.67, 49.49 |
+| Persistent burst | 133.52, 96.53 |
+| Persistent spaced | 94.71, 35.29 |
+| Normal idle expiration | 90.57, 47.60 |
+| Extended stale detection | 95.79, 56.88 |
+| Navigation hold | 71.86, 12.43 |
+| Navigation hold repeat | 63.30, 11.68 |
+| Press-first promotion | 95.10, 9.14, 11.02 |
+| Fixed volume braking | 70.12, 10.65 |
+| Demand extension | 64.62, 9.01 |
+| Demand extension repeat | 65.08, 11.62 |
+| Direction reversal | 68.37, 8.87, 7.65, 8.04 |
+| Mute | 88.54 |
+| Implicit unmute | 93.62 |
+
+All 33 reported POST exchanges succeeded (135/135 including 028 GETs).
+No ordinary replay, cleanup failure, unresolved hold or recovery need
+reported. A mistyped confirmation returned to the shell without a JSON
+execution report. The subsequent correctly authorized trial succeeded.
+
+Fresh used two connections. Burst and spaced each reused one connection
+once. Normal retention retired after the 1.5 s gap. Extended retention
+detected a stale connection after 5 s and established a fresh one before
+the next POST.
+
+- Both 300 ms holds moved right once each. Release ran 0.86 and 0.87 ms
+  late. Press-first promotion moved right twice, with promotion 0.91 ms
+  late and release 0.68 ms late. Earlier paired movements lacked separate
+  confirmation. Exact native repeat thresholds remain unknown.
+- Fixed 100 ms braking showed LG volume feedback. Acknowledgement to
+  release admission was about 100.74 ms. Extensions took about 201.00
+  and 201.40 ms, with release 0.38 and 0.48 ms late. Each used two
+  exchanges for three synthetic demands. The repeat showed an indirect
+  0.5 dB decrease from −26.0 to −26.5 dB.
+- Reversal returned exactly to its starting −26.0 dB in 245.59 ms total.
+  One connection, three reuses, both holds resolved at HTTP level.
+  David physically confirmed mute and implicit unmute by an ordinary
+  VolumeDown keypress on this CEC route. Dispatcher history remains open.
+
+Keep shared HTTP unchanged. Sequential reuse sufficed without pipelining.
+Retain provisional one-second retention and 250 ms navigation promotion,
+fixed 100 ms volume braking, local extensions and release before reversal.
+Firmware versions were unavailable. Full coverage applies only to Sunroom.
+Queue integration, mixed traffic, rotary feel, battery performance and
+indefinite resource stability remain unqualified.

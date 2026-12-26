@@ -180,7 +180,7 @@ class Qualification(unittest.IsolatedAsyncioTestCase):
 
     async def test_denon(self):
         for mode in ("POLL", "EVENT"):
-            d = Denon()
+            d = Denon(adaptive_pacing=True)
             r = Readiness(d.session, mode)
             reports = []
             with peer(echo) as ((host, port), logs):

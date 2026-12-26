@@ -4,6 +4,12 @@
 
 Use [Session](#session) for ordinary nonblocking streams. Choose [NativeSession](#nativesession) when an adapter needs explicit socket call policies. Both use Linux IPv4 TCP. The caller owns framing, reply validation, pacing and recovery.
 
+For example, the [Denon adapter](PROTOCOLS.md#linux-denon-avr) owns its
+Session. Use `Denon()` for immediate eligibility or
+`Denon(adaptive_pacing=True)` for historical spacing. In either case
+continue servicing through idle and pacing. See the [loopback examples](../engineering/probes/qualify_014.py)
+in `test_default_unpaced` and `test_burst`.
+
 ### Session
 
 **Default** · `from clonker.net.tcp import Session` · `Session()` creates a disconnected session.
