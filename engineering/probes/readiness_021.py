@@ -13,6 +13,7 @@ from contextlib import ExitStack, contextmanager, suppress
 from time import monotonic as now, process_time, sleep
 
 from clonker.net.tcp import Session
+from clonker.net.tcp_async import Readiness
 
 
 class Driver:
@@ -20,46 +21,19 @@ class Driver:
 
     def __init__(self, intervals, counts):
         self.session = Session()
-        self.intervals = intervals  # None means EVENT
         self.counts = counts
-        self.armed = None
+        self.ready = (Readiness(self.session, "POLL", active=intervals[0], idle=intervals[1])
+                      if intervals else Readiness(self.session))
 
-    def wake(self, ticket, reason):
-        if ticket is self.armed and not ticket.done():
-            self.counts[reason] += 1
-            ticket.set_result(now())
+    @property
+    def armed(self):
+        return self.ready._ticket
 
     async def wait(self, limit=None, *, idle=False):
-        loop = asyncio.get_running_loop()
-        s = self.session
-        if s.pending:
-            limit = min(limit or float('inf'), s.pending.deadline)
-        ticket = self.armed = loop.create_future()
-        reader = writer = False
-        timer = None
-        try:
-            if self.intervals:
-                due = now() + self.intervals[idle]
-                limit = min(limit, due) if limit is not None else due
-            else:
-                fd = s._sock.fileno()  # sole experimental observation
-                if s.connected:
-                    loop.add_reader(fd, self.wake, ticket, 'read')
-                    reader = True
-                if s.pending:
-                    loop.add_writer(fd, self.wake, ticket, 'write')
-                    writer = True
-            if limit is not None:
-                timer = loop.call_later(max(0, limit - now()), self.wake, ticket, 'timer')
-            return await ticket
-        finally:
-            self.armed = None
-            if timer:
-                timer.cancel()
-            if reader:
-                loop.remove_reader(fd)
-            if writer:
-                loop.remove_writer(fd)
+        stamp = await self.ready.wait(limit, idle=idle)
+        self.counts.update(self.ready.counts)
+        self.ready.counts.clear()
+        return stamp
 
     def turn(self):
         assert self.armed is None
@@ -97,7 +71,7 @@ def peer(handler):
                 except TimeoutError:
                     continue
                 with conn:
-                    conn.settimeout(190)
+                    conn.settimeout(86400)
                     arrivals = []
                     records.append((address, arrivals))
                     try:
@@ -151,6 +125,7 @@ async def benchmark(mode, args):
                 await d.wait(end, idle=True)
                 assert not d.turn()
 
+        print("idle start", resources(), flush=True)
         end = now() + args.idle
         cpu = process_time()
         await asyncio.gather(*(idle(d) for d in drivers))
@@ -201,7 +176,7 @@ async def benchmark(mode, args):
             f'{index}/{i}\n'.encode() for i in range(args.commands))
 
 
-async def lifecycle(mode):
+async def lifecycle(mode, churn):
     counts = Counter()
     d = Driver(mode, counts)
     loop = asyncio.get_running_loop()
@@ -209,15 +184,15 @@ async def lifecycle(mode):
     cancellations = []
     with peer(echo) as (address, records), d.session as s:
         old = fd = None
-        for i in range(30):
+        for i in range(churn):
             await d.connect(address)
-            current = s._sock.fileno()  # test instrumentation
+            current = s.fileno()  # test instrumentation
             reused += current == fd
             task = asyncio.create_task(d.wait(idle=True))
             await asyncio.sleep(0)
             assert d.armed
             if old:
-                d.wake(old, 'stale')
+                d.ready._notify(old, 'stale')
                 assert not d.armed.done()
             old, fd = d.armed, current
             start = now()
@@ -236,7 +211,7 @@ async def lifecycle(mode):
             async with asyncio.timeout(1):
                 while len(records) <= i:
                     await asyncio.sleep(.001)
-    assert len(records) == 30 and not any(log for _, log in records)
+    assert len(records) == churn and not any(log for _, log in records)
     print('fd reuse', reused, 'cancel+retire ms', distribution(cancellations))
 
     with socket.socket() as unused:
@@ -287,7 +262,7 @@ async def pressure(mode):
                 d.turn()
                 assert 0 < op.accepted < op.requested
                 if not i:
-                    fd = s._sock.fileno()
+                    fd = s.fileno()
                     task = asyncio.create_task(d.wait())
                     await asyncio.sleep(0)
                     assert d.armed
@@ -360,18 +335,26 @@ async def silent(mode):
 
 
 async def main(args):
-    for mode in [None] + [tuple(v/1000 for v in pair) for pair in args.poll or [(1, 50), (5, 250)]]:
+    modes = [None] + [tuple(v/1000 for v in pair) for pair in args.poll or [(1, 50), (5, 250)]]
+    for mode in modes:
+        if args.mode and args.mode != ("POLL" if mode else "EVENT"):
+            continue
+        baseline = resources()
+        tasks = asyncio.all_tasks()
         print('intervals', mode, resources(), flush=True)
-        await lifecycle(mode)
+        await lifecycle(mode, args.churn)
         await joint(mode)
         await silent(mode)
+        cpu = process_time()
         await pressure(mode)
+        print("pressure cpu ms", round(1000*(process_time()-cpu), 2))
         if args.trace:
             tracemalloc.start()
         await benchmark(mode, args)
         if args.trace:
             print('traced current/peak', tracemalloc.get_traced_memory())
             tracemalloc.stop()
+        assert asyncio.all_tasks() == tasks and resources()[2] == baseline[2]
         print('after', resources(), flush=True)
 
 
@@ -384,4 +367,7 @@ if __name__ == '__main__':
     parser.add_argument('--commands', type=int, default=100)
     parser.add_argument('--clients', type=int, default=4)
     parser.add_argument('--trace', action='store_true')
-    asyncio.run(asyncio.wait_for(main(parser.parse_args()), 180))
+    parser.add_argument('--churn', type=int, default=30)
+    parser.add_argument('--mode', choices=['EVENT', 'POLL'])
+    args = parser.parse_args()
+    asyncio.run(asyncio.wait_for(main(args), 180 + 5 * args.churn + 10 * args.idle))

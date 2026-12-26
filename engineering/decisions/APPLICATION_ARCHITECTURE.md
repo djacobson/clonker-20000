@@ -18,6 +18,8 @@ This record governs where it differs from [Assignment 006](../investigations/006
 
 **Decision.** Use a single application asyncio loop. Keep short decisions synchronous and selectively isolate slow synchronous operations. Keep a dedicated networking thread as a contingency for measured interference. Maintain one production execution architecture. Native socket mode and choice of wakeup are separate. Keep potentially blocking native calls off the loop.
 
+For plain TCP Session use [Readiness](../../docs/NETWORKING_API.md#readiness) when asyncio coordination is needed. Initialize with EVENT provisionally on Linux or POLL for reference and fallback. One owner disarms before every mutation and retains bounded service turns, absolute timers and independent idle receive maintenance. Keep device policy in adapters. A dedicated Session-based HTTP batch may use this helper. Ordinary HTTP, TLS and WebSocket libraries retain their own loop integration.
+
 ## 5.1.03 — Device routing
 
 **Decision.** The dispatcher determines **when** work is eligible. The router determines **where** the configured operation goes. The adapter determines **how** to perform it. Keep device knowledge out of generic scheduling.
