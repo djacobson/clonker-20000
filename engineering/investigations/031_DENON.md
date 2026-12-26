@@ -66,10 +66,10 @@ premature-send and failure cases. [014](014_DENON_TCP_ADAPTER.md)
 covers memory/drain, switching and MV? diagnostic transfer.
 [015](015_REAL_DEVICE_DENON_QUALIFICATION.md) and
 [023](023_PI_QUALIFICATION_DENON_ASYNCIO.md) record prior paced Linux
-equipment trials. None establishes an AVR rate limit or qualifies the
+equipment trials. Those earlier trials did not cover the
 new unpaced default on equipment.
 
-## Cloud qualification and optional Pi repeat
+## Cloud qualification and regression procedure
 
 From repository root in the dependency-verified environment, use only
 synthetic clocks and ephemeral loopback peers. Keep assertions enabled.
@@ -119,3 +119,77 @@ allocation tracing and `-W always::ResourceWarning` passed without warnings.
 After cleanup the full command above passed **120/120 in 89.096 s**
 on CPython 3.12.14 with `-W error::ResourceWarning`. Combined stdout
 and stderr showed no warnings, ignored exceptions or failures.
+
+## Owner Pi regression — December 26, 2026
+
+David verified dependencies on a Raspberry Pi Zero 2 W running CPython
+3.13.5, clean main at `6b8274e` (PR #37). The complete suite passed
+**120/120 in 126.711 s**, including EVENT and POLL cancellation and both
+default unpaced and optional adaptive Denon operation. ResourceWarning
+checking was enabled and none were observed. asyncio emitted one 101 ms
+slow-task diagnostic during `qualify_022.test_unwind`. That test passed.
+
+- Across 1,000 TCP churn cycles, client descriptors stayed at 7 and peer
+  descriptors at 9. Samples showed zero orphaned TCP sockets.
+- HTTP churn descriptors stayed at 9. Median latency was 20.701 ms and
+  maximum latency was 53.896 ms.
+
+This completes cloud and Pi qualification of the PR #37 listener cleanup.
+
+## Owner equipment qualification
+
+David reported **23 successful TCP command transmissions across five
+trials**, including queries, on the Sunroom Denon AVR-X1800H. He reused
+[denon_015.py](../probes/denon_015.py) with a temporary in-memory adapter
+factory override returning default unpaced `Denon()`. No tracked files
+changed. All trials used nonblocking Session policy with EVENT readiness
+and retired cleanly. These are owner observations. Codex ran no equipment
+tests.
+
+Times below measure local socket transmission through write completion.
+Receiver reports and physical observations provide separate evidence of
+processing. Connection establishment times are listed separately.
+
+1. **Read-only.** Three immediately eligible `MV?` queries consistently
+   returned −26.5 dB. One connection (3.219 ms), two reuses. Transmission
+   latencies were 5.094, 1.002 and 1.373 ms.
+2. **Single steps.** From −26.5 dB, `MVDOWN` (1.314 ms) reached −27.0 dB
+   and `MVUP` (1.347 ms) restored −26.5 dB. David verified restoration.
+   One connection, four reuses.
+3. **Short bursts.** From −26.5 dB David sent three consecutive `MVDOWN`
+   commands, verified the intermediate destination and approved three
+   consecutive `MVUP` commands. He verified restoration to −26.5 dB.
+   The destinations account for all six half-decibel steps.
+4. **Explicit mute.** Connection establishment took 3.594 ms and `MUON`
+   transmission took 6.360 ms. The receiver reported `MUON` and David
+   physically verified mute.
+5. **Implicit unmute.** Starting muted at −26.5 dB, David repeated the
+   single-step pair. After the `MVDOWN` write (1.359 ms), the receiver
+   reported −27.0 dB at about +66 ms and `MUOFF` at about +97 ms.
+   David independently confirmed unmute. `MVUP` (1.254 ms) restored
+   −26.5 dB.
+
+### Trial 3 timing
+
+| Direction | Transmission latencies (ms) | First to last completed write (ms) | Destination | Receiver reports |
+|---|---|---:|---|---|
+| Down | 1.348, 1.362, 1.307 | 3.837 | −28.0 dB | One intermediate level unobserved |
+| Up | 1.239, 1.356, 1.107 | 3.532 | −26.5 dB | All three levels observed |
+
+Completed writes were about 1.65–1.94 ms apart. Volume reports continued
+for roughly 170–215 ms after the final burst transmission. These short
+bursts succeeded. Sustained bursts, maximum sustainable receiver throughput,
+immediate direction reversal, mixed traffic, physical rotary responsiveness
+and integrated queue behavior remain unqualified.
+
+## Closeout decisions
+
+Keep unpaced transmission as the default and historical adaptive pacing
+as an internal engineering option. Compare physical rotary feel later.
+The direct `MUOFF` report complements [Roku HTTP via HDMI-CEC](030_ROKU_POST.md)
+for [DE-001](../DEFERRED_ENHANCEMENTS.md). Implement the history correction
+during dispatcher development.
+
+**Proposal for owner review.** Consider historical aggregate Denon
+diagnostics, including gesture counters and transport snapshots, during
+Flight Recorder integration. Their inclusion remains open.
