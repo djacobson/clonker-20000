@@ -297,3 +297,8 @@ on cloud loopback. The peer recorded only `MV?`, missing the expected
 `MVDOWN`. The next combined run passed all 132 tests with unchanged
 transport code and assertions. Cause unknown. Revisit during integrated
 Denon/Roku qualification.
+
+Assignment 034 also observed this signature on cloud loopback in
+`qualify_023.Poll.test_cancel_wait` at line 101 (141 of 142 passed).
+The peer recorded only `MV?`. Both POLL and EVENT cancellation tests
+passed on the unchanged repeat. The cause remains unknown.
