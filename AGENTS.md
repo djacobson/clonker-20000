@@ -43,6 +43,16 @@ Follow [HTTP ownership and scope](engineering/decisions/APPLICATION_ARCHITECTURE
 
 Every new default or supported optional networking capability must include concise public API documentation and practical, validated usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
 
+## Python readability
+
+Keep efficient, idiomatic Linux Python. Borrow modest visual organization
+from Clonker 10000 where useful — brief section comments, selective space
+around complex decisions and vertical groups of related constants or
+declarations. Explain non-obvious intent briefly. Add no runtime work,
+abstractions, allocations, calls or control-flow changes solely for
+readability. Formatting alone must preserve executable semantics. Apply
+to new or substantively changed code without a repository-wide reformat.
+
 ## Production Python headers
 
 Start each production module with these three comments, substituting its repository-relative path, then a blank line and a meaningful module docstring covering purpose, responsibilities, boundaries and important contracts.

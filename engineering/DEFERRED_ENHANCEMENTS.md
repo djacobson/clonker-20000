@@ -11,3 +11,13 @@ When a successful volume adjustment implies unmute by device policy, set simulat
 ## DE-002 — Consistent OLED room header
 
 **Deferred to OLED and UI design.** The owner favors the tiny room header above the large message in historical custom-action selection displays. Extend that style to all room-specific command messages through the OLED abstraction where practical. Consider the command's room when the selector has moved. Review exceptions for startup, configuration, global status and errors. Check fit and readability on the physical display.
+
+## DE-003 — Optional Denon adaptive volume pacing
+
+**Owner-approved near-term Denon completion review, after 030.** Keep Linux
+transmission unpaced by default. If clean and uncomplicated, add a simple
+internal engineering toggle in the Denon adapter. Preserve the Clonker 10000
+algorithm including quadratic Attack Zone behavior, 50 ms baseline, 25 ms
+minimum, gesture timing, reset logic and send interval enforcement. Keep
+shared TCP and the HTML configuration editor unchanged. Qualify synthetic
+timing first if useful, then test the physical rotary encoder.

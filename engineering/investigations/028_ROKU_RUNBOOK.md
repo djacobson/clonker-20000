@@ -1,6 +1,6 @@
 # 028 — Owner runbook for the Pi Zero 2 W
 
-**Pending review and merge.** Only the owner runs this on the development Pi
+**Historical procedure, completed December 26, 2026.** Only the owner runs this on the development Pi
 over Wi-Fi to the wired Den Ultra 4850 and Sunroom Ultra 4670X. No equipment
 changes or induced faults. [Interpretation and limits](028_ROKU_HTTP.md).
 
