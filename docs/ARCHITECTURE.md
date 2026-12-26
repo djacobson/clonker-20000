@@ -48,6 +48,8 @@ timestamps, schedules service even during pacing and idle, and handles global
 failure policy. Only the adapter drives its session. Multiplexing across
 adapters and service latency budgets remain open.
 
-## HTTP design direction
+## HTTP
+
+[Ordinary HTTP](NETWORKING_API.md#ordinary-asynchronous-http) uses direct asynchronous httpcore connections for one-shot and persistent sequential requests. Qualification so far covers cloud loopback only.
 
 [HTTP ownership and scope](../engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope) separates adapter policy from shared connection management. Room selection routes new work. Healthy endpoint connections can survive a switch until normal idle expiration. Prefer explicit ownership and practical response checks. The CONFIG browser server can use a different library. Fixed, bounded command batches remain an experiment separate from sequential HTTP.

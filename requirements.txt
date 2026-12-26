@@ -1,0 +1,7 @@
+# Ordinary HTTP, CPython 3.12/3.13
+httpcore[asyncio]==1.0.9
+h11==0.16.0
+anyio==4.14.2
+certifi==2026.10.19
+idna==3.18
+typing_extensions==4.16.0 ; python_version < "3.13"

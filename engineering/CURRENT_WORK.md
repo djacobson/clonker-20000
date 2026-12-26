@@ -4,12 +4,12 @@
 
 [Assignment 024](assignments/024_TCP_ENGINEERING_CLOSEOUT.md) closes current TCP engineering. The owner qualified both readiness modes on the Pi with simulated peers and actual Denon receivers at [023 closeout](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#owner-qualification-on-314dd27). Use nonblocking Session with EVENT by default in the future Linux application. Retain selectable POLL.
 
-**Next recommended assignment — ordinary HTTP implementation and loopback qualification.**
+**[025 ordinary HTTP](assignments/025_ORDINARY_HTTP.md) implemented and qualified on cloud loopback only.**
 
-- Start from [approved ownership and scope](decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope), [historical requirements](investigations/017_HTTP_LIBRARY_INVESTIGATION.md) and [library comparisons](investigations/018_HTTP_COMPARATIVE_EXPERIMENTS.md). Prefer composition with mature Linux/Python libraries. Direct asynchronous httpcore leads for one-shot and persistent sequential requests, subject to qualification.
-- Reuse [019 recording peers and association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [020 cancellation and recovery trials](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md). Bound admission before task creation, give each endpoint an explicit connection owner and enforce absolute deadlines. Verify framing, cancellation and retirement under faults. Fence suspect generations until writers stop and confirm no automatic replay of uncertain commands from peer arrivals.
+- Direct async httpcore 1.0.9 with one owner per endpoint, one-shot or sequential reuse. See [API and limits](../docs/NETWORKING_API.md#ordinary-asynchronous-http). Preserve [019 association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [020 retirement obligations](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md). Never replace a fenced owner or replay uncertain actions.
+- Next seek authorization for Pi dependency and loopback qualification, then separate physical HTTP trials. No deployment, adapter integration or production HTTP qualification.
 - Keep optional HTTP/1.1 pipelining in a separate module for fixed, bounded command batches only. Session + h11 remains a candidate.
-- Revisit burst CPU and timer delays with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load. Cleanup budgets and restart supervision remain open. Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
+- Revisit burst CPU and timer delays with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load. Revisit provisional cleanup timing and restart supervision separately. Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 - Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with validated examples as capabilities become supported.
 - For the later Roku adapter review [historical braking and owner direction](investigations/003_DEVICE_PROTOCOLS.md). Default to fixed 100 ms idle release. Retain selectable adaptive demand braking if independently testable without complicating that path.
 
