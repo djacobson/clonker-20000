@@ -180,6 +180,9 @@ class Synthetic(Loopback):
     async def test_failure_drop_and_unsupported(self):
         self.actions["home"]["command"]["path"] = "/reject"
         self.actions["back"]["command"]["path"] = "/drop"
+        # Exercise the unsupported path with LG now that Roku executes.
+        self.data["rooms"]["room-2"]["actions"]["home"] = dict(
+            target="device-1", command=dict(kind="pointer", button="HOME"))
         self.start()
         for name in ("home", "back", MUTE):
             self.c.activate(name)

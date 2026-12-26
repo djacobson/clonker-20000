@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. Other Linux adapters remain planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. The Linux Roku adapter has loopback coverage. LG remains planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ The table summarizes Clonker 10000 behavior. Project owner David Jacobson report
 | Generic HTTP | IPv4 GET or POST with empty body, default port 80. Includes unmatched HTTP and Roku Custom Actions. | A 2xx status line. |
 | Wake-on-LAN | One 102-byte UDP magic packet to configured broadcast and port, independent of device endpoint or pairing. | Datagram sent. Wake requires separate observation. |
 
-**Production decisions.** David selected fixed 100 ms Roku braking after adaptive braking proved unsatisfactory on equipment. Keep fixed 100 ms idle release as the Linux default. Preserve adaptive demand braking as a selectable option if it stays isolated and independently testable. It controls when Roku releases a held key. Optional Denon pacing spaces discrete commands. He also confirmed successful receiver tests of the deliberate Denon optimization that lets matching Custom Actions reuse the persistent TCP connection and its pacing.
+**Production decisions.** David selected fixed 100 ms Roku braking after adaptive braking proved unsatisfactory on equipment. Keep fixed 100 ms idle release as the Linux default. Optional Denon pacing spaces discrete commands. He also confirmed successful receiver tests of the deliberate Denon optimization that lets matching Custom Actions reuse the persistent TCP connection and its pacing.
 
 Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H launches Quick Settings explicitly. Check focus and actual picture mode before retrying an interrupted sequence.
 
@@ -20,10 +20,10 @@ Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H l
 
 The [router](ARCHITECTURE.md#device-router) checks Wake-on-LAN first for
 every enabled type. It sends one magic packet even without a control
-endpoint. An empty MAC is unconfigured. Roku HTTP, LG SSAP and pointer
+endpoint. An empty MAC is unconfigured. LG SSAP and pointer
 operations fail explicitly pending production adapters.
 
-Generic HTTP and unmatched Denon HTTP send the configured GET or POST,
+Generic HTTP and unmatched Denon and Roku HTTP send the configured GET or POST,
 literal escaped target and empty body. Bare IPv4 uses port 80. The catalog
 port is an editor suggestion. Consume a bounded complete HTTP/1.1 response,
 discard the body and accept only 2xx. A complete rejection fails. A lost or
@@ -45,6 +45,37 @@ Before transmission, interruption can cancel safely.
 Volume Fundamentals and recognized MVUP/MVDOWN steps participate in
 mute prediction. Known non-volume native commands take precedence over
 a button label. Arbitrary HTTP recipe paths have no inferred effect.
+
+## Linux Roku ECP
+
+The [adapter](../clonker/devices/roku.py) specializes Fundamental POST
+paths beginning with `/keypress/`. Matching is case-sensitive and exact.
+
+- Either volume action can select VolumeUp or VolumeDown. The configured
+  key determines direction. Send native down, then start a 100 ms idle
+  interval on acknowledgement. Accept a matching detent locally before
+  expiry, extending from service time up to two seconds from acknowledgement.
+  At expiry, the cap or reversal, acknowledge the old up before restarting.
+- Any arrow or skip can select Up, Down, Left, Right, Rev or Fwd. Controls
+  sends one tap. Adapter-level down and up use the original key with a
+  30-second limit from down initiation. Only one button can be held
+  alongside volume. Repeating the same down does not renew its limit.
+- Home, Back, Select, Play and VolumeMute match only home, back, select,
+  play-pause and mute-toggle respectively. Both mute branches may issue
+  the same native toggle. Accepted volume Fundamentals and exact Roku
+  POST volume keypress steps reset the next mute prediction for that room
+  and slot. No equipment query or additional mute command follows.
+
+Power, GET, unmatched commands and Custom steps remain literal, including
+volume keypress steps. **Raw configured keydown and keyup paths have no
+managed release protection.** The author owns pairing and recovery.
+
+A lost down reply triggers defensive up. A due release has priority after
+the current exchange. Deadlines trigger service and cannot guarantee a
+physical stop time. Retry failed up after 500 ms and then two seconds
+from each failure. After three unsuccessful attempts, report unknown
+equipment state and inhibit new managed holds on that endpoint. Taps
+remain available through healthy HTTP. See [ownership and recovery](ARCHITECTURE.md#roku-ownership).
 
 ## Linux Denon AVR
 
