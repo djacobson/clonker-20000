@@ -1,8 +1,11 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Start with immutable runtime configuration.** Assignment 032 closes the
-standalone TCP and ordinary HTTP qualification checkpoint. This roadmap
-sets the approved order. Each implementation needs its own assignment.
+**Assignment 033 owner follow-up.** [Runtime configuration](../docs/ARCHITECTURE.md#startup-configuration)
+and read-only backup recovery are implemented and qualified offline.
+Both formatted starters load under the Linux 256 KiB limit.
+Durable writes, activation and
+editor integration remain open. No deployment or equipment tests.
+Dumb Queue is next in sequence and needs its own assignment.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
@@ -23,13 +26,13 @@ for cosmetic changes.
 
 ## Implementation guidance
 
-**Configuration.** Preserve Clonker 10000 v5 JSON compatibility. Start
-with existing files at startup. Load, validate, normalize and prepare
-efficient immutable structures outside command execution. Keep room and
-Custom Action selection fast without repeated parsing or validation.
-Support unused rooms and valid no-op actions, including a whole no-op
-room (Fidget Mode). Allow future atomic replacement of the active snapshot.
-Keep live sessions and gesture history separate. Defer the HTML editor.
+**Configuration.** Retain prepared commands and their original devices
+for accepted work. Keep selection and simulated history outside the snapshot.
+Run the non-interactive [configuration suite](probes/qualify_033.py) with
+`python -B -m unittest -v engineering.probes.qualify_033` from repository root.
+
+Keep device type definitions in `config_json.py`. When the router or editor
+needs them, consider moving the single registry to `device_types.py`.
 
 **Queue and dispatch.** Review the original Dumb Queue and dispatcher
 source against [historical behavior](investigations/002_APPLICATION_ARCHITECTURE.md).
@@ -81,6 +84,8 @@ open, including conflict scope, overload, cleanup and raw key handling.
 
 - **Owner review proposal.** Consider historical aggregate Denon diagnostics
   during Flight Recorder integration. No decision yet.
+- Revisit the [intermittent EVENT cancellation result](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#cloud-cancellation-observation)
+  during integrated Denon/Roku qualification.
 - Mixed traffic, integrated queue behavior and physical rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls

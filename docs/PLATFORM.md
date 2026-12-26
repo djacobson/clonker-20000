@@ -128,8 +128,21 @@ The [original remote’s charging transition](HARDWARE.md) makes abrupt power lo
 
 DFR0969 battery pack tested on expendable microSD, bare Zero 2 W with terminal HAT. NORMAL meter-only load cut off after 15–20 s; Pico test load ~41–43 mA stayed on for minutes. Zero battery boot succeeded (5.120 V, 132 mA); charger insertion survived in NORMAL and HOLD (output ~4.75 V). Charger removal rebooted Pi and meter in all three NORMAL trials and one HOLD trial; SSH recovered, no failed units or postboot throttling, no matching filesystem I/O errors in inspected logs. No scope measurement; interruption duration and long-term storage integrity unknown. HOLD does not prevent transition reboot. Halted Pi in HOLD drew ~47 mA / 0.241 W; pack remained on in NORMAL after shutdown even without meter for 60 s. Physical power disconnect needed; no native wake-on-LAN after poweroff. NORMAL provisional for 20000, HOLD retained for original remote. Battery runtime and battery-side HOLD overhead unqualified.
 
-Retain writable ext4, ordered data, barriers, five-second journal commit, default dirty-page settings, volatile journal and RAM-backed temporary directories. Root errors=remount-ro applied and verified (PR #8; 20.708 s boot, zero failed units). No overlay or periodic global sync. Planned storage module clonker/system/storage.py: caller validates content; durable last-known-good backup, same-directory temporary write, flush/fsync, atomic replace, directory fsync, report success only after durability steps; cleanup and propagate failures. Implementation and interrupted-write tests deferred.
+Retain writable ext4, ordered data, barriers, five-second journal commit, default dirty-page settings, volatile journal and RAM-backed temporary directories. Root errors=remount-ro applied and verified (PR #8; 20.708 s boot, zero failed units). No overlay or periodic global sync.
 
 Read-only boot investigation: NetworkManager activation 6.113 s, including ~4.781 s log gap near settings/Netplan generation (cause not proven); actual network startup complete ~23.7 s after kernel start vs systemd total ~20.7 s. WPA association/handshake fast; DHCP ~2.2 s. No changes. Deferred L6 candidate: on spare media compare reversible NetworkManager disablement with systemd-networkd + wpa_supplicant, preserving DHCP reservation, Wi-Fi power policy, SSH and reconnect behavior; benchmark actual network readiness and adapter compatibility. Keep vendor packages and rollback path.
 
 L12 optimized archive verified by CRC and original image SHA-256; see DEVELOPMENT.md. L13 final idle snapshot after 6h37m: 276 MiB available RAM, 12 MiB swap used, root 9%, 35.4°C, throttled=0x0, zero failed units. No application workload qualified.
+
+## Configuration storage
+
+[storage.read_validated](../clonker/system/storage.py) tries the primary,
+then adjacent `.bak` and `.bak.old` files in order. Reads are bounded.
+An I/O error, size mismatch or caller validation failure (ValueError)
+logs the path and error type and permits fallback. Exhaustion raises
+RuntimeError. Loading leaves all candidates untouched.
+
+Durable writes and interrupted-write tests remain deferred. Preserve a
+durable last-known-good backup, write a same-directory temporary file,
+flush and fsync it, replace atomically and fsync the directory before
+reporting success. Clean up and propagate failures.

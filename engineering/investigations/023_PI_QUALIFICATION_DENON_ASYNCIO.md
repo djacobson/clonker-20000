@@ -289,3 +289,11 @@ group may precede feedback. Record lag, overshoot or missed steps.
 timeout -k 2 400 python -Bu -m engineering.probes.denon_015 'A_IP' --mode POLL --stage burst
 timeout -k 2 400 python -Bu -m engineering.probes.denon_015 'A_IP' --mode EVENT --stage burst
 ```
+
+## Cloud cancellation observation
+
+During Assignment 033, `qualify_023.Event.test_cancel_wait` failed once
+on cloud loopback. The peer recorded only `MV?`, missing the expected
+`MVDOWN`. The next combined run passed all 132 tests with unchanged
+transport code and assertions. Cause unknown. Revisit during integrated
+Denon/Roku qualification.
