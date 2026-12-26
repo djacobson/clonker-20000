@@ -8,14 +8,24 @@
 
 - Direct async httpcore 1.0.9 with one owner per endpoint, one-shot or sequential reuse. See [API and limits](../docs/NETWORKING_API.md#ordinary-asynchronous-http). Preserve [019 association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [020 retirement obligations](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md). Never replace a fenced owner or replay uncertain actions.
 - [026 closed December 26, 2026](investigations/026_PI_HTTP.md#owner-qualification). The intermittent cloud TCP cancellation assertion did not recur on the Pi. Its cause remains unproven.
-- **[028 Roku HTTP](investigations/028_ROKU_HTTP.md)** infrastructure merged in #34. Cloud simulation passed. Both physical models await the [owner read-only runbook](investigations/028_ROKU_RUNBOOK.md).
-- **[029 Roku knowledge transfer](investigations/029_ROKU_TRANSFER.md)** records reference behavior, evidence, migration risks and acceptance checks. Review with David before design. After 028 results, separately authorize controlled POST qualification, then use both investigations to guide adapter implementation and integration. No physical HTTP results yet.
-- Keep optional HTTP/1.1 pipelining in a separate module for fixed, bounded command batches only. Session + h11 remains a candidate.
+
+## Owner-approved sequence
+
+1. [029 Roku knowledge transfer](investigations/029_ROKU_TRANSFER.md) complete (#35).
+2. [028 physical read-only HTTP](investigations/028_ROKU_HTTP.md#owner-qualification) complete, 102/102 GETs. Keep one-second retention. No shared HTTP changes or pipelining indicated.
+3. **Current — [030 controlled Roku POST and native holds](investigations/030_ROKU_POST.md)**. Loopback qualification only here. Physical POST awaits review, merge and separate attended [owner stages](investigations/030_ROKU_RUNBOOK.md).
+4. Review Denon adapter behavioral completeness and optional adaptive volume pacing (DE-003).
+5. Port the Dumb Queue and core action dispatcher. Bring these forward for realistic adapter development and testing with synthetic control events before GPIO.
+6. Complete and integrate the Roku adapter.
+7. Engineer TLS / WS / WSS transports.
+8. Transfer LG adapter knowledge and implement the adapter.
+9. Integrate physical controls and qualify the full application.
+
+## Follow-up
+
 - Revisit burst CPU and timer delays with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load. Revisit provisional cleanup timing and restart supervision separately. Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 - Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with validated examples as capabilities become supported.
 - For the later Roku adapter review [historical braking and owner direction](investigations/003_DEVICE_PROTOCOLS.md). Default to fixed 100 ms idle release. Retain selectable adaptive demand braking if independently testable without complicating that path.
-
-**Objective:** Evaluate Linux networking against the working Clonker 10000 before application core development. Preserve the original remote.
 
 ## Architecture baseline
 

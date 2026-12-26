@@ -177,7 +177,8 @@ with socket.create_server(("127.0.0.1", 0)) as server, NativeSession(mode=0.2) a
 
 One-shot and sequential persistent sessions passed standalone loopback
 qualification in the cloud and on the [Raspberry Pi Zero 2 W](../engineering/investigations/026_PI_HTTP.md#owner-qualification).
-Physical equipment qualification and production adapter integration remain open.
+The owner also qualified [read-only Roku HTTP](../engineering/investigations/028_ROKU_HTTP.md#owner-qualification)
+on two physical models. Physical POST and production integration remain open.
 
 Install with `python -m pip install -r requirements.txt` in a virtual environment.
 Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits())`

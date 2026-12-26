@@ -309,6 +309,14 @@ Custom Actions are operational through the first-generation browser Test Remote 
 
 We intend to preserve these useful behaviors, without assuming the Linux implementation must use the same underlying machinery.
 
+### Fidget Mode
+
+Not every button needs a job! Configure an unused room with no-op actions and enjoy the Clonker’s tactile switches, rotary knobs and OLED feedback without disturbing your home theater.
+
+An unintended feature, enthusiastically approved by the Clonker’s younger testing department.
+
+This already works on the Clonker 10000. We plan to preserve it on the Clonker 20000 as we implement and qualify the physical controls on Linux.
+
 ### Device Compatibility and Development Roadmap
 
 | Capability | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_pico2_w.jpg" width="180" alt="Raspberry Pi Pico 2 W"><br>Clonker 10000 | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_zero_2_w.jpg" width="180" alt="Raspberry Pi Zero 2 W"><br>Clonker 20000 |
