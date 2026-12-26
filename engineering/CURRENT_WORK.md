@@ -2,9 +2,10 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 022](assignments/022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md) follows merged #27. [Cloud evidence and Pi plan](investigations/022_TCP_READINESS_IMPLEMENTATION_QUALIFICATION.md). Borrowed Session descriptor and separate asyncio Readiness now supported. No deployment.
+[Assignment 023](assignments/023_PI_QUALIFICATION_DENON_ASYNCIO.md) follows merged #28. [Owner Pi evidence and guarded procedure](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md). Owner deployed 022 and passed 48/48 plus both readiness comparisons. Cloud 023 simulation passed both modes. New harness awaits owner deployment and live qualification.
 
-- Qualify provisional Linux EVENT against POLL on Pi before application integration. Denon loopback only on this path. Earlier equipment evidence applies to standalone operation. Cleanup budgets and restart supervision remain open.
+- Retain provisional EVENT for idle efficiency and selectable POLL. Recheck EVENT burst CPU and POLL's better synthetic timer responsiveness with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load.
+- After review, qualify Denon read-only first, then separately authorize controlled trials. Earlier equipment evidence covers standalone only. Resume isolated ordinary HTTP work after equipment review. Cleanup budgets and restart supervision remain open.
 - Direct async httpcore leads ordinary trials. Session + h11 remains promising for dedicated fixed batches. Keep [019 recovery and association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) in scope. Neither candidate selected. Block suspect generations and never replay uncertain actions.
 - Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
@@ -28,7 +29,7 @@
 - L11: DFR0969 NORMAL and HOLD battery operation and charger insertion passed; charger removal rebooted Pi in 3 NORMAL and 1 HOLD trials on expendable media. Recovery passed; no guarantee of write integrity. Halted Pi keeps pack on even NORMAL, no native WoL after poweroff. NORMAL provisional for 20000, HOLD retained for 10000. Battery-side overhead and runtime not measured.
 - L11E/F: retain writable ext4 and default writeback, volatile journal, RAM temporary files; root errors=remount-ro verified, PR #8 merged. Approved storage.py design under clonker/system, atomic durable saves and backup recovery not implemented. Extended interruption tests deferred.
 - L12: optimized image 31,914,983,424 bytes, Verify Only passed after restart; single-thread v2 archive CRC and decompressed SHA matched raw. Companion archive checksum created. No physical restore of this archive; intermittent Lenovo errors unexplained. Earlier L4 physical restore remains evidence.
-- L13: ~/clonker-20000/{app,dev,runtime,venv,bin}; native Git clone with dedicated read-only deploy key, guarded deploy.sh (clean main, ff-only), no-op and dirty/wrong-branch rejection passed. Working Copy SSH Command isolated dev upload, unchanged skip, new/modified file and venv execution passed; deletion leaves stale remote files. Accidental home upload cleaned; app checkout clean. Five Termius snippets passed. Last deployed commit 5efa74a before closeout. No app service or device dependencies.
+- L13: ~/clonker-20000/{app,dev,runtime,venv,bin}; native Git clone with dedicated read-only deploy key, guarded deploy.sh (clean main, ff-only), no-op and dirty/wrong-branch rejection passed. Working Copy SSH Command isolated dev upload, unchanged skip, new/modified file and venv execution passed; deletion leaves stale remote files. Accidental home upload cleaned; app checkout clean. Five Termius snippets passed. Platform closeout deployment was 5efa74a. No app service or device dependencies.
 - Final platform snapshot: 6h37m uptime, 276 MiB available RAM, 12 MiB swap used, 35.4°C, root 9%, throttled=0x0, zero failed units.
 
 ## Deferred investigations

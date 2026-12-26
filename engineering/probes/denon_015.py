@@ -1,5 +1,6 @@
 """Owner-operated Denon qualification. Run from App Shell with python -m."""
 import argparse
+import asyncio
 from ipaddress import IPv4Address
 import re
 import select
@@ -8,6 +9,7 @@ import sys
 from time import monotonic, monotonic_ns
 
 from clonker.devices.denon import Denon, route
+from clonker.net.tcp_async import Readiness
 from clonker.net.tcp_native import NativeSession
 
 DISCRETE = ("MUON", "MUOFF", "MSQUICK1", "MSQUICK2", "MSQUICK3", "MSMOVIE")
@@ -35,6 +37,8 @@ def options(argv):
                    default="read", help="default read, burst is three steps each way")
     p.add_argument("--second", type=IPv4Address, help="switch only")
     p.add_argument("--custom", action="store_true", help="route discrete action as custom")
+    p.add_argument("--mode", choices=("POLL", "EVENT"),
+                   help="asyncio readiness with session policy (default standalone)")
     p.add_argument("--policy", choices=POLICIES, default="session",
                    help="native write overrides use 50 ms or supervised blocking")
     p.add_argument("--volume-display", choices=("relative", "absolute", "both"),
@@ -42,6 +46,8 @@ def options(argv):
     p.add_argument("--idle", type=float, default=60, help="read idle seconds (0.1–300)")
     p.add_argument("--window", type=float, default=2, help="report seconds (0.1–10)")
     a = p.parse_args(argv)
+    if a.mode and a.policy != "session":
+        p.error("asyncio requires session policy")
     if not (0.1 <= a.idle <= 300 and 0.1 <= a.window <= 10):
         p.error("duration outside bounds")
     if (a.stage == "switch") != bool(a.second) or a.second == a.receiver:
@@ -68,6 +74,7 @@ class Trial:
         self.a = args
         self.d = adapter(args.policy)
         self.s = self.d.session
+        self.ready = Readiness(self.s, args.mode) if args.mode else None
         self.origin = self.last = monotonic()
         self.gap = 0
         self.connections = []
@@ -87,12 +94,32 @@ class Trial:
     def log(self, message):
         print(f"+{monotonic()-self.origin:8.3f} {message}", flush=True)
 
-    def turn(self, until=0):
+    async def scheduled_turn(self, until, idle, prompt):
+        # A new connect needs an immediate adapter turn. Once connected,
+        # eligibility (even if already due) must wake us without socket traffic.
+        op = self.d.pending
+        if until and self.s.endpoint is not None:
+            if op and self.s.connected and op.write is None:
+                until = min(until, op.eligible)
+            loop = asyncio.get_running_loop()
+            if prompt:
+                loop.add_reader(sys.stdin, self.ready.wake)
+            try:
+                await self.ready.wait(until, idle=idle)
+            finally:
+                if prompt:
+                    loop.remove_reader(sys.stdin)
+        return self.d.service(0)
+
+    def turn(self, until=0, *, idle=False, prompt=False):
         # Bound deliberate poll sleeps so service gaps remain interpretable.
         now = monotonic()
         self.gap = max(self.gap, now - self.last)
         self.last = now
-        lines = self.d.service(min(until, now + .02))
+        if self.ready:
+            lines = self.runner.run(self.scheduled_turn(until, idle, prompt))
+        else:
+            lines = self.d.service(min(until, now + .02))
         values = []
         for line in lines:
             v = volume(line)
@@ -116,7 +143,7 @@ class Trial:
         end = (query.write.ended if query else monotonic()) + seconds
         candidate = None
         while monotonic() < end:
-            values = self.turn(end)
+            values = self.turn(end, idle=query is None)
             if query and values and self.s.last_receive <= end:
                 if candidate is not None or len(values) != 1:
                     raise Uncertain("multiple volume reports in query window")
@@ -134,7 +161,7 @@ class Trial:
         end = monotonic() + 30
         while monotonic() < end:
             if self.s.connected:
-                self.turn(end)
+                self.turn(end, idle=True, prompt=True)
             if select.select([sys.stdin], [], [], 0 if self.s.connected else .1)[0]:
                 if sys.stdin.readline().strip() == token and monotonic() < end:
                     self.log(f"owner confirmed {token}")
@@ -229,6 +256,17 @@ class Trial:
         self.confirm(f"Panel restored to {display(baseline)}?", "RESTORED")
 
     def run(self):
+        if self.ready:
+            # Share the synchronous safety workflow. One loop per trial,
+            # no background owner or concurrent adapter mutation.
+            with asyncio.Runner() as self.runner:
+                self.log(f"asyncio {self.ready.mode}")
+                self.stages()
+                self.log(f"wakes {dict(self.ready.counts)}")
+        else:
+            self.stages()
+
+    def stages(self):
         a = self.a
         override = " (50ms)" if a.policy.endswith("timeout") else ""
         self.log(f"{a.stage} {a.receiver} {type(self.s).__name__} {a.policy}{override} "

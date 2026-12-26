@@ -14,7 +14,7 @@ from engineering.probes import denon_015 as probe
 A, B = "127.0.0.1", "127.0.0.2"
 
 
-class Qualification(unittest.TestCase):
+class PeerFixture(unittest.TestCase):
     def setUp(self):
         self.output = io.StringIO()
         self.enterContext(contextlib.redirect_stdout(self.output))
@@ -83,6 +83,8 @@ class Qualification(unittest.TestCase):
             self.assertIsNone(t.s.endpoint)
             self.assertIsNone(t.d.pending)
 
+
+class Qualification(PeerFixture):
     def test_formats(self):
         for line, value in [(b"MV05", 5), (b"MV005", .5), (b"MV455", 45.5),
                             (b"MV80", 80), (b"MV98", 98), (b"MV99", None),
