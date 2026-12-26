@@ -1,12 +1,12 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 036.** [Device Router](../docs/ARCHITECTURE.md#device-router)
-integrates Denon, generic HTTP and Wake-on-LAN. See the [transfer and
-qualification record](investigations/036_DEVICE_ROUTER.md). Assignment
-035 merged in PR #41. PR #42 review preserves completed TCP writes
-through interruption and retains sequential HTTP reuse. See the
+**Assignment 037.** [Normalized controls](../docs/ARCHITECTURE.md#normalized-controls)
+exercise the stack through the Device Router merged in PR #42.
+See [transfer and qualification](investigations/037_SYNTHETIC_CONTROLS.md).
+Run `python -B -m unittest -v engineering.probes.qualify_037` from root.
+No deployment or live tests. Next is production Roku. Review the
 [candidate adapter lifecycle](../docs/ARCHITECTURE.md#candidate-pattern-for-asynchronous-adapters)
-before Roku and LG integration. Synthetic input is next. No deployment or live tests.
+and preserve the CONFIG-only Test Remote for the editor port.
 
 Read [AGENTS.md](../AGENTS.md), the [application decisions](decisions/APPLICATION_ARCHITECTURE.md)
 and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Review the relevant
@@ -41,9 +41,9 @@ Supply conflict groups, readiness wakeups and acceptance evidence. Preserve
 cleanup fences and release obligations independently of disposable work.
 
 **Routing and feedback.** Bind router wake before admitting work. Retain
-the original snapshot until dispatcher and router close. Exercise room
+the original snapshot until dispatcher and router close. Repeat synthetic room
 changes, saturation, no-op inputs, slow peers and local feedback with
-synthetic controls. Run `python -B -m unittest -v engineering.probes.qualify_036`.
+physical controls. Run `python -B -m unittest -v engineering.probes.qualify_036`.
 Roku and LG remain unsupported except for endpoint-independent wake.
 
 **Roku.** Use [029](investigations/029_ROKU_TRANSFER.md) for behavioral
@@ -80,7 +80,7 @@ open, including conflict scope, overload, cleanup and raw key handling.
 - The [Denon cancellation fixture](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
   now joins its reader before checking commands. Retain EVENT and POLL
   cancellation coverage during integrated qualification.
-- Sustained mixed traffic, integrated controls and physical rotary comparison
+- Sustained mixed traffic, physical controls and rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls
   and Flight Recorder integration follow later. Retain [platform](../docs/PLATFORM.md)

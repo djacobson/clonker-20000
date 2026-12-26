@@ -36,7 +36,7 @@ class Registry(unittest.TestCase):
             self.assertRaises(ValueError, device_config.prepare, data)
 
 
-class Routing(unittest.IsolatedAsyncioTestCase):
+class Loopback(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.requests = []
         self.commands = asyncio.Queue()
@@ -120,6 +120,8 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(command, expected + b"\r")
         return writer
 
+
+class Routing(Loopback):
     async def test_fundamental_recipe_reuse_and_volume(self):
         self.steps[0].update(target="device-2", command=self.actions["volume-down"]["command"])
         self.start(adaptive_pacing=True)

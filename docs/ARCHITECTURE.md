@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports and Denon adapter are implemented. Controls and application startup integration remain planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports and Denon adapter are implemented. Normalized controls are available for synthetic input. Physical acquisition and application startup integration remain planned.
 
 ## From input to equipment
 
@@ -19,6 +19,31 @@ The Dumb Queue bounds all outstanding work. Independent commands can run during 
 For example, arrows and skips act on press. If a press becomes a hold and the user switches rooms, the release still belongs to the original device. Use [progressive recovery](../engineering/decisions/APPLICATION_ARCHITECTURE.md#progressive-recovery), including bounded defensive releases even after cancellation. An unreachable device may miss the release. Commands with uncertain transmission outcomes are never replayed automatically.
 
 Equipment owns its state. The remote keeps operational information such as holds and predicted toggle directions. Queue admission, command acceptance and verified equipment changes are different observations.
+
+## Normalized controls
+
+Use `clonker.controls.Controls(dispatcher, feedback)` on the application loop.
+The source handles wiring, debounce, stable selector positions, wake filtering
+and gesture interpretation. A physical source must suppress input at an
+unassigned position. An invalid ID raises and leaves the prior selection intact.
+
+- `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
+  detents and returns the selected Custom Action or None. `run_selected()`
+  activates it. Empty or incomplete selections produce local no-op feedback.
+- `volume(+1)` and `volume(-1)` each represent one detent. Repeat for continued
+  movement. `activate(action_id)` takes one Fundamental ID, including
+  `mute-toggle` and `power-toggle`. No hold or release interface exists yet.
+- The optional synchronous observer receives `(phase, room, subject, ticket)`.
+  For `room` and `selection` the subject is the current recipe or None.
+  Otherwise it is the action ID (None for an empty press). Volume emits
+  `movement` first. Activation returns a ticket for `admitted`, None for
+  `noop`, or raises OverflowError after `full`. Only admission carries a ticket.
+  Keep observers short and avoid reentry.
+- Correlate with Dispatcher feedback by ticket and original room for each
+  executed step. Use accepted direction for mute feedback. Pending work
+  discarded before execution may have no result. Use join for drain.
+- The future CONFIG Test Remote can use explicit-room Dispatcher submission
+  for single IDs without moving the physical selector or generating gestures.
 
 ## Dumb Queue
 
