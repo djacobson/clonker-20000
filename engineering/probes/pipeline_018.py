@@ -11,7 +11,7 @@ FIRST = (b"HTTP/1.1 103 Early Hints\r\n\r\n"
          b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
          b"1\r\na\r\n0\r\nX: t\r\n\r\n")
 SECOND = b"HTTP/1.1 204 No Content\r\n\r\n"
-CASES = ("ok", "short", "bad", "before", "after", "late", "block")
+CASES = ("ok", "short", "bad", "before", "after", "late", "block", "stop", "ambiguous", "excess")
 
 
 async def run(case, args):
@@ -30,6 +30,15 @@ async def run(case, args):
                 sleep(.03)  # simulate synchronous work on the shared loop
             tail = {"short": b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nx",
                     "bad": b"invalid\r\n\r\n", "before": b""}.get(case, SECOND)
+            if case == "stop":
+                writer.write(FIRST)
+                await reader.read()
+                return
+            if case == "ambiguous":
+                tail = (b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n"
+                        b"Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
+            if case == "excess":
+                tail = b"HTTP/1.1 200 OK\r\nContent-Length: 5000\r\n\r\n" + bytes(5000)
             writer.write(FIRST + tail)
             await writer.drain()
         finally:
@@ -70,6 +79,8 @@ async def run(case, args):
                         data = session.service()
                     except EOFError:
                         data = b""
+                    if session.received > 4096:
+                        raise ValueError("receive budget")
                     while slots and data is not None:
                         target, parser, _ = slots[0]
                         parser.receive_data(data)
@@ -79,11 +90,25 @@ async def run(case, args):
                             if event is h11.NEED_DATA:
                                 break
                             if isinstance(event, h11.Response):
+                                fields = dict(event.headers)
+                                if b"transfer-encoding" in fields and b"content-length" in fields:
+                                    raise ValueError("ambiguous")
+                                if (event.status_code != 204 and b"content-length" not in fields
+                                        and b"transfer-encoding" not in fields):
+                                    raise ValueError("close delimited")
+                                if int(fields.get(b"content-length", b"0")) > 4096:
+                                    raise ValueError("declared length")
                                 status = event.status_code
                             elif isinstance(event, h11.EndOfMessage):
+                                if monotonic() >= end:
+                                    raise TimeoutError
+                                if op is None or op.outcome != "complete":
+                                    raise ValueError("early final")
                                 completed.append((target, "drained" if case == "after"
                                                   and target == b"/1" else status))
                                 slots.pop(0)
+                                if case == "stop":
+                                    raise asyncio.CancelledError
                                 data = parser.trailing_data[0] or None
                                 if data and not slots:
                                     raise ValueError("surplus")
@@ -92,17 +117,21 @@ async def run(case, args):
                                 raise ValueError(event)
                     if slots:
                         await asyncio.sleep(args.poll)
-        except (TimeoutError, h11.RemoteProtocolError) as error:
+        except (TimeoutError, h11.RemoteProtocolError, ValueError, asyncio.CancelledError) as error:
             outcome = type(error).__name__
         elapsed = monotonic()-start
         await asyncio.wait_for(done.wait(), 1)
         await asyncio.sleep(.002)  # let an overdue heartbeat run before stopping
         clock.cancel()
         await asyncio.gather(clock, return_exceptions=True)
+        unsent = []
         for target, _, boundary in slots:
             if op and op.accepted > boundary:
                 sent.append(target)
+            else:
+                unsent.append(target)
         print(case, outcome, "peer", arrivals, "final", completed, "uncertain", sent,
+              "unsent", unsent,
               "ms", round(elapsed*1000, 2), "max tick ms", round(max(gaps, default=0)*1000, 2))
 
 
