@@ -2,10 +2,10 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 019](assignments/019_HTTP_CONNECTION_OWNERSHIP.md) extends [018](investigations/018_HTTP_COMPARATIVE_EXPERIMENTS.md). Review the [ownership and recovery evidence](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [approved direction](decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope). Cloud loopback only. No production changes, HTTP selection or execution decision.
+[Assignment 020](assignments/020_APPLICATION_EXECUTION_ARCHITECTURE.md) follows merged #25. Review the [execution comparison and recovery trials](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md) and [approved separation of HTTP contracts](decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope). Cloud simulation and loopback only. No implementation selection, production change or deployment.
 
-- Prefer comparing explicit endpoint ownership with a one-slot pool. Interrupted cleanup can strand either. Retire and replace suspect owners without replay. Even strict framing cannot identify every delayed surplus final.
-- Next seek approval for lifecycle supervision and the application asyncio versus dedicated networking thread comparison. Keep bounded batches experimental.
+- Seek owner review of one application asyncio loop with selective blocking offload. Decide Session readiness experiments, cleanup overrun policy and target measurement priorities before integration.
+- Direct async httpcore leads ordinary trials. Session + h11 remains promising for dedicated fixed batches. Keep [019 recovery and association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) in scope. Neither candidate selected. Block suspect generations and never replay uncertain actions.
 - Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
 - Keep ordinary one-shot and persistent sequential HTTP idiomatic. Consider HTTP/1.1 pipelining only if cleanly isolated and qualified.
