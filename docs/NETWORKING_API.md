@@ -175,6 +175,10 @@ with socket.create_server(("127.0.0.1", 0)) as server, NativeSession(mode=0.2) a
 
 ## Ordinary asynchronous HTTP
 
+One-shot and sequential persistent sessions passed standalone loopback
+qualification in the cloud and on the [Raspberry Pi Zero 2 W](../engineering/investigations/026_PI_HTTP.md#owner-qualification).
+Physical equipment qualification and production adapter integration remain open.
+
 Install with `python -m pip install -r requirements.txt` in a virtual environment.
 Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits())`
 per numeric IPv4 and integer port on its running asyncio loop. The default closes

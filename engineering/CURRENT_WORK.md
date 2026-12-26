@@ -4,10 +4,11 @@
 
 [Assignment 024](assignments/024_TCP_ENGINEERING_CLOSEOUT.md) closes current TCP engineering. The owner qualified both readiness modes on the Pi with simulated peers and actual Denon receivers at [023 closeout](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#owner-qualification-on-314dd27). Use nonblocking Session with EVENT by default in the future Linux application. Retain selectable POLL.
 
-**[025 ordinary HTTP](assignments/025_ORDINARY_HTTP.md) implemented and qualified on cloud loopback only.**
+**[025 ordinary HTTP](assignments/025_ORDINARY_HTTP.md) passed cloud and Raspberry Pi Zero 2 W loopback qualification.**
 
 - Direct async httpcore 1.0.9 with one owner per endpoint, one-shot or sequential reuse. See [API and limits](../docs/NETWORKING_API.md#ordinary-asynchronous-http). Preserve [019 association limits](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [020 retirement obligations](investigations/020_APPLICATION_EXECUTION_ARCHITECTURE.md). Never replace a fenced owner or replay uncertain actions.
-- [026 Pi loopback runbook and cloud evidence](investigations/026_PI_HTTP.md) ready for owner stages 1–4. Physical Pi results pending. Review before extending. Preserve any recurrence of the intermittent cloud TCP cancellation assertion. Physical HTTP trials, deployment and adapter integration remain separate.
+- [026 closed December 26, 2026](investigations/026_PI_HTTP.md#owner-qualification). The intermittent cloud TCP cancellation assertion did not recur on the Pi. Its cause remains unproven.
+- **Next scope, subject to owner approval** — physical equipment qualification of ordinary HTTP, beginning with [bounded, read-only Roku queries](assignments/025_ORDINARY_HTTP.md#later-qualification-subject-to-separate-authorization). Physical HTTP trials and production adapter integration have not begun.
 - Keep optional HTTP/1.1 pipelining in a separate module for fixed, bounded command batches only. Session + h11 remains a candidate.
 - Revisit burst CPU and timer delays with GPIO, OLED, dispatcher and mixed traffic. Defer SparkFun until representative load. Revisit provisional cleanup timing and restart supervision separately. Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 - Update the [Networking Library API Guide](../docs/NETWORKING_API.md) with validated examples as capabilities become supported.
