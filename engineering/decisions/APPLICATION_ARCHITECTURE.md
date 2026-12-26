@@ -108,3 +108,13 @@ Qualify transports individually alongside CircuitPython counterparts, then quali
 **Preference.** Favor mature Linux and Python libraries and let their facilities shape one idiomatic implementation per transport. Start with non-blocking production I/O. Keep useful per-adapter blocking and non-blocking engineering options where inexpensive and separate from user settings. Avoid divergent implementations solely for historical comparisons. Reference-quality modules are welcome. A general networking framework is outside scope.
 
 **Open.** Library choices, execution model, transport boundaries, LG identity checks, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
+
+## HTTP ownership and scope
+
+**Approved direction.** Optimize ordinary sequential and one-shot HTTP for reliable equipment control. Bound work, consume complete framed replies, reject malformed or unsupported exchanges and retire suspect connections. Detect unexpected input where practical. Document residual association risks when evaluating mature libraries. Exhaustive detection of peer violations is unnecessary. Select inbound HTTP independently for ordinary browser use of CONFIG and Test Remote while preserving responsiveness.
+
+Prefer an explicit owner per endpoint. Compare constrained pooling where it simplifies lifecycle work. Share establishment, expiration, stale checks, replacement, deadlines, bounds and failure evidence. Adapters choose eligibility, pacing and retention policy. Route new commands by the selected room. Keep outstanding operations and defensive releases with their captured targets. Reuse healthy connections opportunistically until ordinary idle expiration. A selector change alone requires neither teardown nor a room manager.
+
+**Experimental direction.** HTTP Pipelining v1 admits only small fixed batches of adapter-approved independent requests with predictable small replies. Bound count and aggregate bytes, use one absolute deadline and cancel as a batch. Associate finals in order, preserve the completed prefix and separate uncertain delivery from unsent work. Never replay automatically. Retire the dedicated connection after each batch. Exclude streaming, dynamic admission, dependent commands and individual cancellation or deadlines.
+
+**Open.** Library, execution model, interfaces, limits, framing subset and promotion remain undecided.

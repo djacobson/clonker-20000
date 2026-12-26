@@ -2,9 +2,10 @@
 
 **Chapter 7 — Linux HTTP Transport Engineering**
 
-[Assignment 018](assignments/018_HTTP_COMPARATIVE_EXPERIMENTS.md) extends [017](investigations/017_HTTP_LIBRARY_INVESTIGATION.md). Review the [comparative results and approval questions](investigations/018_HTTP_COMPARATIVE_EXPERIMENTS.md). Cloud loopback only. TCP failure notes refined and regressions passed. No production HTTP, library or execution model selected.
+[Assignment 019](assignments/019_HTTP_CONNECTION_OWNERSHIP.md) extends [018](investigations/018_HTTP_COMPARATIVE_EXPERIMENTS.md). Review the [ownership and recovery evidence](investigations/019_HTTP_CONNECTION_OWNERSHIP.md) and [approved direction](decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope). Cloud loopback only. No production changes, HTTP selection or execution decision.
 
-- Next investigate surplus reply association and cancellation during pool cleanup before trusting persistent reuse. Compare a strict h11 boundary with isolated clients and test mixed scheduling under synthetic controls. Pipeline remains experimental.
+- Prefer comparing explicit endpoint ownership with a one-slot pool. Interrupted cleanup can strand either. Retire and replace suspect owners without replay. Even strict framing cannot identify every delayed surplus final.
+- Next seek approval for lifecycle supervision and the application asyncio versus dedicated networking thread comparison. Keep bounded batches experimental.
 - Review [deferred items](DEFERRED_ENHANCEMENTS.md) at dispatcher, adapter and OLED design.
 
 - Keep ordinary one-shot and persistent sequential HTTP idiomatic. Consider HTTP/1.1 pipelining only if cleanly isolated and qualified.

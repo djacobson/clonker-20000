@@ -39,6 +39,8 @@ Evaluate optional support by demonstrated functionality, plausible future useful
 
 Expose bounded routine evidence and meaningful failure context independently of Flight Recorder. Enable expensive tracing selectively and avoid excessive logging. Optional capabilities need no configuration editor exposure.
 
+Follow [HTTP ownership and scope](engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope). Favor practical integrity checks and explicit endpoint ownership. Compare constrained pools and evaluate browser serving independently. Share lifecycle mechanisms, keep policy in adapters and preserve original cleanup targets across room changes. Reuse healthy connections until ordinary idle expiry. Keep experimental pipelining limited to fixed, bounded batches.
+
 Every new default or supported optional networking capability must include concise public API documentation and practical, validated usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
 
 ## Production Python headers
