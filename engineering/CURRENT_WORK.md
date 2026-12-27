@@ -1,12 +1,17 @@
 # Chapter 10 — Assembling the Monster
 
-**Assignment 044 complete, pending final review.** The owner approved A1–A5.
-The [investigation](investigations/044_READABILITY.md) records the five
-presentation edits and executable equivalence checks.
+**Assignment 045 revised for review in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
+The owner broadly endorsed the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
+Introduce runtime RUN/CONFIG requests in lifecycle work, then exercise
+real listener transitions with the server. Direct trusted-LAN HTTP on
+9090 in CONFIG only. Target the deployed Pi (recorded CPython 3.13.5),
+verify its environment before dependency selection. Review signal mapping,
+listener limits and recovery budgets. Implementation awaits authorization.
+No deployment or new qualification.
 
-**Next assignment** — Design production application orchestration and
-configuration integration. Detailed decisions await owner review. Follow
-the [chapter roadmap and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
+**044 merged in PR #50.** The [readability review](investigations/044_READABILITY.md)
+records approved A1–A5 and normalized AST equivalence, no execution rerun.
+Follow the [chapter roadmap and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
 Consult [AGENTS.md](../AGENTS.md), [architecture](../docs/ARCHITECTURE.md),
 [application decisions](decisions/APPLICATION_ARCHITECTURE.md) and
 [deferred enhancements](DEFERRED_ENHANCEMENTS.md).
