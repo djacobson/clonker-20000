@@ -1,8 +1,27 @@
 # 044 — Production code readability review
 
-**Owner decision requested.** Consider A1 and A2 together as a small
-documentation correction in a later assignment. Keep the qualified
-implementation intact. No source changes are included or authorized.
+## Final disposition
+
+The owner approved A1–A5 together, including the three comments originally
+deferred. All five are implemented. B1 was not approved. No standalone
+rename is warranted. C1, C2 and all remaining qualified source stay unchanged.
+
+Compared all 16 production Python modules with merged main `daea84d`
+after reconciling the checkpoint. Both versions parsed successfully.
+For each module, class, function and async function, normalized only the
+first statement’s string value when Python identified it as a docstring
+with `ast.get_docstring`. Compared `ast.dump` without location attributes.
+All 16 trees matched. All other string expressions and constants remained
+in the comparison.
+
+Direct inspection of all five production diff hunks confirmed only the
+`Session.request` and `Controls` docstrings and three explanatory comments
+changed. Tests, configuration and dependencies are unchanged. Docstring
+metadata, string storage and source line numbers may differ. No regression
+rerun, Pi deployment or live qualification was performed.
+
+The original findings, suggested wording and priorities below document
+the review before approval. Line references use the original baseline.
 
 ## Basis and limits
 
@@ -12,7 +31,7 @@ relative to [clonker/](../../clonker) at that revision. Checked the
 [application decisions](../decisions/APPLICATION_ARCHITECTURE.md) and the
 [043 closeout](https://github.com/djacobson/clonker-20000/pull/49)
 at `85ead46`, including its adapter guidance and owner evidence.
-That proposed documentation update has the same production tree.
+That merged documentation update has the same production tree.
 
 Traced preparation through dispatch, then followed cancellation and
 release back through each owner. In David’s rooms trial, three outstanding
@@ -182,7 +201,7 @@ helpers. No general whitespace, section-heading or class-order pass.
 | [system/storage.py](../../clonker/system/storage.py), [net/wake_on_lan.py](../../clonker/net/wake_on_lan.py) | Candidate order and credential-safe rejection logging are visible in one loop. The short datagram path states the limit of local acceptance. |
 | [dumb_queue.py](../../clonker/dumb_queue.py), [actions.py](../../clonker/actions.py), [controls/__init__.py](../../clonker/controls/__init__.py) | Identity, capacity and tail requeue are explicit. Keep the dispatch conflict comment and the separate eligibility and promotion callbacks. The intervening loop turn gives observed releases priority even after late wakeups. See [039](039_GESTURES.md). |
 
-## Priority for owner review
+## Original priorities for owner review
 
 1. Review A1 first, then A2, before new application callers rely on those summaries.
 2. Save A3–A5 for work already touching those sections. B1 has the least benefit and needs separate approval.

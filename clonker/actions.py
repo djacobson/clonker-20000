@@ -251,6 +251,7 @@ class Dispatcher:
         except Exception as error:
             result = Result(Outcome.FAILED, error)
 
+        # Cancellation can still stop the recipe, but must now spare cleanup.
         work.cleaning = True
         accepted = result.outcome is Outcome.ACCEPTED
         if accepted:

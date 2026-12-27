@@ -77,6 +77,7 @@ class DeviceRouter:
         self._groups = {}
         self._receivers = {}
         self.wake = None
+        # Discover aliases across all rooms before the first command chooses an owner.
         aliases = {}
         for room in config.rooms.values():
             for device in room.devices.values():

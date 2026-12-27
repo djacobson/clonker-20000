@@ -1,18 +1,19 @@
 # Chapter 10 — Assembling the Monster
 
-**Assignment 044 awaits owner review.** The [production readability investigation](investigations/044_READABILITY.md)
-contains proposals only. Obtain explicit approval by identifier before any
-source edit. No application integration or LG implementation has begun here.
+**Assignment 044 complete, pending final review.** The owner approved A1–A5.
+The [investigation](investigations/044_READABILITY.md) records the five
+presentation edits and executable equivalence checks.
 
-Follow the [approved chapter sequence and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
-Application orchestration comes next after review. Detailed design remains
-open. Consult [AGENTS.md](../AGENTS.md), [architecture](../docs/ARCHITECTURE.md),
+**Next assignment** — Design production application orchestration and
+configuration integration. Detailed decisions await owner review. Follow
+the [chapter roadmap and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
+Consult [AGENTS.md](../AGENTS.md), [architecture](../docs/ARCHITECTURE.md),
 [application decisions](decisions/APPLICATION_ARCHITECTURE.md) and
 [deferred enhancements](DEFERRED_ENHANCEMENTS.md).
 
 ## Qualified baseline
 
-Chapter 9 closed with [David’s 043 report](https://github.com/djacobson/clonker-20000/pull/49).
+Chapter 9 closed with [David’s 043 report](investigations/040_INTEGRATED.md#owner-qualification).
 All 25 Denon/Roku stages passed across revisions on Pi Zero 2 W with
 synthetic controls. Final regression passed 297/297 at `fa6de6e`.
 Retain the [original uncertain interruption](investigations/041_CANCELLATION.md),
