@@ -121,6 +121,9 @@ power commands in recipes do not alternate the prediction.
 The executor marks volume commands with `Policy(volume_adjustment=True)`,
 including recognized recipe steps. This orders them with mute for that
 room and target. Acceptance alone resets the next mute direction to ON.
+Roku policy recognizes exact POST volume keypresses by method and path,
+including literal recipe steps and remapped directions. An accepted local
+extension counts. A volume label alone gives arbitrary HTTP no such effect.
 No mute query, extra command or report is required. Failed, cancelled
 and uncertain sends leave history unchanged. Room changes,
 late equipment errors and manual cancellation preserve accepted effects.
@@ -134,7 +137,15 @@ Match current steps by device or ownership group for wider failures.
 Use `cancel()` for an established outage. Pending matches disappear,
 active matches receive one cancellation request and cannot continue
 their recipes. New submissions remain possible. `await join()` waits for
-idle. `await close()` stops network admission, cancels and drains.
+queue idle. `await close()` stops network admission, cancels and drains.
+
+Global `cancel()` also calls the executor's optional synchronous
+`cancel_holds()` even when the queue is empty. The router requests
+immediate release of every managed hold on its original owner. Existing
+workers, retry deadlines and retirement fences still apply. A late down
+acknowledgement cannot postpone that release. Selective cancellation and
+ordinary command errors leave unrelated holds alone. Queue idle does not
+confirm release. Await router close after dispatcher close for shutdown.
 
 The executor must classify interrupted sends and keep original-target
 release obligations. Awaited `cleanup(operation, result)` must finish or
@@ -144,7 +155,7 @@ Capacity and ordering remain charged until task completion. Retiring an
 item releases queue capacity. The executor must keep `ready(operation)`
 false for conflicts while ownership or a release remains unresolved,
 allow independent work and call `wake()` when availability changes. Primary
-failure and secondary cleanup error are retained separately. Defensive keyup, outage detection and stuck-owner escalation
+failure and secondary cleanup error are retained separately. Outage detection and automated stuck-owner escalation
 remain integration work. See the [historical transfer](../engineering/investigations/035_ACTION_DISPATCHER.md).
 
 ## Device Router
@@ -188,8 +199,31 @@ support. See [protocol selection](PROTOCOLS.md#linux-routing).
   A room change never discards an owner.
 - Execution reports transmission evidence. Cleanup hands idle input back
   to the receiver and reports unresolved retirement separately. Shutdown
-  attempts every close and groups errors. Future hold adapters must also
-  retain original-target release obligations independently of queue lifetime.
+  attempts every close and groups errors. Roku releases survive queue retirement.
+
+### Roku ownership
+
+One [Roku owner](../clonker/devices/roku.py) per configured numeric HTTP
+endpoint serializes managed gestures, literal commands and Generic HTTP
+aliases on a persistent Session. Rooms share equipment while retaining
+separate toggle predictions. Other endpoints can progress during a hold.
+Changing rooms leaves the original timers and targets intact.
+
+The dispatcher schedules ordinary commands. An endpoint timer wakes
+independent release maintenance even at zero or full queue occupancy.
+Readiness and a final check under the endpoint lock give due releases
+priority. Cancelling a waiting reversal cannot cancel its release.
+The button and volume records have separate retry deadlines. HTTP
+retirement fences both and all aliases. Successful retirement rearms
+maintenance and wakes dispatch. Closing a connection never releases a key.
+
+Drain dispatch before router close. Close advances outstanding releases
+using the same attempt limits and reports unresolved ownership through
+the shutdown exception group. Preserve the old owner across any future
+configuration replacement until cleanup resolves. After abandonment or
+permanent retirement failure, independently establish that equipment has
+stopped and retire the old process before starting a fresh controller.
+Room changes and reconnects cannot reset unknown state.
 
 ### Candidate pattern for asynchronous adapters
 
@@ -202,7 +236,7 @@ separately and fence unresolved ownership until recovery. Wake the
 dispatcher when readiness returns. Drain dispatch before closing owners.
 The dispatcher alone schedules application work.
 
-Denon bridges a synchronous service API to asyncio. Roku can use the
+Denon bridges a synchronous service API to asyncio. Roku uses the
 asynchronous HTTP transport directly. LG may need long-lived WebSocket
 readers. Revisit shared implementation only after both integrations
 provide evidence. No module split or common base class is required.

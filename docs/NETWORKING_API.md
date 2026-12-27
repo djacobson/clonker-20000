@@ -184,7 +184,12 @@ with socket.create_server(("127.0.0.1", 0)) as server, NativeSession(mode=0.2) a
 One-shot and sequential persistent sessions passed standalone loopback
 qualification in the cloud and on the [Raspberry Pi Zero 2 W](../engineering/investigations/026_PI_HTTP.md#owner-qualification).
 The owner also qualified [read-only Roku HTTP](../engineering/investigations/028_ROKU_HTTP.md#owner-qualification)
-on two physical models. See also [owner POST trials](../engineering/investigations/030_ROKU_POST.md). Production Roku integration remains open.
+on two physical models. See also [owner POST trials](../engineering/investigations/030_ROKU_POST.md). The [production Roku owner](ARCHITECTURE.md#roku-ownership)
+uses one persistent Session per endpoint, with one-second idle expiry,
+complete 2xx responses and discard mode. Its [loopback qualification](../engineering/probes/qualify_038.py)
+covers shared aliases and release priority. Use the [router lifecycle](ARCHITECTURE.md#device-router)
+for application commands. Opening a parallel Session bypasses that ownership.
+Session retirement and equipment release have independent outcomes.
 
 Install with `python -m pip install -r requirements.txt` in a virtual environment.
 Use one `clonker.net.http.Session(endpoint, *, persistent=False, limits=Limits(), on_retired=None)`
