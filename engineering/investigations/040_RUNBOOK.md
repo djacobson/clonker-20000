@@ -4,12 +4,22 @@ After review and owner deployment only. Use Termius App Shell on
 clonker-pizero, Raspberry Pi OS Lite, project root, activated development
 venv, Bash. No physical Clonker controls. Run one stage at a time.
 
+## Resume after 042 review
+
+Preserve every prior artifact, especially private `~/040-cancel-9891.json`.
+That Right may have moved focus. Verify stopped equipment and reset manually
+before a new trial. The owner confirmed 21 passes on `53d8f9b` including all
+eight volume rows and mixed. Keep those results. After regression and the
+setup below run only **cancel → shutdown → sustain → rooms**, individually.
+Review each before proceeding. Never deliberately interrupt a live exchange
+for coverage. Stop on missed coverage too. See [042](042_CANCELLATION.md).
+
 ## Pi regression first
 
 Non-interactive, no tokens or input deadlines. No equipment needed, no
 physical effects expected, no independent stop needed. Ctrl-C to abort.
 Allow 420 seconds plus 5 seconds kill grace for the suite. Expect clean
-reviewed revision, matching dependencies, all tests OK. Capture both streams.
+reviewed revision, matching dependencies, 297 tests OK. Capture both streams.
 
 ```bash
 git status -sb
@@ -18,14 +28,16 @@ python -V
 python -m pip check
 python -m pip freeze
 set -o pipefail
-PYTHONPATH=.:engineering/probes timeout -k 5 420 python -B -W error::ResourceWarning -m unittest -v qualify_{010,011,014,015,022,023,025,028,030,031,033,034,035,036,037,038,039,040} 2>&1 | tee "$HOME/040-regression-$$.log"
+log=$(mktemp "$HOME/042-regression-XXXXXX.log")
+echo "$log"
+PYTHONPATH=.:engineering/probes timeout -k 5 420 python -B -W error::ResourceWarning -m unittest -v qualify_{010,011,014,015,022,023,025,028,030,031,033,034,035,036,037,038,039,040,041,042} 2>&1 | tee "$log"
 echo "$?"
 ```
 
 Retain count, elapsed, exit, warnings, tracebacks and every asyncio
 "Executing ... took" line. Check EVENT/POLL cancel_wait and POLL
 decline_restore individually in the log. Preserve any first failure.
-Stop before live stages on discrepancies. Compare with [Cloud](040_INTEGRATED.md).
+Stop before live stages on discrepancies. Compare with [Cloud](042_CANCELLATION.md).
 Never stretch internal deadlines to pass.
 
 ## Safety contract for every row below
@@ -97,9 +109,27 @@ or prevent promotion. Log missed coverage.
 |Audio bounds. One native Roku VolumeMute toggle|RUN-MUTE|`clonker_trial mute`|
 |Menu and audio bounds. Right held 500 ms with one Roku volume down at 350 ms|RUN-OVERLAP|`clonker_trial overlap`|
 |Menu and audio bounds. Recipe Denon down, 600 ms wait then literal Roku Home. Independent Right and selection during wait|RUN-MIXED|`clonker_trial mixed`|
-|Menu. Cancel Right at 90 ms then another at 450 ms, expect only second down/up, fresh Home|RUN-CANCEL|`clonker_trial cancel`|
-|Menu. Same cancellations, then Left for 450 ms, shutdown releases instead of Home|RUN-SHUTDOWN|`clonker_trial shutdown`|
+|Menu. Cancel retired Right tap before promotion, cancel second Right after owned down, verify up then independent Home|RUN-CANCEL|`clonker_trial cancel`|
+|Menu. Same Right checks, then Left tap and owned down. Shutdown must release Left. No Home|RUN-SHUTDOWN|`clonker_trial shutdown`|
 |Menu and audio bounds. 60 rounds of explicit MUON and alternating Right/Left with 750 ms rest, about 45–75 s. Expect muted throughout|RUN-SUSTAIN|`clonker_trial sustain`|
+
+### Cancellation and shutdown gates
+
+Allow travel in both directions. Confirm each physical stop independently.
+The probe requires one accepted Right tap with successful ticket retirement,
+an armed timer and cancellation before the recorded 250 ms due point.
+No down or up on this first press. A missed window ends the stage after
+release and cleanup. Keep the report and investigate load or latency.
+Never adjust the delay or bypass a failed drain.
+
+On the second Right require tap, accepted down, retired ticket and matching
+`owned`, then cancel, exactly one Sunroom up and cleared debt before Home
+or Left. Shutdown requires the same accepted Left tap and owned down before
+dispatcher close, then one Sunroom Left up. Inspect `tap_retired`, `cancel`,
+`owned`, `released_hold` and `closed`. Compare raw HTTP completion and
+validation time against deadline for every request. Require clean close,
+no fence or debt, empty queue and unchanged descriptor, socket and task
+counts. A failure or uncertain effect requires the safety procedure above.
 
 ## Paired Sunroom volume trials
 

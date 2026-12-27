@@ -257,6 +257,18 @@ async def trial(session):
   cleanup_elapsed and cleanup_error may update later. A complete exchange can
   still have failed cleanup. Never infer native byte acceptance or remote execution.
   A failed send may have taken effect.
+- The exchange must finish validation **and stream exit** strictly before
+  the absolute deadline. `validated_at` is the loop time at that check.
+  A late waiter cannot invalidate a timely success. Cancellation still
+  propagates and retires the generation. If the writer already returned
+  successfully when cancellation is handled, `outcome` remains `"complete"`
+  even with event 9102. No grace period is given to unfinished work.
+  Check the current attempt by identity against the previous `last`.
+  For example, the [router](../clonker/device_router.py) treats a new
+  complete 2xx as accepted and a complete 503 as failed. With incomplete
+  evidence, cancellation before possible send is cancelled and interruption
+  after possible send is uncertain, even with status 200. Never replay it.
+  Inspect cleanup independently and respect cancellation of subsequent work.
 - Expiry cannot detect all buffered or delayed surplus replies. A persistent
   exchange can consume an earlier extra final. One-shot isolates later calls
   without authenticating the current response.
