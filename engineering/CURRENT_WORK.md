@@ -1,13 +1,14 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 040 — Integrated Pi Zero Denon/Roku qualification.**
-[Investigation and Cloud evidence](investigations/040_INTEGRATED.md) ·
-[Owner runbook](investigations/040_RUNBOOK.md) ·
-[Probe](probes/qualify_040.py). Based on [039](investigations/039_GESTURES.md)
-merged in PR #45. No Pi deployment or live 040 results yet.
-After review and deployment run Pi regression, then individual Sunroom
-stages before both rooms. Record owner observations separately and update
-040. Chapter 9 remains open through live evidence review.
+**Assignment 041 — [Cancellation investigation](investigations/041_CANCELLATION.md).**
+[040](investigations/040_INTEGRATED.md) paused on Pi Zero 2 W at deployed
+`53d8f9b` (PR #46). Owner reports 279/279 regression and 21 live stages
+passed before the first deliberate cancel interrupted Right (200, UNCERTAIN).
+Preserve private `~/040-cancel-9891.json`. Physical effect unknown.
+Second cancel and Home unreached. No live retries pending owner review of
+the [offline findings and proposed gates](investigations/041_CANCELLATION.md#review-and-resumption).
+Reconcile stage IDs against the [runbook](investigations/040_RUNBOOK.md)
+before continuing. Chapter 9 remains open. No production changes in 041.
 Keep [037 intermittent Denon evidence](investigations/037_SYNTHETIC_CONTROLS.md)
 and preserve the CONFIG-only Test Remote for the editor port.
 
