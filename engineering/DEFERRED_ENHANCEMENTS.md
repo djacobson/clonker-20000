@@ -4,7 +4,7 @@ Review at subsystem entry. Recording a request grants no implementation authorit
 
 ## DE-001 — Mute history reconciliation
 
-**Implemented and [qualified in simulation](probes/qualify_035.py). [Router policy](probes/qualify_036.py) passed Denon loopback. [Roku](probes/qualify_038.py) passed loopback. Physical reconciliation remains open.** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. Source confirms the omission. David physically verified implicit unmute on the Sunroom system through both [Roku HTTP VolumeDown via HDMI-CEC](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) and [direct Denon TCP MVDOWN](investigations/031_DENON.md#owner-equipment-qualification). The direct trial also captured the receiver’s `MUOFF` report.
+**Implemented and [qualified in simulation](probes/qualify_035.py). [Router policy](probes/qualify_036.py) passed Denon loopback. [Roku](probes/qualify_038.py) passed loopback. [Live Denon reconciliation verified](investigations/040_INTEGRATED.md#volume-observations).** Historical [actions.py](https://github.com/djacobson/clonker-10000/blob/main/firmware/clonker/actions.py) advances room/action `_toggle_next` after accepted mute and power toggles. Volume skips this bookkeeping. Source confirms the omission. David physically verified implicit unmute on the Sunroom system through both [Roku HTTP VolumeDown via HDMI-CEC](investigations/030_ROKU_POST.md#owner-qualification--december-26-2026) and [direct Denon TCP MVDOWN](investigations/031_DENON.md#owner-equipment-qualification). The direct trial also captured the receiver’s `MUOFF` report.
 
 An accepted volume command, including a recipe step, sets the next mute
 direction to ON for that room and target. Use only existing toggle history.
@@ -16,6 +16,15 @@ See the [dispatcher contract](../docs/ARCHITECTURE.md#scheduling-and-execution-c
 
 ## DE-003 — Optional Denon adaptive volume pacing
 
-**Implemented in [031](investigations/031_DENON.md), physical comparison deferred.**
+**Implemented in [031](investigations/031_DENON.md), retained as a dormant reference.**
 Use unpaced Linux operation by default. Select `Denon(adaptive_pacing=True)`
-for historical timing. Compare rotary feel with actual controls when available.
+for historical timing. No routine comparison required.
+
+## DE-004 — Roku volume selection
+
+**Deferred until physical rotary encoder qualification.** Compare native
+managed holds (default fixed 100 ms braking) with experimental discrete
+volume for feel, reversal, stopping and overshoot. See the [paired
+trials](investigations/040_INTEGRATED.md#volume-observations). Keep the
+compact adaptive braking experiment dormant. No hybrid strategy proposed.
+Navigation and skip retain independent press-first and hold behavior.

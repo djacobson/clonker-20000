@@ -1,5 +1,8 @@
 # 041 — Production cancellation and the first 040 stop
 
+> Historical record. See [completed owner qualification](040_INTEGRATED.md#owner-qualification)
+> for final results and the current private archive location.
+
 **High confidence in the interruption mechanism, unresolved response boundary.**
 The first [040](040_INTEGRATED.md) cancellation tested the duration of a
 fresh exchange by accident. Both cancel and shutdown sleep 90 ms from

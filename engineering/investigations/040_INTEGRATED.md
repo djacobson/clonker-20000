@@ -1,7 +1,7 @@
 # 040 — Integrated Pi Zero Denon/Roku qualification
 
-**Initial Cloud preparation only.** Base 13ff662 (PR #45). No deployment,
-Pi run or live observations. Chapter 9 remains open.
+**Chapter 9 closed.** See [owner qualification](#owner-qualification) for the
+combined Pi results. Initial Cloud preparation used 13ff662 (PR #45).
 
 ## Design and limits
 
@@ -141,12 +141,106 @@ Both ran on the same final probe, with overlapping execution. Focused
 zero with no failures, errors, warnings, ResourceWarnings or asyncio
 slow-task diagnostics. EVENT and POLL cancel_wait and POLL decline_restore
 passed. The earlier intermittent Denon evidence remains unresolved.
-No Pi deployment or equipment contact. Chapter 9 remains open.
+These Cloud runs involved no Pi deployment or equipment contact.
 
-## Pending owner evidence
+## Owner qualification
 
-Record Pi revision, versions, command output and timing differences,
-then Sunroom stages, paired volume results and finally both rooms.
-Separate observed motion, mute reconciliation and physical stopping
-from software timing. No material production defect established.
-Physical encoder usability and Chapter 9 closeout remain deferred.
+David completed all **25 distinct stages** with synthetic inputs and actual
+Den and Sunroom equipment. The Raspberry Pi Zero 2 W ran Python 3.13.5 on
+Linux 6.18.65+rpt-rpi-v8 (aarch64), glibc 2.41. David supplied these results.
+The private archive at `~/clonker-20000/qualification/` is outside the Git
+working tree. Its 27 JSON reports and both logs were unavailable for
+independent inspection in Cloud.
+
+| Pi regression | Log | Passed | Seconds |
+|---|---|---:|---:|
+| Initial (`53d8f9b`) | `040-regression-9503.log` | 279/279 | 240.292 |
+| Final after 041 and 042 (`fa6de6e`) | `042-regression-5j4AYA.log` | 297/297 | 242.465 |
+
+Final exit status was zero, with no ResourceWarnings or tracebacks.
+The previously intermittent Denon cancellation and decline-restore cases
+passed. One roughly 101 ms asyncio slow-task diagnostic during owner
+shutdown did not block qualification.
+
+The first 21 stages stood after the narrow HTTP correction. At final
+application revision `fa6de6e`, regression and the revised event-driven
+cancel and shutdown stages passed, followed by sustain and both rooms.
+The original failed `040-cancel-9891.json` remains separate. Cancellation
+intersected a fresh Right keypress. HTTP 200 alone left completion unknown.
+[041](041_CANCELLATION.md) could reproduce that signature at different
+boundaries. [042](042_CANCELLATION.md) preserves acceptance of a validated,
+timely complete 2xx through later cancellation or cleanup. Possible sends
+interrupted without sufficient evidence remain uncertain. No uncertain
+ordinary command is automatically replayed.
+
+### Aggregate workload
+
+The 26 successes include one extra discrete-volume trial and exclude the
+failed cancellation. Of 213 results, 74 were TCP and all 139 HTTP attempts
+were ACCEPTED. HTTP reused a connection 115 times (82.7%).
+
+| Interval (ms) | Samples | Minimum | Median | Maximum |
+|---|---:|---:|---:|---:|
+| Fresh HTTP exchange | 24 | 46.33 | 92.66 | 101.78 |
+| Reused HTTP exchange | 115 | 8.51 | 39.53 | 84.68 |
+| TCP connection to first observed write | 7 | 4.05 | 7.62 | 46.63 |
+| Adapter release due to exchange start | 20 | 0.18 | 0.54 | 2.68 |
+
+Observed median HTTP latency was about 57.3% lower with reuse. Workload
+and equipment varied, so this comparison is descriptive only. An initial
+TCP calculation counted persistent connection age on successive writes.
+The correction selects only the first observed write for each distinct
+connection timestamp within each report. Reused command latency cannot
+be inferred. Release delay measures scheduling only, ending when the
+exchange starts. Neither interval measures physical response.
+
+| Peak outstanding entries | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| Successful reports | 1 | 17 | 5 | 2 | 1 |
+
+Of 26 reports, 23 (88.5%) peaked at two or fewer entries. Maximum occupancy
+was four of 128. All 26 returned to their starting file descriptor, socket
+and asyncio task counts. This supports orderly retirement over these runs.
+Long-term leak behavior remains unproven.
+
+### Mixed equipment
+
+| Report | Seconds | HTTP exchanges | TCP results | Peak outstanding | Maximum sampled oldest age |
+|---|---:|---:|---:|---:|---:|
+| `040-sustain-10070.json` | 47.8102 | 60 | 60 | 2 | 2.62 ms |
+| `040-rooms-10075.json` | 0.5109 | 4 | 2 | 3 | 2.6 ms |
+
+Sustain averaged 1.68% process CPU and finished without reported failures
+or outstanding work. Pacing left maximum throughput untested.
+
+In rooms, an intentional 450 ms interval established the Sunroom Roku
+Right hold. After selection changed to Den, the dispatcher progressed
+Sunroom and Den Denon volume down and Den Roku Home independently.
+Sunroom Roku maintenance released Right at its original destination.
+These four exchanges overlapped within about 49 ms.
+
+The Sunroom fresh Right keypress took 96.85 ms. Reused keydown and keyup
+took 9.68 and 15.63 ms respectively, with 2.68 ms release scheduling delay.
+Den's fresh Roku Home took 46.33 ms. All recorded outcomes were accepted.
+Execution was too fast for David to distinguish every physical action.
+
+### Volume observations
+
+David found default unpaced Denon volume fast and smooth. Successful
+recognized adjustment reset simulated mute history to unmuted on live
+equipment. Retain adaptive pacing as a dormant reference.
+
+| Original Roku trial | Native completion (ms) | Discrete completion (ms) |
+|---|---:|---:|
+| Single | 228.8 | 104.1 |
+| Slow | 874.0 | 750.0 |
+| Fast | 335.9 | 255.0 |
+| Reversal | 340.6 | 213.7 |
+
+Across these four pairs alone, discrete finished sooner each time with
+13 HTTP exchanges versus 16 native. Completion duration differs from initial response latency. It includes managed release
+for native holds. Both single
+detents produced an observed 0.5 dB decrease. Exact movement was not
+measured throughout. Discrete operation looks promising for simplicity.
+[Physical encoder evaluation](../DEFERRED_ENHANCEMENTS.md#de-004--roku-volume-selection)
+remains necessary before selection.

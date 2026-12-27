@@ -321,12 +321,12 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 
 | Capability | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_pico2_w.jpg" width="180" alt="Raspberry Pi Pico 2 W"><br>Clonker 10000 | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_zero_2_w.jpg" width="180" alt="Raspberry Pi Zero 2 W"><br>Clonker 20000 |
 |---|---|---|
-| Multi-room operation | Operational | Planned |
+| Multi-room operation | Operational | Qualified with synthetic input |
 | Fourteen fundamental actions | Operational | Planned |
 | Configurable Custom Actions | Operational | Planned |
-| Roku ECP | Operational | Planned |
-| Native Roku key holds | Operational | Planned |
-| Denon persistent TCP | Operational | [Qualified standalone](docs/PROTOCOLS.md#linux-denon-avr) |
+| Roku ECP | Operational | Qualified with synthetic input |
+| Native Roku key holds | Operational | Qualified with synthetic input |
+| Denon persistent TCP | Operational | [Qualified with synthetic input](engineering/investigations/040_INTEGRATED.md#owner-qualification) |
 | Adaptive volume behavior | Operational | Denon pacing qualified standalone |
 | LG webOS SSAP | Implemented | Planned |
 | LG pointer control over WS | Operational | Planned |

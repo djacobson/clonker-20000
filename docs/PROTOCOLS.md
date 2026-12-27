@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. The Linux Roku adapter has loopback coverage. LG remains planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. David also completed [integrated Linux Denon and Roku qualification](../engineering/investigations/040_INTEGRATED.md#owner-qualification) with synthetic input in both rooms. LG remains planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ The [adapter](../clonker/devices/roku.py) specializes Fundamental POST
 paths beginning with `/keypress/`. Matching is case-sensitive and exact.
 
 - Either volume action can select VolumeUp or VolumeDown. The configured
-  key determines direction. Send native down, then start a 100 ms idle
+  key determines direction. By default send native down, then start a 100 ms idle
   interval on acknowledgement. Accept a matching detent locally before
   expiry, extending from service time up to two seconds from acknowledgement.
   At expiry, the cap or reversal, acknowledge the old up before restarting.
