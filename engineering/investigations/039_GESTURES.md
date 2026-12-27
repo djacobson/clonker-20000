@@ -113,3 +113,27 @@ before equipment trials. Measure Pi scheduling lateness, combined endpoint
 progress, perceived extra steps, reversal, overshoot, retry and stop timing.
 Repeat with physical controls after GPIO integration. Synthetic edges
 cannot qualify electrical behavior, user feel or actual equipment state.
+
+## PR #45 defensive follow-up
+
+Reviewed a026871. Both eligibility and promotion now check that the
+captured gesture is still the current object for that button before
+doing any work. This guards against obsolete callbacks without changing
+timer cancellation, release precedence or deadlines. No production race
+was reproduced.
+
+The new regression directly invokes both callbacks after release, global
+cancellation, failed tap retirement and replacement under the same ID.
+It makes only the obsolete gesture immediately due and watches scheduling,
+queue occupancy and feedback. The replacement keeps its own timer and
+down ticket. The peer recorded four /keypress/Up requests (including
+one rejected tap), then exactly one /keydown/Up and one /keyup/Up.
+
+Repeated the two commands above on Cloud loopback. Focused qualification
+passed 32/32 in 13.600 s with no failures or warnings.
+Combined regression passed 264/264 in 116.322 s with no failures, Python
+warnings or ResourceWarnings. Two asyncio slow-task diagnostics occurred
+in qualify_022.Qualification.test_owner_shutdown (104 ms and 101 ms).
+Each suite ran once for this follow-up. The intermittent 037 Denon case
+passed again and its earlier evidence remains unresolved. Cloud loopback
+only. Next is 040 — Integrated Pi Zero Denon/Roku Qualification.

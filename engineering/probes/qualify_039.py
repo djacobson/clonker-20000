@@ -468,3 +468,52 @@ class Gestures(Loopback):
         self.d.cancel(lambda op: op.action_id == "home")
         await self.run_actions("back")
         self.assertEqual(self.paths, [TAP, "/keypress/Back"])
+
+    def assert_obsolete(self, old):
+        # Force the admission branch if the identity guard is missing.
+        old.due = self.loop.time()
+        outstanding = self.d.status()["outstanding"]
+        events = list(self.events)
+        with patch.object(self.loop, "call_soon") as soon, patch.object(self.loop, "call_at") as at:
+            self.c._eligible(UP, old)
+            self.c._promote(UP, old)
+            soon.assert_not_called()
+            at.assert_not_called()
+        self.assertEqual(self.d.status()["outstanding"], outstanding)
+        self.assertEqual(self.events, events)
+        self.assertIsNone(old.down)
+
+    async def test_obsolete_callbacks_and_replacement(self):
+        self.start()
+        for reason in ("release", "cancel", "failure"):
+            with self.subTest(reason=reason):
+                self.reject = TAP if reason == "failure" else None
+                self.c.press(UP)
+                old = self.c._gestures[UP]
+                await self.run_actions()
+                if reason == "release":
+                    self.c.release(UP)
+                elif reason == "cancel":
+                    self.d.cancel()
+                else:
+                    self.assertIs(self.results[-1][1].outcome, Outcome.FAILED)
+                self.assertNotIn(UP, self.c._gestures)
+                self.assert_obsolete(old)
+                self.c.release(UP)
+
+        self.assertEqual(self.paths, [TAP] * 3)
+        self.reject = None
+        self.c.press(UP)
+        replacement = self.c._gestures[UP]
+        await self.run_actions()
+        timer = replacement.timer
+        self.assert_obsolete(old)
+        self.assertIs(self.c._gestures[UP], replacement)
+        self.assertIs(replacement.timer, timer)
+        self.assertFalse(timer.cancelled())
+        await self.until(lambda: len(self.results) == 5)
+        self.assertIs(self.results[-1][0].ticket, replacement.down)
+        self.assertIs(self.results[-1][1].outcome, Outcome.ACCEPTED)
+        self.c.release(UP)
+        await self.until(lambda: self.owner.button is None)
+        self.assertEqual(self.paths, [TAP] * 4 + [DOWN, STOP])

@@ -147,11 +147,15 @@ class Controls:
                 self._eligible(name, gesture)
 
     def _eligible(self, name, gesture):
+        if self._gestures.get(name) is not gesture:
+            return
         # Let releases in this turn run first, including after a late wake.
         gesture.deferred = False
         gesture.timer = asyncio.get_running_loop().call_soon(self._promote, name, gesture)
 
     def _promote(self, name, gesture):
+        if self._gestures.get(name) is not gesture:
+            return
         loop = asyncio.get_running_loop()
         if loop.time() < gesture.due:
             gesture.timer = loop.call_at(gesture.due, self._eligible, name, gesture)
