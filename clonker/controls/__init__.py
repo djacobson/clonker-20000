@@ -30,9 +30,10 @@ class _Gesture:
 class Controls:
     """Optional short observer receives (phase, room, subject, ticket).
 
-    Subject is the selected CustomAction (possibly None) for selection,
-    otherwise the action ID. Only admission carries a ticket. Observe
-    without driving further input from the callback.
+    For room and selection, subject is the selected CustomAction or None.
+    Other phases carry an action ID or None for an empty recipe press.
+    Only admission carries a ticket. Observe without driving further
+    input from the callback.
     """
 
     def __init__(self, dispatcher, feedback=None):

@@ -252,7 +252,11 @@ class Session:
             self._busy = False
 
     async def request(self, method, target, body=b"", *, discard=False):
-        """Run once. Failure after send start leaves delivery uncertain."""
+        """Run once. Cancellation propagates even after timely completion.
+
+        A possible send without a complete result leaves delivery uncertain.
+        Check this attempt's outcome before interpreting its status.
+        """
         self._admit()
         if self.recovery_required:
             raise RetirementError("HTTP retirement unconfirmed")

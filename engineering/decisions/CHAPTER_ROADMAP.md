@@ -1,0 +1,71 @@
+# Chapter 10 and 11 roadmap
+
+The owner approved application infrastructure before LG in Assignment 044.
+This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
+The sequence below guides planning. Detailed architecture, implementation
+choices and work orders still need owner review. Retain the
+[application decisions](APPLICATION_ARCHITECTURE.md).
+
+## Chapter 10 — Assembling the Monster
+
+1. Review Linux production source for readability, read-only ([044](../investigations/044_READABILITY.md)).
+2. Have the owner review and explicitly approve any individual improvements.
+3. Assemble the production application, including initialization, orchestration and orderly shutdown.
+4. Establish configuration persistence, replacement and recovery. Preserve v5 compatibility. Leave unchanged saves undisturbed and keep original destinations through cleanup on replacement.
+5. Prefer an integrated configuration server with the existing HTML editor. Keep the listener confined to CONFIG.
+6. Connect the CONFIG-only Test Remote to the actual dispatcher.
+7. Qualify Denon and Roku in the integrated production application before requiring physical controls.
+
+The [Chapter 9 trials](https://github.com/djacobson/clonker-20000/pull/49)
+exercised real equipment with synthetic controls. Chapter 10 adds the
+application lifecycle and administrative work to the workload.
+
+## Chapter 11 — Hunting the Gremlin
+
+Use the production editor, persistence and Test Remote for LG development.
+Expose pairing through the administration interface with registration and
+credentials owned by the adapter. This avoids building temporary equivalents.
+Keep one shared LG webOS adapter and report two qualification targets separately.
+
+| Equipment | Transport | Port | Owner observations on Clonker 10000 |
+|---|---|---:|---|
+| Sunroom LG G1 | WS | 3000 | Exceptionally reliable. The Gremlin was never observed here. |
+| Den LG C6H | WSS/TLS | 3001 | Intermittent production failures. |
+
+Extensive standalone CircuitPython trials rarely reproduced the Den failures.
+Restoring application execution context and scheduling made reproduction
+easier, though still intermittent. Resource constraints and execution context
+are strong suspects. No single cause was established. The two sets also
+differ in equipment, so the comparison cannot isolate TLS. Linux removes
+many CircuitPython constraints and changes networking, TLS and WebSocket
+implementations. The historical Gremlin remains unresolved.
+
+### Qualification evidence
+
+Keep results and failures separate at each level for each target.
+
+1. **Standalone transport.** Exercise WS and WSS/TLS establishment, idle reuse,
+   timeout, disconnect, cleanup and reconnection under controlled conditions.
+2. **Equipment and adapter.** On each actual television exercise pairing,
+   registration, SSAP commands, pointer operation, idle reuse and recovery.
+   Distinguish protocol results from observed television behavior.
+3. **Integrated production application.** Exercise the real application loop,
+   dispatcher, Dumb Queue, configuration server, Test Remote and concurrent
+   adapters. Include RUN operation and CONFIG sessions with the server active.
+   Record workload, mode, equipment, duration and failure context.
+
+For integrated runs combine repeated Den Picture Cycles with interleaved
+Denon and Roku commands. Alternate WS and WSS operations across room changes.
+Include long idle periods followed by LG operations. During CONFIG exercise
+page activity, Test Remote commands, saves and configuration replacement.
+Repeat combinations in extended mixed-device runs.
+
+Observe process CPU, resident memory, file descriptors, sockets, outstanding
+tasks and event-loop responsiveness (including late timers) across idle,
+load, recovery and drain. Correlate excursions with the command sequence
+and connection history. Repeat relevant integrated trials with physical
+controls and Flight Recorder enabled when available.
+
+Standalone success is necessary but insufficient. Neither transport nor
+adapter passes establish resolution. Report the exposure and limits of
+even a clean integrated run given the intermittent history.

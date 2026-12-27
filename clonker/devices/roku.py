@@ -41,6 +41,9 @@ def recognize(action, method, path):
         return key
 
 
+# Managed volume defaults to fixed 100 ms idle braking.
+# Two experiments are off by default. Adaptive varies the extension interval.
+# Discrete sends individual keypresses instead of managing a volume hold.
 @dataclass
 class Adaptive:
     previous: int | None = None
