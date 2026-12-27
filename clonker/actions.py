@@ -52,6 +52,7 @@ class Operation:
     admitted_at: float
     step: int | None
     direction: bool | None = None
+    promotion: bool = False
 
 
 @dataclass
@@ -64,6 +65,7 @@ class _Work:
     index: int = 0
     cancelled: bool = False
     cleaning: bool = False
+    promotion: bool = False
 
 
 class Dispatcher:
@@ -73,6 +75,7 @@ class Dispatcher:
         self._loop = asyncio.get_running_loop()
         self._config = config
         self._executor = executor
+        self._gestures = None
         self._feedback = feedback
         self._queue = DumbQueue(capacity)
         self._active = {}
@@ -124,9 +127,27 @@ class Dispatcher:
         if isinstance(action, Toggle) and not self._queue.outstanding:
             if not self._branch(room, action_id, action)[0].configured:
                 return None
+        work = _Work(room, action_id, action, self._loop.time() + delay)
+        return self._admit(work)
+
+    def button_target(self, controls, command):
+        """Bind the normalized input source on first native gesture."""
+        resolve = getattr(self._executor, "button_target", None)
+        target = resolve(command) if resolve else None
+        if target is not None:
+            if self._gestures is not None and self._gestures is not controls:
+                raise RuntimeError("Use one gesture source per dispatcher")
+            self._gestures = controls
+        return target
+
+    def promote(self, room, action_id):
+        """Admit a native down against the original immutable room."""
+        return self._admit(_Work(room, action_id, room.actions[action_id],
+                                 self._loop.time(), promotion=True))
+
+    def _admit(self, work):
         if self._closed:
             raise RuntimeError("Dispatcher closed")
-        work = _Work(room, action_id, action, self._loop.time() + delay)
         self._queue.admit(work)
         self._idle.clear()
         self.wake()
@@ -147,7 +168,7 @@ class Dispatcher:
             step = work.index
             command = command.steps[step]
         return Operation(work.ticket, work.room, work.action_id, command,
-                         item.admitted_at, step, direction)
+                         item.admitted_at, step, direction, work.promotion)
 
     @staticmethod
     def _ordering_keys(op, policy):
@@ -206,7 +227,7 @@ class Dispatcher:
         while (item := self._queue.take(eligible)) is not None:
             op, keys, volume, error = selected
             if not op.command.configured:
-                self._queue.retire(item)
+                self._retire(item)
                 continue
             task = self._loop.create_task(self._run(item, op, volume, error))
             self._active[item] = task, op, keys
@@ -262,22 +283,29 @@ class Dispatcher:
         # A task cancelled before first entry never acquired an adapter.
         del self._active[item]
         work = item.payload
-        if (not task.cancelled() and task.result() and not work.cancelled
-                and isinstance(work.action, CustomAction)
+        completed = not task.cancelled() and task.result() and not work.cancelled
+        if (completed and isinstance(work.action, CustomAction)
                 and work.index + 1 < len(work.action.steps)):
             work.index += 1
             work.cleaning = False
             self._queue.requeue(item)
         else:
-            self._queue.retire(item)
+            self._retire(item, completed)
         if not self._queue.outstanding:
             self._idle.set()
         else:
             self.wake()
 
+    def _retire(self, item, completed=False):
+        self._queue.retire(item)
+        if self._gestures:
+            self._gestures.retired(item.payload.ticket, completed)
+
     def cancel(self, matches=None):
         """Cancel all or match the current step by ticket, destination or policy."""
         if matches is None:
+            if self._gestures:
+                self._gestures.cancel_gestures()
             self._queue.clear_pending()
             # Established holds can outlive every queue item.
             cancel_holds = getattr(self._executor, "cancel_holds", None)
@@ -288,7 +316,7 @@ class Dispatcher:
                 return matches(self._operation(item))
 
             while (item := self._queue.take(chosen)) is not None:
-                self._queue.retire(item)
+                self._retire(item)
         for item, (task, op, _) in self._active.items():
             work = item.payload
             if not work.cancelled and (matches is None or matches(op)):

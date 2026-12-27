@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports and Denon adapter are implemented. Normalized controls are available for synthetic input. Physical acquisition and application startup integration remain planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. Physical acquisition and application startup integration remain planned.
 
 ## From input to equipment
 
@@ -8,6 +8,7 @@ Physical controls, simulated controls and the CONFIG Test Remote share a command
 
 | Responsibility | Question it answers |
 |---|---|
+| Controls | Which normalized press is still eligible to promote? |
 | Dumb Queue | Which accepted items are pending or in flight? |
 | Dispatcher | When may this action or next Custom Action step run? |
 | Device router | Where does the active room configuration direct it? |
@@ -23,8 +24,8 @@ Equipment owns its state. The remote keeps operational information such as holds
 ## Normalized controls
 
 Use `clonker.controls.Controls(dispatcher, feedback)` on the application loop.
-The source handles wiring, debounce, stable selector positions, wake filtering
-and gesture interpretation. A physical source must suppress input at an
+The source handles wiring, debounce, stable selector positions and wake
+filtering. A physical source must suppress input at an
 unassigned position. An invalid ID raises and leaves the prior selection intact.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
@@ -32,7 +33,7 @@ unassigned position. An invalid ID raises and leaves the prior selection intact.
   activates it. Empty or incomplete selections produce local no-op feedback.
 - `volume(+1)` and `volume(-1)` each represent one detent. Repeat for continued
   movement. `activate(action_id)` takes one Fundamental ID, including
-  `mute-toggle` and `power-toggle`. No hold or release interface exists yet.
+  `mute-toggle` and `power-toggle`. This complete activation never promotes.
 - The optional synchronous observer receives `(phase, room, subject, ticket)`.
   For `room` and `selection` the subject is the current recipe or None.
   Otherwise it is the action ID (None for an empty press). Volume emits
@@ -44,6 +45,38 @@ unassigned position. An invalid ID raises and leaves the prior selection intact.
   discarded before execution may have no result. Use join for drain.
 - The future CONFIG Test Remote can use explicit-room Dispatcher submission
   for single IDs without moving the physical selector or generating gestures.
+
+### Normalized button gestures
+
+Feed stable edges to one Controls instance per Dispatcher. For example,
+`controls.press("nav-up")` immediately attempts ordinary admission.
+`controls.release("nav-up")` ends demand even after a room change. Pair
+every press with release, including rejected and blocked presses. Duplicate
+edges and unmatched releases do nothing. Unconfigured actions stay local.
+
+For arrows and skips the router recognizes native support from the prepared
+command. A supported press retains the immutable room, action, original
+owner and tap ticket. The room and action identify the exact command and
+its prepared native key. Other mappings keep ordinary activation behavior.
+After tap acceptance and successful cleanup, Controls schedules one callback
+for 250 ms from press (immediately eligible if overdue). It yields a turn
+for observed releases, rechecks elapsed time and submits a separate down
+ticket through the same bounded queue. Capacity failure waits for retirement.
+A failed, uncertain or cancelled tap cannot promote.
+
+Promotion feedback uses the captured room and reports `deferred` or
+`admitted`. Dispatcher feedback identifies the down by `operation.promotion`.
+Local `released` means the edge was handled. A still-owned down ticket
+blocks a fresh press of that button across rooms (`blocked`). Release
+withdraws unsent promotion or marks the matching owner record due directly.
+Only the adapter sends up, under its existing serialization and retirement
+rules. A competing button can tap. A second down while the first record
+remains active fails busy, even for two mappings to one key.
+
+Stop input before shutdown. Global Dispatcher cancellation invalidates
+timers and deferred promotions synchronously, retaining edge latches
+until release. Selective cancellation matches outstanding work only.
+Await Dispatcher close, then Router close to finish release maintenance.
 
 ## Dumb Queue
 

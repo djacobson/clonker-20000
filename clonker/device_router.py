@@ -135,6 +135,11 @@ class DeviceRouter:
                       session=self._http[endpoint],
                       target=data["path"].encode("utf-8", "surrogatepass"))
 
+    def button_target(self, command):
+        route = self._routes.get(id(command))
+        if route and route.owner and route.native in roku.BUTTONS:
+            return route.owner
+
     def policy(self, operation):
         if not operation.command.configured:
             return Policy()  # Selective cancellation can inspect a blank toggle branch.
@@ -155,6 +160,10 @@ class DeviceRouter:
             raise RuntimeError("Router closed")
         command = operation.command
         route = self._routes[id(command)]
+        if operation.promotion:
+            if not self.button_target(command):
+                raise ValueError("Unsupported promotion")
+            return await route.owner.button_down(route.native, operation.ticket)
         if route.receiver:
             try:
                 await route.receiver.send(route.native, int(operation.admitted_at * 1e9))
