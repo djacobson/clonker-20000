@@ -1,10 +1,13 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 039.** [Application gestures](investigations/039_GESTURES.md)
-build on [Roku ownership](investigations/038_ROKU.md) merged in PR #44.
-Cloud loopback only. No deployment or live equipment testing.
-Run `python -B -m unittest -v engineering.probes.qualify_039`.
-Next is **040 — Integrated Pi Zero Denon/Roku Qualification**.
+**Assignment 040 — Integrated Pi Zero Denon/Roku qualification.**
+[Investigation and Cloud evidence](investigations/040_INTEGRATED.md) ·
+[Owner runbook](investigations/040_RUNBOOK.md) ·
+[Probe](probes/qualify_040.py). Based on [039](investigations/039_GESTURES.md)
+merged in PR #45. No Pi deployment or live 040 results yet.
+After review and deployment run Pi regression, then individual Sunroom
+stages before both rooms. Record owner observations separately and update
+040. Chapter 9 remains open through live evidence review.
 Keep [037 intermittent Denon evidence](investigations/037_SYNTHETIC_CONTROLS.md)
 and preserve the CONFIG-only Test Remote for the editor port.
 
@@ -84,7 +87,7 @@ braking and provisional one-second reuse. No detent shedding policy.
 - The [Denon cancellation fixture](investigations/023_PI_QUALIFICATION_DENON_ASYNCIO.md#peer-synchronization)
   now joins its reader before checking commands. Retain EVENT and POLL
   cancellation coverage during integrated qualification.
-- Sustained mixed traffic, physical controls and rotary comparison
+- Live sustained mixed traffic, physical controls and rotary comparison
   remain unqualified. Revisit CPU, timer delay and feedback under load.
 - TLS, WS, WSS, LG adapter, full configuration editor, physical controls
   and Flight Recorder integration follow later. Retain [platform](../docs/PLATFORM.md)
