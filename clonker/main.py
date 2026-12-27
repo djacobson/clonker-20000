@@ -62,22 +62,26 @@ class Requests:
         self.deadline = None
         self.active = None
         self.accepting = False
-        self._visit = None
+        self.generation = 0
+        self.site = None
+        self.startup = None
+        self.invalidated = False
         self.pending_cleanup = None
         self.request_mode(mode)
 
     @property
     def admin(self):
         """Only the current, fully started visit may admit requests."""
-        return self._visit if self.actual == CONFIG else None
+        return self.site if self.actual == CONFIG and not self.invalidated else None
 
     def request_mode(self, mode):
         if self.deadline is not None:
             return
         if mode not in (RUN, CONFIG):
             raise ValueError("Expected run or config")
+        self.generation += 1
         if mode == RUN:
-            self._visit = None
+            self.invalidated = True
         self.desired = mode
         _log.info("Requested mode=%s", mode)
         self.wake.set()
@@ -86,12 +90,13 @@ class Requests:
         if self.deadline is None:
             self.deadline = asyncio.get_running_loop().time() + STOP
             self.accepting = False
-            self._visit = None
+            self.invalidated = True
             self.wake.set()
             _log.info("Shutdown requested")
 
     def control(self, method, *args):
         """Pass a trusted Controls method and its normalized input."""
+        # After global cancellation, release only clears the local edge latch.
         if not self.accepting and not (self.active and method is Controls.release):
             raise RuntimeError("Command admission closed")
         return method(self.active.controls, *args)
@@ -108,75 +113,89 @@ async def _cleanup(site, startup=None):
     await site.close()
 
 
-async def _leave(requests, site, startup=None):
-    requests._visit = None
-    task = asyncio.create_task(_cleanup(site, startup))
-    done, _ = await asyncio.wait([task], timeout=CLEANUP)
-    if not done:
-        requests.shutdown()
-        _log.error("Administrative cleanup overdue, closure uncertain")
-        requests.pending_cleanup = task
-        raise TimeoutError
-    task.result()
+async def _leave(requests):
+    # Transfer ownership before yielding. Cancellation must neither repeat
+    # close nor give a slow cleanup a fresh budget.
+    requests.actual = None
+    task = asyncio.create_task(_cleanup(requests.site, requests.startup))
+    requests.site = requests.startup = None
+    requests.pending_cleanup = task
+    deadline = asyncio.get_running_loop().time() + CLEANUP
+    try:
+        await _observe(requests, task, deadline)
+    finally:
+        if task.done():
+            requests.pending_cleanup = None
+        else:
+            requests.shutdown()
+            _log.error("Administrative cleanup overdue, closure uncertain")
 
 
 async def _enter(requests, factory):
+    generation = requests.generation
+    requests.invalidated = False
     try:
-        site = factory()
-    except Exception as error:
-        _log.error("Administrative construction failed (%s)", type(error).__name__)
-        requests.desired = RUN
-        return None
-    requests._visit = site
-    startup = asyncio.create_task(site.start())
-    try:
-        done, _ = await asyncio.wait([startup], timeout=START)
+        requests.site = factory()
+        requests.startup = asyncio.create_task(requests.site.start())
+        done, _ = await asyncio.wait([requests.startup], timeout=START)
         if not done:
             raise TimeoutError
-        startup.result()
-    except (Exception, asyncio.CancelledError) as error:
+        if requests.startup.cancelled():
+            raise RuntimeError("Listener cancelled startup")
+        requests.startup.result()
+        requests.startup = None
+    except Exception as error:
         _log.error("Administrative startup failed (%s)", type(error).__name__)
-        requests.desired = RUN
-        await _leave(requests, site, startup)
-        return None
+        if requests.generation == generation:
+            requests.desired = RUN
+        if requests.site is not None:
+            await _leave(requests)
+        return
     # Even a momentary RUN request invalidates this particular visit.
-    if requests._visit is None:
-        await _leave(requests, site)
-        return None
-    return site
+    if requests.invalidated:
+        await _leave(requests)
 
 
 async def _modes(requests, factory):
     """A factory supplies a distinct asynchronous start/close pair per visit."""
-    site = None
     while True:
         await requests.wake.wait()
         requests.wake.clear()
-        if site is not None and requests.admin is None:
-            requests.actual = None
-            closing, site = site, None
-            await _leave(requests, closing)
         if requests.deadline is not None:
             break
-        if requests.desired == CONFIG and factory is not None and site is None:
-            requests.actual = None
-            site = await _enter(requests, factory)
+        if requests.site is not None and requests.invalidated:
+            await _leave(requests)
             if requests.deadline is not None:
                 break
-            if site is None and requests.desired == CONFIG:
+        if requests.desired == CONFIG and factory is not None and requests.site is None:
+            requests.actual = None
+            await _enter(requests, factory)
+            if requests.deadline is not None:
+                break
+            if requests.site is None and requests.desired == CONFIG:
                 continue
         if requests.actual != requests.desired:
             requests.actual = requests.desired
             _log.info("Actual mode=%s admin=%s", requests.actual,
-                      "available" if site is not None else "unavailable")
+                      "available" if requests.admin is not None else "unavailable")
 
 
-async def _observe(task, deadline):
-    remaining = deadline - asyncio.get_running_loop().time()
-    done, _ = await asyncio.wait([task], timeout=max(0, remaining))
+async def _observe(requests, task, deadline):
+    """Fence on observer cancellation, then finish observing to the same deadline."""
+    loop = asyncio.get_running_loop()
+    interrupted = False
+    while True:
+        try:
+            done, _ = await asyncio.wait([task], timeout=max(0, deadline - loop.time()))
+            break
+        except asyncio.CancelledError:
+            requests.shutdown()
+            interrupted = True
     if not done:
         raise TimeoutError
     task.result()
+    if interrupted:
+        raise asyncio.CancelledError
 
 
 async def _close(dispatcher, router):
@@ -190,11 +209,11 @@ async def _retire(requests, dispatcher, router):
     task = asyncio.create_task(_close(dispatcher, router))
     deadline = min(requests.deadline, asyncio.get_running_loop().time() + RETIRE)
     try:
-        await _observe(task, deadline)
+        await _observe(requests, task, deadline)
     except TimeoutError:
         if not task.done():
             _log.error("Retirement overdue, continuing protected cleanup")
-            await _observe(task, requests.deadline)
+            await _observe(requests, task, requests.deadline)
         raise
 
 
@@ -223,6 +242,12 @@ async def run(path, requests, factory=None):
         status = 1
     finally:
         requests.shutdown()
+        if requests.site is not None:
+            try:
+                await _leave(requests)
+            except (Exception, asyncio.CancelledError) as error:
+                _log.error("Administrative cleanup failed (%s)", type(error).__name__)
+                status = 1
         try:
             await _retire(requests, dispatcher, router)
         except (Exception, asyncio.CancelledError) as error:
@@ -232,7 +257,7 @@ async def run(path, requests, factory=None):
         requests.active = None
         if requests.pending_cleanup is not None:
             try:
-                await _observe(requests.pending_cleanup, requests.deadline)
+                await _observe(requests, requests.pending_cleanup, requests.deadline)
             except (Exception, asyncio.CancelledError) as error:
                 _log.error("Administrative closure unverified (%s)", type(error).__name__)
     return status

@@ -210,6 +210,157 @@ class Lifecycle(Loopback):
         self.assertFalse(self.r.accepting)
         self.assertIsNone(self.r.admin)
 
+    async def failed_start(self, modes, *, during_close=False):
+        first = self.listener()
+        fail, drain = asyncio.Event(), asyncio.Event()
+
+        async def start():
+            await fail.wait()
+            raise OSError
+
+        first.start.side_effect = start
+        first.close.side_effect = drain.wait
+        await self.launch(lambda: first if not first.close.await_count else self.listener())
+        with self.assertLogs():
+            self.r.request_mode(CONFIG)
+            await until(lambda: first.start.await_count)
+            if during_close:
+                fail.set()
+                await until(lambda: first.close.await_count)
+            for mode in modes:
+                self.r.request_mode(mode)
+            fail.set()
+            await until(lambda: first.close.await_count)
+            self.assertEqual(len(self.sites), 1)
+            self.assertIsNone(self.r.admin)
+            drain.set()
+            await until(lambda: self.r.actual is not None)
+        first.close.assert_awaited_once()
+        self.assertTrue(self.r.accepting)
+        self.assertEqual(self.r.actual, modes[-1] if modes else RUN)
+        if self.r.actual == CONFIG:
+            self.assertEqual(len(self.sites), 2)
+            self.assertIs(self.r.admin, self.sites[1])
+            self.r.admin.start.assert_awaited_once()
+        else:
+            self.assertEqual(len(self.sites), 1)
+
+    async def test_failed_start_reversal(self):
+        await self.failed_start([RUN, CONFIG])
+
+    async def test_failed_start_fresh_config(self):
+        await self.failed_start([CONFIG])
+
+    async def test_failed_start_last_run(self):
+        await self.failed_start([CONFIG, RUN])
+
+    async def test_failed_start_request_during_cleanup(self):
+        await self.failed_start([CONFIG], during_close=True)
+
+    async def test_failed_start_no_retry(self):
+        await self.failed_start([])
+
+    async def cancel_owner(self, phase):
+        before = asyncio.all_tasks()
+        site = self.listener()
+        drain, settled = asyncio.Event(), asyncio.Event()
+
+        async def start():
+            try:
+                if phase == "starting":
+                    await asyncio.Event().wait()
+            finally:
+                settled.set()
+
+        async def close():
+            self.assertTrue(settled.is_set())
+            await drain.wait()
+
+        site.start.side_effect = start
+        site.close.side_effect = close
+        graph = await self.launch(lambda: site)
+        self.r.request_mode(CONFIG)
+        await until(lambda: site.start.await_count)
+        if phase != "starting":
+            await until(lambda: self.r.admin is site)
+        if phase == "closing":
+            self.r.request_mode(RUN)
+            await until(lambda: site.close.await_count)
+        with self.assertLogs(), patch.object(graph.dispatcher, "close",
+                                             wraps=graph.dispatcher.close) as dispatch:
+            self.task.cancel()
+            await until(lambda: not self.r.accepting and site.close.await_count)
+            self.assertIsNone(self.r.admin)
+            self.r.request_mode(CONFIG)
+            dispatch.assert_not_called()
+            self.assertFalse(self.task.done())
+            drain.set()
+            self.assertEqual(await asyncio.wait_for(self.task, 2), 1)
+            dispatch.assert_awaited_once()
+        site.start.assert_awaited_once()
+        site.close.assert_awaited_once()
+        self.assertEqual(before, asyncio.all_tasks())
+
+    async def test_cancel_starting(self):
+        await self.cancel_owner("starting")
+
+    async def test_cancel_active(self):
+        await self.cancel_owner("active")
+
+    async def test_cancel_closing(self):
+        await self.cancel_owner("closing")
+
+    async def test_mode_owner_failure(self):
+        await self.launch()
+        await self.mode(CONFIG)
+        site = self.r.admin
+        with self.assertLogs(), patch.object(self.r.wake, "clear", side_effect=RuntimeError):
+            self.r.request_mode(CONFIG)
+            self.assertEqual(await asyncio.wait_for(self.task, 2), 1)
+        site.close.assert_awaited_once()
+        self.assertIsNone(self.r.admin)
+        self.assertFalse(self.r.accepting)
+
+    async def late_release(self, during_dispatch):
+        graph = await self.launch()
+        self.r.control(Controls.select, "room-2")
+        self.r.control(Controls.press, "nav-up")
+        await until(lambda: len(self.requests) == 2)
+        await graph.dispatcher.join()
+        self.r.control(Controls.select, "room-3")
+        # Dispatcher.close calls join after synchronous global cancellation.
+        owner, method = ((graph.dispatcher, "join") if during_dispatch
+                         else (graph.router, "close"))
+        original = getattr(owner, method)
+        resume = asyncio.Event()
+
+        async def pause():
+            await resume.wait()
+            await original()
+
+        with patch.object(owner, method, side_effect=pause) as barrier:
+            self.r.shutdown()
+            await until(lambda: barrier.await_count)
+            self.assertIn("nav-up", graph.controls._pressed)
+            self.assertFalse(graph.controls._gestures)
+            self.r.control(Controls.release, "nav-up")
+            self.assertNotIn("nav-up", graph.controls._pressed)
+            with self.assertRaises(RuntimeError):
+                self.r.control(Controls.press, "nav-up")
+            resume.set()
+            self.assertEqual(await self.finish(), 0)
+        self.assertEqual([h.split()[1] for _, h in self.requests],
+                         [b"/keypress/Up", b"/keydown/Up", b"/keyup/Up"])
+        self.assertIs(self.requests[1][0], self.requests[2][0])
+        with self.assertRaises(RuntimeError):
+            self.r.control(Controls.release, "nav-up")
+
+    async def test_release_during_dispatch_join(self):
+        await self.late_release(True)
+
+    async def test_release_during_router_close(self):
+        await self.late_release(False)
+
     async def test_timeout(self):
         site = self.listener()
         site.start.side_effect = asyncio.Event().wait
@@ -244,9 +395,29 @@ class Lifecycle(Loopback):
             self.r.request_mode(RUN)
             await until(lambda: site.close.await_count)
             self.r.shutdown()
-            await until(lambda: self.r.pending_cleanup is not None)
+            await until(lambda: self.r.active is None)
+            self.assertIsNotNone(self.r.pending_cleanup)
             drain.set()
             self.assertEqual(await self.finish(), 1)
+        site.close.assert_awaited_once()
+
+    async def test_cancel_overdue_cleanup(self):
+        await self.launch()
+        await self.mode(CONFIG)
+        site = self.r.admin
+        drain = asyncio.Event()
+        site.close.side_effect = drain.wait
+        with patch.object(main, "CLEANUP", .02), self.assertLogs():
+            self.r.request_mode(RUN)
+            await until(lambda: self.r.active is None)
+            cleanup = self.r.pending_cleanup
+            self.task.cancel()
+            await asyncio.sleep(0)
+            self.assertFalse(self.task.done())
+            self.assertFalse(cleanup.done())
+            drain.set()
+            self.assertEqual(await self.finish(), 1)
+            self.assertTrue(cleanup.done())
         site.close.assert_awaited_once()
 
     async def test_retirement_fence(self):

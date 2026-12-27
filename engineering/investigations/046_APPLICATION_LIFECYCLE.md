@@ -107,3 +107,67 @@ before fixing deadlines. No deployment, installation or live commands.
 at fa6de6e and 25 distinct stages across revisions with synthetic controls.
 Retain [Denon observations](037_SYNTHETIC_CONTROLS.md), [uncertain
 interruption](041_CANCELLATION.md) and [HTTP correction](042_CANCELLATION.md).
+
+## Engineering review revision to PR #52
+
+Reviewed the original implementation at `93a7708`. Only main, its focused
+probe and this record changed. The automated results above describe that
+original revision.
+
+### Failed entry and newer intent
+
+An older startup failure could overwrite a delivered CONFIG request. Each
+accepted mode notification now advances a generation. Entry captures it
+before construction and falls back to RUN only if that generation still
+matches on failure. Notifications arriving before the attempt starts
+coalesce into that attempt. A later CONFIG during startup or cleanup can
+authorize a fresh attempt after closure. A final RUN wins. Repeating
+settled CONFIG leaves the visit alone. There is no retry timer.
+
+### Ownership on exceptional exit
+
+Clearing admission previously erased the only shared visit reference.
+A cancelled startup observer could also mistake cancellation of the owner
+for a recoverable bind failure. Requests now retains the site and startup
+task independently of invalidation. The common exit path fences admission
+and hands any remaining visit to one cleanup task. That task settles
+startup before close. Ownership transfers before yielding, so a failure
+during close cannot cause another close or permit rebinding.
+
+Cancellation of the mode owner is fatal. Cancellation of the listener's
+own startup task permits recovery after cleanup. If the observer is
+cancelled during cleanup, it latches shutdown and keeps observing the same
+task against the original deadline. Overdue cleanup remains referenced
+through outer observation. SIGTERM and SIGINT still request shutdown
+without cancelling tasks. Uncertain closure still requires inspection.
+
+### Captured release boundary
+
+During administrative drain a release can still signal its captured
+target. Dispatcher.close synchronously calls global cancel before awaiting
+join. Controls.cancel_gestures clears gesture targets and timers while
+retaining edge latches. Router cancellation signals established holds.
+From that point through router retirement Controls.release can clear
+the latch and report local feedback without submitting work or touching
+the old target. After graph removal the input gate rejects releases too.
+This uses the existing Controls, Dispatcher and adapter contracts unchanged.
+
+### Review verification
+
+Using the same commands and Cloud environment recorded above, the existing
+regression passed **297/297** in 180.928 s. The expanded
+suite passed **32/32** in 3.036 s, including the original 20 cases.
+
+- Five gated failure tests delivered RUN followed by CONFIG, another
+  CONFIG alone, a final RUN, a request during cleanup or no fresh request.
+- Five ownership tests covered cancellation during startup, active CONFIG,
+  cleanup and overdue observation, plus an injected mode owner exception.
+  The listener double checks settlement, single close and admission fencing.
+- Two loopback tests paused dispatcher join and router close after a room
+  change. Each observed one press, one down and exactly one up on the
+  original connection, with new presses refused. The existing drain case
+  covers release before dispatcher cancellation.
+
+These races use direct notifications and injected cancellation. Subprocess
+signals remain separately exercised. No production listener, Pi timing or
+live device behavior was qualified by this revision.
