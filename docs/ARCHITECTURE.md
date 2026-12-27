@@ -100,6 +100,49 @@ delayed continuations) plus in-flight items. No tasks start here.
   capacity, lifetime peak outstanding and the oldest original admission's
   age in seconds (None when empty). Only inspection scans for age.
 
+### The Dumb Queue comes of age
+
+**From cooperative execution to asynchronous concurrency.** The Clonker
+10000 put a deliberately simple queue between physical input and equipment
+commands. A button could express intent without knowing how long a receiver
+would take. CircuitPython's cooperative implementation limited how far
+independent network operations could progress together. On Linux, Python's
+asyncio loop can keep several operations moving while each waits for I/O.
+The same queue that buffered commands now keeps track of concurrent work.
+
+**Pending versus outstanding.** Imagine looking at the queue during
+[Chapter 9 live qualification](../engineering/investigations/040_INTEGRATED.md#mixed-equipment).
+Three outstanding commands might sound like a backlog. In fact the
+dispatcher was driving two receivers and a Roku independently. Meanwhile
+the other Roku adapter released a hold in the room the user had just left.
+Four equipment exchanges across two rooms overlapped within about 49 ms.
+The fourth needed no queue entry at all.
+
+**The value of keeping the Dumb Queue dumb.** Admission, pending and active
+counts, retirement, cancellation bookkeeping, capacity and timing metadata
+are useful regardless of the equipment. None requires the queue to
+interpret a gesture, understand a Custom Action or choose transport policy.
+
+- The Dumb Queue accounts for the work.
+- The dispatcher determines when.
+- The device router determines where.
+- The device adapter determines how.
+
+**Capacity is a safeguard.** The 128 places leave room for bursts,
+concurrent operations and delayed work. Ordinary trials rarely exceeded
+one or two outstanding entries and the highest observed peak was four.
+During sustained mixed operation, 120 exchanges completed without reported
+failures at a peak of two entries and 1.68% average process CPU. Low
+occupancy is a good result. The queue earns its keep even when little
+waits in it.
+
+**Fulfillment of a design intention.** The Clonker 10000 already had the
+separation it needed. A more capable execution environment lets the
+Clonker 20000 realize more of that original design with the same simple
+idea.
+
+*Same Monster. Bigger Brain.*
+
 ## Action Dispatcher
 
 Construct [Dispatcher(config, executor, capacity=128, feedback=None)](../clonker/actions.py)
