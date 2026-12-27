@@ -1,10 +1,13 @@
 # Chapter 10 — Assembling the Monster
 
-**Assignment 045 submitted for owner and engineering review.** The
-[assembly investigation](investigations/045_APPLICATION_ASSEMBLY.md) proposes
-lifecycle, save and activation, CONFIG administration and qualification.
-No implementation, deployment or new qualification. Next, review the
-open decisions before authorizing a bounded implementation assignment.
+**Assignment 045 revised for review in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
+The owner broadly endorsed the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
+Introduce runtime RUN/CONFIG requests in lifecycle work, then exercise
+real listener transitions with the server. Direct trusted-LAN HTTP on
+9090 in CONFIG only. Target the deployed Pi (recorded CPython 3.13.5),
+verify its environment before dependency selection. Review signal mapping,
+listener limits and recovery budgets. Implementation awaits authorization.
+No deployment or new qualification.
 
 **044 merged in PR #50.** The [readability review](investigations/044_READABILITY.md)
 records approved A1–A5 and normalized AST equivalence, no execution rerun.

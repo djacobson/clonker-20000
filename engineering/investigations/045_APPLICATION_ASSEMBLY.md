@@ -17,8 +17,11 @@ and the [roadmap](../decisions/CHAPTER_ROADMAP.md) establish the single loop,
 division of responsibilities, bounded execution, durable v5 storage,
 CONFIG boundary, familiar editor and application-before-LG sequence. The
 owner also approved retaining generic pairing with implementation deferred.
-The specific mechanisms, budgets, failure policy and work packages below
-are recommendations. No departure from those decisions or modification
+Owner review broadly endorsed the architecture, persistence before retirement,
+failure handling, compatibility, pairing accommodation, Test Remote and
+sequence. Direct LAN access and early runtime switching are requirements.
+Signal mapping, budgets and library selection remain proposals.
+No departure from those decisions or modification
 of qualified execution internals is requested.
 
 ## Evidence and limits
@@ -37,8 +40,16 @@ original room. Private logs were outside this review. Retain the
 timely complete response evidence on the same attempt. Status alone cannot
 establish acceptance. [044](044_READABILITY.md) found normalized AST
 equivalence across 16 modules against `daea84d` after five presentation
-edits. No new execution evidence there or here. Neither production assembly
-nor Python 3.11 integration inherits a pass.
+edits. No new execution evidence there or here. Production integration remains unqualified.
+
+Target the deployed Pi. Python 3.11 was a planning reference only.
+Add another interpreter only for a demonstrated compatibility need.
+Before dependency installation David should verify the [recorded
+platform](../../docs/PLATFORM.md) against the Pi. Confirm Raspberry Pi OS
+Lite release (Debian 13.8 Trixie), architecture and userland (64-bit
+aarch64), kernel (6.18.65+rpt-rpi-v8), service interpreter path and
+version (CPython 3.13.5), project virtual environment, installer target
+and free storage. Record drift before selecting packages.
 
 ## Production inventory and ownership
 
@@ -64,7 +75,7 @@ background queue pump or import from engineering probes.
 
 ```text
 python -m clonker.main (+)   asyncio.run once
-  ├─ settings, stop event, admission flag, single save task
+  ├─ settings, stop event, mode requests, separate gates, single save task
   ├─ device_config / config_json → system.storage (+ durable write)
   ├─ active document + revision + Config
   │    ├─ Controls → Dispatcher [owns Dumb Queue] ← explicit-room submit
@@ -90,20 +101,60 @@ python -m clonker.main (+)   asyncio.run once
    Router construction prepares owners for routes. No eager connectivity
    checks. Select first configured room, including a valid Fidget room.
    Keep lightweight feedback separate from equipment verification.
-3. In CONFIG set up the runner and bind before declaring ready. Unwind
-   acquired resources on partial startup or bind failure. RUN creates no
-   admin site, including on configuration failure. Open admission only
-   after publication and a final stop check. Await stop without polling.
-   Until GPIO, RUN can wait idle. Exercise its input callback from an
-   external engineering fixture in-process, never a hidden RUN endpoint.
-   Switch modes by orderly stop and explicit relaunch for now. This costs
-   session reuse across mode changes. Ordinary room changes never restart.
-4. Stop synchronously gates all producers and saves, then stop accepting
-   sockets, reject late handlers including keep-alive requests, cancel
-   pairing and settle any owned save before dismantling its resources.
-   Keep a single closer even on simultaneous signal and save. Finish runner
-   cleanup. Apply the same retirement below on exceptions. Log primary
-   failure first and grouped cleanup failures separately.
+3. Unwind partial graph construction on error. Otherwise publish once,
+   check stop and open ordinary command admission. Start without a site
+   and apply the CLI choice (default RUN) via the runtime request path.
+   Before GPIO, exercise RUN via an in-process engineering input fixture.
+   No hidden RUN endpoint.
+
+### Runtime mode ownership
+
+Introduce synchronous `request_mode(RUN)` and `request_mode(CONFIG)` on
+the application loop in assignment 1. Recommend Linux
+`loop.add_signal_handler` callbacks requesting CONFIG on SIGUSR1 and
+RUN on SIGUSR2. They need no new service. Check service signal conflicts
+and install before announcing readiness because unhandled signals can
+terminate the process. Later GPIO can call the same interface. No toggle
+or async lifecycle work in callbacks. Signals may coalesce or arrive out
+of send order. Observe achieved mode before sending dependent requests.
+
+Main keeps desired and actual mode, one wake Event and one coroutine
+owning transitions. Record the latest delivered request and wake it.
+Clear the event before reading desired mode, serialize operations and
+recheck stop and intent after awaits. Ignore settled repeats. An invalidated site always needs teardown,
+even when desired and actual mode match again. Once exit
+starts, complete cleanup even if CONFIG is requested again, then rebind.
+Log actual mode separately from requests. No state-machine framework.
+
+- **Enter CONFIG.** Gate web requests until runner setup and site start
+  succeed and CONFIG is still wanted. Reverse requests or stop during
+  startup require cleanup before publication of another mode. Allow 5 s
+  for startup, then cancel and settle startup and clean partial resources
+  within a separate 5 s cleanup budget. On port conflict, address loss
+  or timeout report failure, return to RUN after verified cleanup and
+  wait for a fresh CONFIG request. No retry loop or wider bind. Ordinary
+  controls remain available.
+- **Leave CONFIG.** Immediately invalidate the site's admission flag on
+  a RUN request. Stop accepting sockets. Reject late keep-alive requests
+  and check the original site's flag after body reads before mutation.
+  Cancel future pairing sessions, drain or cancel bounded handlers and
+  clean the runner. Discard unclaimed submissions. A claimed save remains
+  application-owned through settlement even on browser disconnect. Finish
+  it under the save policy before declaring RUN or rebinding. Reload on
+  next visit if the reply was lost. Existing Remote tickets belong to
+  dispatch. Confirm socket closure before declaring RUN. If cleanup
+  cannot establish closure, keep admin disabled, prohibit rebinding and
+  escalate to bounded shutdown.
+- **Ordinary transitions** never reload configuration, rebuild owners,
+  reset selection or predictions, interrupt accepted commands or retire
+  persistent connections. Normal idle expiry continues. Only a changed
+  save invokes replacement and pauses ordinary commands. Its completion
+  can reopen ordinary input in either mode but cannot reopen web admission.
+- **Full shutdown.** SIGTERM and SIGINT latch stop, close both gates and
+  wake the same coroutine. Ignore subsequent requests. Finish any web
+  cleanup underway, settle the owned save under stop rules and retire
+  the graph exactly once. Use this order on fatal errors too. Record
+  primary failure before secondary cleanup errors.
 
 **Retirement barrier.** Stop new edges, allow existing releases to reach
 their captured controls. Call `await dispatcher.close()` then
@@ -255,26 +306,33 @@ Paths below are relative to firmware/clonker.
 ## CONFIG administration
 
 Recommend [aiohttp.web](https://docs.aiohttp.org/en/stable/web_reference.html)
-with a maintained Python 3.11-compatible release, `AppRunner`, `TCPSite`,
-site stop and runner cleanup in the existing loop. Avoid a nested
-`run_app`. One direct dependency brings transitive packages (including
-multidict, yarl and frozenlist). Check patched versions, ARM wheel or OS
-package availability, install size, idle RSS and CPU on the actual Pi OS
-Lite image and both interpreter targets before adoption. No install here.
+with a maintained release compatible with the verified Pi environment.
+Use `AppRunner` and `TCPSite` on the existing loop, stopping the site and
+cleaning the runner per CONFIG visit. Avoid a nested `run_app`. Check
+transitive packages (including multidict, yarl and frozenlist), security
+updates, ARM wheel or OS package availability, install size, idle RSS and
+CPU on the deployed platform before adoption. No install here.
 Standard library http.server is synchronous and raw asyncio streams would
 make the project own parsing. An ASGI server plus framework adds lifecycle
 integration for two pages. Outbound `net/http.py` keeps all device ownership.
 
 Proposed limits to measure on Pi:
 
-- Bind only loopback on an unprivileged port (suggest 8080), access from
-  the owner's browser via authenticated SSH forwarding. Assume trusted
-  local accounts. Do not expose plaintext credentials on the LAN. Enforce
-  allowed Host and same-origin browser POST Origin, no CORS, no framing,
-  no referrer, no-store, fixed asset paths and methods. Render untrusted
-  strings as text. Disable access/body logging and debug tracebacks.
-  Never forward documents to external recipe services. Treat imported
-  endpoints as privileged network destinations requiring owner review.
+- Preserve direct CONFIG access at `http://<pi-host>:9090/` (historical
+  `net/web.py:41`). Bind the trusted private LAN address and restrict
+  ingress to the household subnet. Check IPv4 and IPv6. No public or guest
+  access, internet forwarding or public tunnels. Optional engineering
+  loopback binding. No SSH, login service or certificates required.
+- Any reachable client can read and change configuration and issue
+  commands. Plaintext HTTP exposes credentials including client keys to
+  traffic observers and permits tampering. Use CONFIG only on a trusted
+  LAN. Return to RUN promptly. Browser checks cannot authenticate clients.
+- Allow only configured Pi names or addresses and port in Host. Require
+  matching same-origin Origin on POST, reject missing/null or foreign
+  origins, ignore forwarded headers and disable CORS. Prevent framing,
+  set no-referrer and no-store, restrict routes and methods and render
+  untrusted strings as text. Suppress access/body logs and tracebacks.
+  Never forward documents to recipe services. Review imported endpoints.
 - Require JSON on document/pair POST. Allow 256 KiB plus 1 KiB envelope
   for revision, separately enforce codec limits on document and output,
   512 bytes for pairing, empty action body. Reject compressed bodies
@@ -289,8 +347,8 @@ Proposed limits to measure on Pi:
   cannot bound pre-header trickles or all sockets. Test slow headers,
   stalled readers and disconnects against the pinned runner. Verify
   parser limits, process FD ceiling and isolation before widening access.
-  Loopback plus SSH is part of this proposal. LAN service would require
-  separate authentication, encryption and connection-limit review.
+  Verify subnet isolation and absence of internet exposure before
+  household use. If network trust is uncertain, keep CONFIG off.
 
 ### Browser contract inventory
 
@@ -391,9 +449,9 @@ earlier evidence.
 
 | Order and prerequisite | Scope and production files under clonker | Automated exit evidence | Live need and principal risk |
 |---|---|---|---|
-| 1. Lifecycle after mode and stop decisions | main.py composes existing modules, startup reads, shared admission, signals, teardown. CONFIG initially has no site | Subprocess signals and partial startup failures, simulated input, real loopback owners, empty and full shutdown. No leaked tasks or late admission | No devices. Risk of losing releases or closing under active writers |
+| 1. Lifecycle after work authorization | main.py composes existing modules, startup reads, request_mode, separate gates, signals and teardown. Use a test-only listener double until 3 | Subprocess mode and stop signals, overlapping requests and partial startup failures, simulated input, real loopback owners, empty and full shutdown. No leaked tasks or late admission | No devices. Risk of losing releases or closing under active writers |
 | 2. Save after 1 and failure-policy review | system/storage.py durable helper, device_config.py document loading if needed, main.py serialized replacement | Fault matrix below, unchanged identity, deterministic concurrent submissions, original-target release before publication. Every outcome distinguishes disk and runtime | No devices. Risk of split state or duplicate ownership |
-| 3. Administration after 2 and access/dependency approval | admin_web.py, www/index.html, main.py and project dependency declaration. Editor, pairing errors and runner lifecycle | Real browser round trips on loopback, hostile requests, disconnect and bind recovery, Pi package and idle measurements. RUN unreachable and logs clean | Pi OS smoke only. Risk of credential exposure and loop stalls |
+| 3. Administration after 2 and platform and dependency review | admin_web.py, www/index.html, main.py and project dependency declaration. Editor, pairing errors and runner lifecycle | Actual runtime site transitions, loopback and direct LAN browser checks, hostile requests, disconnect and bind recovery, Pi package and idle measurements. RUN unreachable and logs clean | Pi OS smoke only. Risk of credential exposure and loop stalls |
 | 4. Remote after 3 | www/remote.html, admin_web.py and main.py submit callback | Browser to real dispatcher to loopback peers, malformed/stale calls, overload and no-op. Same owner identity and unchanged local room proven | No devices until 5. Risk of bypassing ordering or confusing admission with delivery |
 | 5. Integration after 1–4 and owner-approved fixtures | Engineering tests and evidence only expected. Review any production fixes separately | Full regression on recorded revisions, repeat mode/save/failure matrix, resource comparison and recovery report | Pi and both device families below. Close only with observed outcomes, unresolved anomalies dispositioned and owner review |
 
@@ -404,8 +462,8 @@ platform references when implementation changes what is true.
 ## Integrated qualification plan
 
 **Automated, no equipment.** Record build, interpreter, OS, dependency
-versions, fixture revision and individual results. Run on Python 3.11 and
-the deployed Pi interpreter. Use private disposable paths and synthetic
+versions, fixture revision and individual results. Run on the verified Pi runtime.
+Use private disposable paths and synthetic
 credentials. Exercise clean, missing, malformed, oversized, truncated and
 all-invalid loads, valid .bak.old alone, repeated backup recovery, disk
 drift, read-only, full disk and errors at write, flush, file fsync,
@@ -430,6 +488,28 @@ oversize, origin rejection, repeated CONFIG launches, port conflicts,
 keep-alive shutdown and refused RUN connections. Use Fidget inputs to
 prove absence of traffic.
 
+**Runtime transitions.** In package 1 test the interface directly and
+with subprocess signals. In package 3 repeat with the real server.
+Start in each mode. Cycle RUN → CONFIG → RUN 50 times in one process,
+including duplicate requests, reversal during bind, re-entry during
+drain and both stop signals during each phase. Check actual mode after
+each settled request. Expect exactly one site in CONFIG, no listener
+or surviving keep-alive access in RUN and no growth in tasks, sockets
+or descriptors. Verify direct LAN port 9090 access from a trusted browser,
+reject wrong Host and missing or foreign POST Origin, inspect network
+isolation and check logs for secrets.
+
+Hold a port busy, simulate unavailable address and slow startup, release
+the conflict and retry explicitly. Verify control progress through failure
+and no orphan bind. Force failed cleanup and verify bounded escalation.
+Switch mid-recipe and during a held gesture. Compare graph identity,
+selection, predicted next toggle, step ordering, original release and
+TCP/HTTP reuse inside idle lifetime. Race exit with a partial body,
+claimed save, second save, failed write and stop during fsync. Verify
+one writer, no stale handler admission after re-entry, correct revision
+on reload and no double retirement. Only changed activation or shutdown
+should cancel unrelated work.
+
 **Actual Pi and equipment, future authorization only.** Use a reviewed
 private test copy and a separate engineering driver for normalized events
 where needed. No production test routes. Preflight exact device mappings,
@@ -450,12 +530,12 @@ check equipment manually. Never advance automatically.
 
 | Token | Deadline | Owner action and authorized next step |
 |---|---|---|
-| `READY` | 120 s | Verify targets, safe levels, menus, fixture and recovery remote. Permit RUN Denon volume-down and Roku navigation via normalized input, then SIGTERM |
-| `RUN_OK` | 60 s | Confirm expected movement and stop. Permit CONFIG launch and listener check |
-| `WEB_READY` | 120 s | Open forwarded editor and Remote, verify rooms and unavailable pairing. Permit browser actions and refresh workload |
-| `WEB_OK` | 120 s | Use Remote for reviewed Denon down, Roku navigation and safe recipe, refresh during wait, check effects. Permit unchanged and stale saves during repeated commands within idle lifetime |
+| `READY` | 120 s | Verify targets, safe levels, menus, fixture and recovery remote. Permit RUN Denon volume-down and Roku navigation via normalized input, then wait for confirmation |
+| `RUN_OK` | 60 s | Confirm movement ended. Permit runtime CONFIG entry and listener check in the same process |
+| `WEB_READY` | 120 s | Open LAN editor on port 9090 and Remote, verify rooms and unavailable pairing. Permit browser actions and refresh workload |
+| `WEB_OK` | 120 s | Use Remote for reviewed Denon down, Roku navigation and safe recipe, refresh during wait, check effects. Permit unchanged and stale saves, then RUN and CONFIG requests during repeated commands within idle lifetime |
 | `CHANGE_OK` | 90 s | Verify no interruption and review changed test mapping. Permit controlled save during a recipe wait and captured Sunroom Right hold after selection moves to Den |
-| `RELEASED` | 60 s | Confirm Sunroom stopped without movement at the new target. Permit one reviewed new-route click, SIGINT, restart into RUN and CONFIG port refusal check |
+| `RELEASED` | 60 s | Confirm Sunroom stopped without movement at the new target. Permit one reviewed new-route click, runtime RUN request, port refusal check and SIGINT |
 | `DONE` | 120 s | Confirm new target, stopped motion and restored safe equipment settings. Verify test copy isolated and review shutdown evidence |
 
 If the overlap is missed, record insufficient exposure. Use event evidence
@@ -465,21 +545,15 @@ targets. Never infer that a failed release reached the device.
 
 ## Decisions required and remaining risks
 
-David's review is requested before implementation:
-
-1. Approve startup-only mode selection and offline recovery when all files
-   fail, or require a restricted recovery editor. Approve loopback/SSH,
-   aiohttp evaluation and retiring browser clock controls.
-2. Approve persistence before cancellation, interrupting pending recipes,
-   resetting predictions, retaining room where possible and stopping on
-   uncertain durability or failed cleanup. Confirm operator recovery and
-   stop budgets after measuring Pi storage and release tails.
-3. Confirm the required Remote revision header and Linux editor size
-   change. Verify both historical recipe workflows and browser usability
-   before declaring compatibility. Decide acceptable latency limits from
-   RUN measurements before live signoff.
-4. Authorize work packages and later approve exact private fixtures and
-   interaction script. No live or deployment authority follows from this plan.
+- Confirm private bind address, allowed names and trusted subnet locally.
+  Verify the Pi baseline before choosing an aiohttp release. Check parser
+  protections and slow-client resource use on that version.
+- Confirm SIGUSR mappings against service conventions. Measure listener
+  and storage deadlines and release tails before fixing stop budgets.
+  Set acceptable latency limits from RUN observations.
+- Authorize the first work package separately. Later approve exact private
+  fixtures and interaction script. No deployment or live authority follows
+  from this plan.
 
 Keep [deferred choices](../DEFERRED_ENHANCEMENTS.md) intact. GPIO will
 feed Controls, OLED will consume feedback and future Flight Recorder
