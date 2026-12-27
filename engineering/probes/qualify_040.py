@@ -86,6 +86,8 @@ class Trial(DeviceRouter):
         self.stage = stage
         self.events = []
         self.failed = False
+        self.down_result = asyncio.Event()
+        self.up_result = asyncio.Event()
         self.shutdown_errors = {}
         self.d = Dispatcher(config, self, feedback=self.result)
         self.wake = self.d.wake
@@ -104,6 +106,8 @@ class Trial(DeviceRouter):
         self.log("result", action=op.action_id, step=op.step, room=op.room.name,
                  outcome=result.outcome.name, direction=op.direction,
                  error=type(result.error).__name__ if result.error else None)
+        if op.promotion:
+            self.down_result.set()
         if result.outcome != Outcome.ACCEPTED:
             self.failed = True
 
@@ -125,10 +129,17 @@ class Trial(DeviceRouter):
         previous = session.last
         result = await super()._request(session, method, target)
         attempt = session.last
+        if target.startswith(b"/keyup/"):
+            self.up_result.set()
         if attempt is not previous:
             self.log("http", path=target.decode(), started=attempt.started,
                      destination=self.destinations[session],
                      generation=attempt.generation, reused=attempt.reused,
+                     raw=attempt.outcome, phase=attempt.phase, trace=attempt.trace,
+                     error=attempt.error, retirement=attempt.retirement,
+                     possible_send=attempt.possible_send, received=attempt.received,
+                     validated=attempt.validated_at, deadline=attempt.deadline,
+                     cleanup=attempt.cleanup, cleanup_error=attempt.cleanup_error,
                      status=attempt.status, outcome=result.outcome.name,
                      release=owner.last_release if target.startswith(b"/keyup/") else None)
         if result.outcome != Outcome.ACCEPTED:
@@ -194,9 +205,34 @@ class Trial(DeviceRouter):
                     for action in tuple(self.c._pressed):
                         self.release(action)
                 finally:
-                    await self.shutdown("router", self.close)
-                self.log("closed", **resources())
+                    await self.close_router()
         self.check()
+        if self.stage in ("cancel", "shutdown"):
+            end = self.events[-1]
+            if (end["debt"] or end["fenced"] or end["cleanup"] != "closed"
+                    or end["queue"]["outstanding"] or end["queue"]["pending"]):
+                raise RuntimeError("Incomplete shutdown")
+            tail = (["/keypress/Home"] if self.stage == "cancel" else
+                    ["/keypress/Left", "/keydown/Left", "/keyup/Left"])
+            self.require_paths(0, ["/keypress/Right", "/keypress/Right",
+                                   "/keydown/Right", "/keyup/Right", *tail])
+
+    async def close_router(self):
+        try:
+            await self.shutdown("router", self.close)
+        finally:
+            self.log("closed", queue=self.d.status(), **resources())
+            if self.stage in ("cancel", "shutdown"):
+                self.record_cleanup()
+
+    def record_cleanup(self):
+        session, = self.destinations
+        owner = self._roku[session.endpoint]
+        op = session.last_retirement
+        self.events[-1].update(debt=bool(owner.button or owner.volume or owner.unknown),
+                               fenced=session.recovery_required,
+                               cleanup=op.cleanup if op else None,
+                               cleanup_error=op.cleanup_error if op else None)
 
     async def shutdown(self, component, close):
         try:
@@ -213,6 +249,66 @@ class Trial(DeviceRouter):
                 or any(e["event"] in ("admitted", "execute", "http", "tcp", "result")
                        for e in self.events)):
             raise RuntimeError("Unexpected Fidget work")
+
+    def require_paths(self, start, expected):
+        self.check()
+        rows = [e for e in self.events[start:] if e["event"] == "http"]
+        if ([e["path"] for e in rows] != expected
+                or any(e["destination"] != self.d.room.name or e["raw"] != "complete"
+                       or e["outcome"] != "ACCEPTED" for e in rows)):
+            raise RuntimeError("Unexpected HTTP sequence or target")
+
+    async def establish(self, key):
+        action = "nav-" + key.lower()
+        start = len(self.events)
+        self.down_result.clear()
+        self.input(self.c.press, action)
+        await self.drain()
+        await self.down_result.wait()
+        await self.drain()
+        self.require_paths(start, ["/keypress/" + key, "/keydown/" + key])
+        gesture = self.c._gestures[action]
+        owner = gesture.target
+        if (gesture.down is None or not owner.owns_button(gesture.down)
+                or owner.button.key != key or owner.button.releasing):
+            raise RuntimeError("Missing established hold")
+        self.log("owned", key=key, destination=self.destinations[owner.session],
+                 due=gesture.due, queue=self.d.status())
+
+    async def cancel_right(self):
+        action = "nav-right"
+        ticket = self.input(self.c.press, action)
+        gesture = self.c._gestures[action]
+        await self.drain()
+        armed = (gesture.tap is ticket and self.c._gestures.get(action) is gesture
+                 and gesture.timer is not None and not gesture.timer.cancelled()
+                 and gesture.down is None)
+        if armed:
+            self.require_paths(0, ["/keypress/Right"])
+        self.log("tap_retired", due=gesture.due, armed=armed, queue=self.d.status())
+        if not armed or asyncio.get_running_loop().time() >= gesture.due:
+            # run() supplies the release edge and closes both owners on failure.
+            self.shutdown_errors["coverage"] = "missed pre-promotion window"
+            raise RuntimeError("Missed pre-promotion window")
+        self.log("cancel", key="Right")
+        self.d.cancel()
+        self.release(action)
+        await self.drain()
+        if not gesture.timer.cancelled():
+            raise RuntimeError("Promotion timer survived cancellation")
+
+        await self.establish("Right")
+        self.log("cancel", key="Right")
+        self.d.cancel()
+        self.release(action)
+        await self.drain()
+        await self.up_result.wait()
+        self.check()
+        if gesture.target.button or gesture.target.unknown or gesture.target.session.recovery_required:
+            raise RuntimeError("Right release unresolved")
+        self.require_paths(0, ["/keypress/Right", "/keypress/Right",
+                               "/keydown/Right", "/keyup/Right"])
+        self.log("released_hold", key="Right", queue=self.d.status())
 
     async def sequence(self):
         stage, c, send = self.stage, self.c, self.input
@@ -288,19 +384,11 @@ class Trial(DeviceRouter):
             if c._pressed:
                 raise RuntimeError("Unreleased Fidget input")
         elif stage in ("cancel", "shutdown"):
-            for delay in (.09, .45):
-                send(c.press, "nav-right")
-                await asyncio.sleep(delay)
-                self.log("cancel", queue=self.d.status())
-                self.d.cancel()
-                self.release("nav-right")
-                await self.drain()
-                await asyncio.sleep(.35)
+            await self.cancel_right()
             if stage == "cancel":
                 send(c.activate, "home")
             else:
-                send(c.press, "nav-left")
-                await asyncio.sleep(.45)
+                await self.establish("Left")
         elif stage == "sustain":
             c.scroll(1)
             for i in range(60):
@@ -545,6 +633,11 @@ async def live(stage, config, output):
     complete = False
     try:
         await trial.run()
+        if stage in ("cancel", "shutdown"):
+            for name in ("descriptors", "sockets", "tasks"):
+                if trial.events[0][name] != trial.events[-1][name]:
+                    trial.shutdown_errors["resources"] = name
+                    raise RuntimeError("Resource count changed")
         complete = True
     finally:
         print(write_report(trial, output, complete), "Evidence", output.name)

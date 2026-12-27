@@ -5,6 +5,7 @@
 """Single-loop, single-owner ordinary HTTP/1.1 over numeric IPv4.
 
 Consume the final response even when discarding its body. Never replay.
+Cancellation propagates even when an in-budget exchange already completed.
 The adapter owns status policy, release obligations and endpoint selection.
 Keep the owner until retirement completes. A stalled writer or failed close
 blocks replacement. Public httpcore state cannot exclude buffered surplus.
@@ -59,6 +60,7 @@ class Operation:
     send_failed: bool = False
     status: int | None = None
     received: int = 0
+    validated_at: float | None = None
     elapsed: float = 0
     outcome: str = "pending"
     error: str = ""
@@ -280,7 +282,7 @@ class Session:
             op.generation = self.generation
             writer = self._loop.create_task(self._exchange(op, method, url, headers, body, discard))
             await asyncio.wait({writer}, timeout=op.deadline - self._loop.time())
-            if not writer.done() or self._loop.time() >= op.deadline:
+            if not writer.done():
                 raise TimeoutError("HTTP deadline")
             result, close = writer.result()
             if not self.persistent or close or self._stale():
@@ -295,7 +297,13 @@ class Session:
             op.event = 9102 if isinstance(exc, asyncio.CancelledError) else 9101
             op.outcome = "cancelled" if isinstance(exc, asyncio.CancelledError) else "failed"
             if self._connection:
-                self._retire(op.outcome, writer)
+                reason = op.outcome
+                # Snapshot before retirement can yield. Never wait for a reply
+                # after cancellation or mistake a parsed head for completion.
+                if (isinstance(exc, asyncio.CancelledError) and writer is not None
+                        and writer.done() and not writer.cancelled() and writer.exception() is None):
+                    op.outcome = "complete"
+                self._retire(reason, writer)
                 try:
                     await self._observe(self.limits.cleanup)
                 except RetirementError as error:
@@ -349,4 +357,10 @@ class Session:
                     data.extend(chunk)
             if length is not None and op.received != length:
                 raise httpcore.RemoteProtocolError("length mismatch")
-            return Response(response.status, tuple(response.headers), None if discard else bytes(data)), close
+            result = Response(response.status, tuple(response.headers), None if discard else bytes(data))
+
+        # Include stream exit in the budget, exclude waiter scheduling latency.
+        op.validated_at = self._loop.time()
+        if op.validated_at >= op.deadline:
+            raise TimeoutError("HTTP deadline")
+        return result, close
