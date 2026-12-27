@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup and retirement. Physical acquisition remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition remains planned.
 
 ## From input to equipment
 
@@ -407,13 +407,35 @@ actual file before transferring it back. Compact serialization with
 `config_json.to_json` may help, but a file still exceeding 16 KiB cannot
 be loaded there.
 
-Future unchanged saves should leave operation alone. Changed saves may
-interrupt controls while preserving cancellation, release handling and
-durability. Editing, saving and live activation remain separate future work.
+### Runtime replacement
+
+A trusted CONFIG visit calls `await requests.save(visit, revision, raw)`
+with the active editor token and bounded UTF-8 document bytes. The caller
+separates the revision from the document. Check `requests.admin is visit`
+after awaits before admitting administrative actions. One application task
+owns a claimed save through disconnect and mode reversal. RUN invalidates
+the visit immediately. Cleanup and save settlement precede RUN achievement
+or another visit. The production CLI still supplies no administrative site.
+
+Compare normalized canonical bytes with the active document and check the
+best validated disk candidate even for unchanged saves. Unchanged leaves
+files, sessions, gestures and predictions alone. Keep external edits offline.
+For a change, assemble an idle graph, gate admissions, recheck disk and
+[write durably](PLATFORM.md#configuration-storage). Accepted work continues
+and releases reach the original controls. After primary durability close
+the old dispatcher then router. Publish the new graph together on the loop,
+retaining the selected room ID if present, otherwise choosing the first.
+Predictions and recipe selection start fresh. Future physical inputs must
+consume held edges through neutral before accepting new presses.
+
+A definite pre-install failure keeps the original graph. Uncertain writes
+or a durable save without activation require controlled exit and inspection.
+Shutdown supersedes publication. Never replay or roll back automatically.
+See the [result contract and recovery cases](../engineering/investigations/047_CONFIGURATION_PERSISTENCE.md).
 
 ## Linux design choices
 
-Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Libraries, module layout and activation sequence remain open.
+Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core.
 
 One owner drives each persistent TCP stream, including receive maintenance while idle. The Linux application uses nonblocking Session with EVENT readiness by default to avoid periodic idle polling. Engineers can select POLL at initialization for comparison and troubleshooting. Both share the same transport. Standalone use requires no asyncio loop and retains NativeSession for timeout and blocking investigations. Keep both timeout and blocking calls off the application loop even after readiness. True blocking can stall the owner and delay cancellation indefinitely. Wakeups must cover absolute deadlines even without socket activity. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 

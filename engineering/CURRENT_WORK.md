@@ -1,13 +1,19 @@
 # Chapter 10 — Assembling the Monster
 
-**046 implemented for owner and engineering review.**
+**047 implemented for owner and engineering review.**
+[Persistence evidence and recovery](investigations/047_CONFIGURATION_PERSISTENCE.md)
+cover the application save interface, durable replacement and loopback
+activation. Next planned work is the CONFIG server and editor after approval.
+
+**046 approved and merged in [PR #52](https://github.com/djacobson/clonker-20000/pull/52).**
+Cloud review passed 297/297 and 32/32 with loopback enabled.
 [Lifecycle evidence](investigations/046_APPLICATION_LIFECYCLE.md) covers
 Cloud regression, simulated administration, loopback owners and subprocess
 signals. CONFIG has no listener yet. No deployment or new equipment qualification.
 
 **045 approved and merged in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
 Follow the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
-Persistence and replacement need separate authorization. Preserve direct
+Preserve direct
 trusted-LAN access on 9090 in CONFIG for future server work. Verify the
 deployed Pi (recorded CPython 3.13.5) before selecting dependencies and
 measure provisional shutdown budgets there.

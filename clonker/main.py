@@ -2,11 +2,13 @@
 # clonker/main.py
 # Clonker Designed by David Jacobson
 
-"""Compose one fixed execution graph on the Linux application loop.
+"""Compose one active execution graph on the Linux application loop.
 
 Inputs notify Requests synchronously. Only the loop's mode owner starts
 and retires administrative visits. Device cleanup remains with dispatch
-and the router, independent of ordinary mode changes.
+and the router, independent of ordinary mode changes. A claimed save
+outlives its requester. Only a durable primary and a clean retirement
+permit publication of a prepared replacement.
 """
 
 import argparse
@@ -20,7 +22,7 @@ from clonker import config_json, device_config
 from clonker.actions import Dispatcher
 from clonker.controls import Controls
 from clonker.device_router import DeviceRouter
-from clonker.system.storage import read_validated
+from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 
 RUN, CONFIG = "run", "config"
 # Provisional seconds pending measurements on the controller.
@@ -35,12 +37,16 @@ class Candidate(NamedTuple):
     config: device_config.Config
 
 
-def _candidate(raw):
+def _candidate(raw, *, saving=False):
     data = config_json.from_json(raw)
     try:
         canonical = config_json.to_json(data).encode("utf-8")
     except ValueError:
         _log.error("Cannot represent configuration within editor limits")
+        if saving:
+            # A schema-valid external document may contain edits the editor
+            # cannot represent. Do not silently replace it from a fallback.
+            raise RuntimeError("Incompatible disk document") from None
         raise
     return Candidate(data, canonical, config_json.revision(data), device_config.prepare(data))
 
@@ -50,6 +56,46 @@ class Graph(NamedTuple):
     router: DeviceRouter
     dispatcher: Dispatcher
     controls: Controls
+
+
+class SaveResult(NamedTuple):
+    """Revision identifies active content on success or durable inactive content."""
+
+    status: str
+    revision: str | None = None
+    phase: str | None = None
+
+    @property
+    def saved(self):
+        if self.status == "uncertain":
+            return None
+        return self.status in ("saved", "inactive")
+
+
+def _check_disk(path, expected):
+    disk = read_validated(path, config_json.MAX_CONFIG_BYTES,
+                          lambda raw: _candidate(raw, saving=True), strict=True)
+    return disk.canonical == expected
+
+
+def _persist(path, previous, proposed):
+    """Worker boundary. Return only outcome and credential-free phase."""
+    try:
+        matches = _check_disk(path, previous)
+    except (OSError, RuntimeError):
+        return "failed", "recheck"
+    if not matches:
+        return "conflict", "disk"
+    for name, destination, contents in (
+        ("backup", path.with_name(path.name + ".bak"), previous),
+        ("primary", path, proposed),
+    ):
+        try:
+            replace_bytes(destination, contents, _candidate)
+        except WriteFailure as error:
+            status = "failed" if error.replaced is False else "uncertain"
+            return status, f"{name} {error.phase}"
+    return "durable", None
 
 
 class Requests:
@@ -67,12 +113,16 @@ class Requests:
         self.startup = None
         self.invalidated = False
         self.pending_cleanup = None
+        self.saving = self.writer = None
+        self.writer_revision = None
+        self.conflict = self.retiring = self.failed = False
         self.request_mode(mode)
 
     @property
     def admin(self):
         """Only the current, fully started visit may admit requests."""
-        return self.site if self.actual == CONFIG and not self.invalidated else None
+        if self.accepting and self.actual == CONFIG and not self.invalidated:
+            return self.site
 
     def request_mode(self, mode):
         if self.deadline is not None:
@@ -93,6 +143,101 @@ class Requests:
             self.invalidated = True
             self.wake.set()
             _log.info("Shutdown requested")
+
+    async def save(self, visit, revision, raw):
+        """Submit immutable v5 JSON bytes, with editor revision supplied separately."""
+        if (visit is None or self.site is not visit or self.actual != CONFIG
+                or self.invalidated or self.conflict):
+            return SaveResult("conflict")
+        if self.saving is not None and not self.saving.done():
+            return SaveResult("busy")
+        if not isinstance(revision, str) or revision != self.active.candidate.revision:
+            return SaveResult("revision")
+        if not isinstance(raw, bytes) or len(raw) > config_json.MAX_CONFIG_BYTES:
+            return SaveResult("invalid")
+        self.saving = asyncio.create_task(self._save(raw))
+        return await asyncio.shield(self.saving)
+
+    async def _write(self, previous, candidate, deadline):
+        if self.deadline is not None:
+            return "failed", "stopping"
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            return "failed", "file budget"
+        # Keep a separate handle even if the save reports uncertainty.
+        self.writer_revision = candidate.revision
+        self.writer = asyncio.create_task(asyncio.to_thread(
+            _persist, self.path, previous, candidate.canonical))
+        done, _ = await asyncio.wait([self.writer], timeout=remaining)
+        if not done:
+            return "uncertain", "writer timeout"
+        writer, self.writer = self.writer, None
+        return writer.result()
+
+    async def _save(self, raw):
+        old = self.active
+        previous = old.candidate.canonical
+        try:
+            candidate = _candidate(raw)
+        except (ValueError, TypeError, RecursionError):
+            return SaveResult("invalid")
+        deadline = asyncio.get_running_loop().time() + READ
+        try:
+            async with asyncio.timeout_at(deadline):
+                matches = await asyncio.to_thread(_check_disk, self.path, previous)
+        except (OSError, RuntimeError):
+            return SaveResult("failed", phase="read")
+        if not matches:
+            self.conflict = True
+            return SaveResult("conflict", phase="disk")
+        if candidate.canonical == previous:
+            return SaveResult("unchanged", candidate.revision)
+        if self.deadline is not None:
+            return SaveResult("failed", phase="stopping")
+        try:
+            replacement = await _build(self, candidate)
+        except Exception as error:
+            _log.error("Replacement preparation failed (%s)", type(error).__name__)
+            return SaveResult("failed", phase="prepare")
+
+        self.accepting = False
+        outcome, phase = "uncertain", "writer"
+        try:
+            outcome, phase = await self._write(previous, candidate, deadline)
+            if outcome == "durable":
+                phase = "retirement"
+                if self.deadline is None:
+                    self.retiring = True
+                    await _retire(self, old.dispatcher, old.router)
+                    if self.deadline is None:
+                        phase = "publication"
+                        self._publish(replacement)
+                        return SaveResult("saved", candidate.revision)
+                outcome, phase = "inactive", "stopping"
+            elif outcome == "conflict":
+                self.conflict = True
+        except (Exception, asyncio.CancelledError) as error:
+            _log.error("Save %s failed (%s)", phase, type(error).__name__)
+            outcome = "inactive" if outcome == "durable" else "uncertain"
+
+        revision = candidate.revision if outcome == "inactive" else None
+        _log.warning("Save %s phase=%s persisted=%s", outcome, phase, revision)
+        if outcome in ("inactive", "uncertain"):
+            self._fatal()
+        await _discard(self, replacement.dispatcher, replacement.router)
+        if self.deadline is None:
+            self.accepting = True
+        return SaveResult(outcome, revision, phase)
+
+    def _publish(self, graph):
+        self.active = graph
+        self.retiring = False
+        self.accepting = True
+
+    def _fatal(self):
+        self.failed = True
+        self.shutdown()
+        _log.error("Inspect storage and equipment before restart")
 
     def control(self, method, *args):
         """Pass a trusted Controls method and its normalized input."""
@@ -165,6 +310,7 @@ async def _modes(requests, factory):
             break
         if requests.site is not None and requests.invalidated:
             await _leave(requests)
+            await _settle(requests)
             if requests.deadline is not None:
                 break
         if requests.desired == CONFIG and factory is not None and requests.site is None:
@@ -202,24 +348,67 @@ async def _close(dispatcher, router):
     if dispatcher is not None:
         await dispatcher.close()
     if router is not None:
-        await router.close()
+        try:
+            await router.close()
+        except BaseExceptionGroup as error:
+            # Router gathers all owner failures, including cancelled tasks.
+            raise RuntimeError("Router cleanup incomplete") from error
 
 
 async def _retire(requests, dispatcher, router):
     task = asyncio.create_task(_close(dispatcher, router))
-    deadline = min(requests.deadline, asyncio.get_running_loop().time() + RETIRE)
+    deadline = asyncio.get_running_loop().time() + RETIRE
+    if requests.deadline is not None:
+        deadline = min(deadline, requests.deadline)
     try:
         await _observe(requests, task, deadline)
     except TimeoutError:
         if not task.done():
+            requests.shutdown()
             _log.error("Retirement overdue, continuing protected cleanup")
             await _observe(requests, task, requests.deadline)
         raise
 
 
+async def _discard(requests, dispatcher, router):
+    try:
+        await _retire(requests, dispatcher, router)
+    except (Exception, asyncio.CancelledError) as error:
+        _log.error("Idle cleanup failed (%s)", type(error).__name__)
+        requests._fatal()
+
+
+async def _build(requests, candidate):
+    router = dispatcher = None
+    try:
+        router = DeviceRouter(candidate.config)
+        dispatcher = Dispatcher(candidate.config, router)
+        router.wake = dispatcher.wake
+        controls = Controls(dispatcher, _feedback)
+        if requests.active is not None:
+            old = requests.active.dispatcher
+            for key, room in requests.active.candidate.config.rooms.items():
+                if room is old.room and key in candidate.config.rooms:
+                    dispatcher.select(key)
+                    break
+        return Graph(candidate, router, dispatcher, controls)
+    except Exception:
+        await _discard(requests, dispatcher, router)
+        raise
+
+
+async def _settle(requests):
+    if requests.saving is not None:
+        # Visit cleanup has its own budget. The save owns its phase deadlines.
+        if requests.deadline is None:
+            await asyncio.shield(requests.saving)
+        else:
+            await _observe(requests, requests.saving, requests.deadline)
+
+
 async def run(path, requests, factory=None):
     """Return a process status after a single startup and retirement."""
-    router = dispatcher = None
+    requests.path = Path(path)
     status = 0
     phase = "Configuration unavailable. Restore a reviewed private v5 file"
     try:
@@ -228,11 +417,7 @@ async def run(path, requests, factory=None):
                 read_validated, path, config_json.MAX_CONFIG_BYTES, _candidate)
         phase = "Graph construction failed"
         if requests.deadline is None:
-            router = DeviceRouter(candidate.config)
-            dispatcher = Dispatcher(candidate.config, router)
-            router.wake = dispatcher.wake
-            controls = Controls(dispatcher, _feedback)
-            requests.active = Graph(candidate, router, dispatcher, controls)
+            requests.active = await _build(requests, candidate)
             if requests.deadline is None:
                 requests.accepting = True
                 phase = "Administrative lifecycle failed"
@@ -249,7 +434,13 @@ async def run(path, requests, factory=None):
                 _log.error("Administrative cleanup failed (%s)", type(error).__name__)
                 status = 1
         try:
-            await _retire(requests, dispatcher, router)
+            await _settle(requests)
+        except (Exception, asyncio.CancelledError) as error:
+            _log.error("Save settlement failed (%s)", type(error).__name__)
+            status = 1
+        try:
+            if requests.active is not None and not requests.retiring:
+                await _retire(requests, requests.active.dispatcher, requests.active.router)
         except (Exception, asyncio.CancelledError) as error:
             _log.error("Retirement failed (%s). Inspect equipment before restart",
                        type(error).__name__)
@@ -260,7 +451,15 @@ async def run(path, requests, factory=None):
                 await _observe(requests, requests.pending_cleanup, requests.deadline)
             except (Exception, asyncio.CancelledError) as error:
                 _log.error("Administrative closure unverified (%s)", type(error).__name__)
-    return status
+        if requests.writer is not None:
+            try:
+                await _observe(requests, requests.writer, requests.deadline)
+                outcome, phase = requests.writer.result()
+                _log.error("Late writer outcome=%s phase=%s proposed=%s",
+                           outcome, phase, requests.writer_revision)
+            except (Exception, asyncio.CancelledError) as error:
+                _log.error("Writer unresolved (%s)", type(error).__name__)
+    return 1 if requests.failed else status
 
 
 async def _serve(settings):
