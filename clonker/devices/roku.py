@@ -22,6 +22,7 @@ TAPS = {"home": "Home", "back": "Back", "select": "Select",
         "play-pause": "Play", "mute-toggle": "VolumeMute"}
 RETRIES = (.5, 2.)
 IDLE_NS = 100_000_000
+_DIRECT_BUTTON = object()  # Preserve idempotent adapter-level button calls.
 
 
 def volume_adjustment(method, path):
@@ -71,6 +72,7 @@ class Hold:
     due: float
     attempts: int = 0
     releasing: bool = False
+    ticket: object = None
 
     def release(self, now):
         if not self.releasing:
@@ -165,9 +167,9 @@ class Roku:
         """Serialize literals, taps and volume, rechecking timers at handover."""
         if self.adaptive and observed is None:
             observed = int(self._now() * 1e9)
-        return await self._execute(method, target, key, observed, False)
+        return await self._execute(method, target, key, observed, None)
 
-    async def _execute(self, method, target, key, observed, button):
+    async def _execute(self, method, target, key, observed, button_ticket):
         try:
             while True:
                 async with self._lock:
@@ -178,8 +180,8 @@ class Roku:
                     now = self._now()
                     first = self._next()
                     if not first or first.due > now:
-                        if button:
-                            return await self._button_down(key)
+                        if button_ticket is not None:
+                            return await self._button_down(key, button_ticket)
                         if key not in VOLUME or self.discrete:
                             return await self._request(self.session, method, target)
                         if not self.volume:
@@ -207,18 +209,19 @@ class Roku:
         self.extensions += 1
         return True
 
-    async def _button_down(self, key):
+    async def _button_down(self, key, ticket):
         if not self.button:
-            return await self._down(key)
-        if self.button.key != key or self.button.releasing:
+            return await self._down(key, ticket=ticket)
+        if (self.button.ticket is not ticket or self.button.key != key
+                or self.button.releasing):
             raise RuntimeError("Roku button busy")
         return Result(Outcome.ACCEPTED)
 
-    async def _down(self, key, observed=None):
+    async def _down(self, key, observed=None, ticket=None):
         if self.unknown:
             raise RuntimeError(f"Roku equipment state unknown: {sorted(self.unknown)}")
         now = self._now()
-        hold = Hold(key, now, now + 30)
+        hold = Hold(key, now, now + 30, ticket=ticket)
         if key in VOLUME:
             self.volume = hold
             if self.adaptive:
@@ -239,10 +242,21 @@ class Roku:
             hold.due = hold.started + IDLE_NS / 1e9
         return result
 
-    async def button_down(self, key):
+    async def button_down(self, key, ticket=_DIRECT_BUTTON):
         if key not in BUTTONS:
             raise ValueError("Unsupported Roku button")
-        return await self._execute("POST", None, key, None, True)
+        return await self._execute("POST", None, key, None, ticket)
+
+    def owns_button(self, ticket):
+        return self.button is not None and self.button.ticket is ticket
+
+    def release_button(self, ticket):
+        """Mark only this down due, including during its HTTP exchange."""
+        if not self.owns_button(ticket):
+            return False
+        self.button.release(self._now())
+        self._arm()
+        return True
 
     async def button_up(self, key):
         hold = self.button

@@ -96,8 +96,14 @@ See firmware/tests/TRANSPORT_FAILURE_LAB.md §27.2 and system/test_dumb_queue.py
   Pending clear leaves active capacity charged. Verify actual owner shutdown
   during integration. Permanent slots, masks and recycled fields no longer apply.
 
-**Open.** Integrate the [simulated execution contract](../../docs/ARCHITECTURE.md#action-dispatcher)
-with actual owners. Resolve cancellation triggers, release ownership, release overload handling and changed saves during unresolved holds.
+**Release ownership.** [Normalized gestures](../../docs/ARCHITECTURE.md#normalized-button-gestures)
+admit taps and downs through dispatch. Signal existing release debt directly
+by down ticket. This preserves bounded admission while allowing the owner
+to stop repetition at full occupancy. Owner maintenance keeps its deadlines
+and retirement fences through global cancellation.
+
+**Open.** Determine application outage triggers and handle changed saves
+during unresolved holds before live configuration activation.
 
 ## 5.1.08 — Display subsystem
 

@@ -1,9 +1,10 @@
 # Chapter 9 — Bringing the Clonker to Life
 
-**Assignment 038.** [Production Roku](investigations/038_ROKU.md)
-integrates with the router and normalized Controls, based on PR #43.
+**Assignment 039.** [Application gestures](investigations/039_GESTURES.md)
+build on [Roku ownership](investigations/038_ROKU.md) merged in PR #44.
 Cloud loopback only. No deployment or live equipment testing.
-Run `python -B -m unittest -v engineering.probes.qualify_038`.
+Run `python -B -m unittest -v engineering.probes.qualify_039`.
+Next is **040 — Integrated Pi Zero Denon/Roku Qualification**.
 Keep [037 intermittent Denon evidence](investigations/037_SYNTHETIC_CONTROLS.md)
 and preserve the CONFIG-only Test Remote for the editor port.
 
@@ -46,11 +47,12 @@ changes, saturation, no-op inputs, slow peers and local feedback with
 physical controls. Run `python -B -m unittest -v engineering.probes.qualify_036`.
 LG remains unsupported except for endpoint-independent wake.
 
-**039 gestures.** Preserve [029](investigations/029_ROKU_TRANSFER.md)
-press-first navigation and skips. Capture the original owner and key.
-Process release before 250 ms promotion, retry admission under saturation,
-gate re-press and test room changes and cancellation. Current Controls
-still sends one tap. Keep release debt independent of the Dumb Queue.
+**Gestures.** Use [normalized edges](../docs/ARCHITECTURE.md#normalized-button-gestures)
+for press-first arrows and skips. Keep one Controls per Dispatcher, bind
+router wake and stop input before dispatcher then router close. Distinguish
+press, admission, eligibility, peer receipt, acceptance and physical response.
+Repeat boundary, saturation, release retry, cancellation and room-change
+cases on Pi. Retain [029](investigations/029_ROKU_TRANSFER.md) as history.
 
 **040 integrated qualification.** Measure mixed Pi load, timer lateness,
 admission age, repeated direction changes, stop and overshoot, shared

@@ -57,7 +57,8 @@ paths beginning with `/keypress/`. Matching is case-sensitive and exact.
   expiry, extending from service time up to two seconds from acknowledgement.
   At expiry, the cap or reversal, acknowledge the old up before restarting.
 - Any arrow or skip can select Up, Down, Left, Right, Rev or Fwd. Controls
-  sends one tap. Adapter-level down and up use the original key with a
+  sends one tap on press. A [sustained press](ARCHITECTURE.md#normalized-button-gestures)
+  can add down and up on the original key with a
   30-second limit from down initiation. Only one button can be held
   alongside volume. Repeating the same down does not renew its limit.
 - Home, Back, Select, Play and VolumeMute match only home, back, select,
