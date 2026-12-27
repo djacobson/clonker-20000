@@ -261,3 +261,76 @@ PASS 047 Storage  faults interruption order_and_permissions
 ```
 
 </details>
+
+## PR #53 engineering review revision
+
+Reviewed head `714e38f`. The preceding evidence and individual results cover
+that version. Only [main](../../clonker/main.py) changed in production.
+
+### Admission and settlement
+
+- **Room at gate.** Successful construction runs synchronously through
+  room selection and gate closure. The await in the construction failure
+  path disposes partial resources. No capture change was needed.
+  `test_room_at_gate` changes rooms during the disk check and schedules
+  an observer at replacement selection. Admission was closed at its first
+  opportunity to run. The original activation case retains fallback coverage.
+- **Initial read.** Built-in TimeoutError inherits OSError. The existing
+  handler returns failed/read without persistence uncertainty.
+  `test_initial_read_timeout` expires the actual timeout while holding
+  the worker, verifies admission and graph identity, then releases the
+  worker and observes completion without any write.
+- **Ownership.** A settlement timeout used to let outer cleanup proceed
+  based only on the retirement flag. It now checks the save task's completion
+  before taking the graph. Pending ownership at the outer deadline causes
+  a nonzero exit with unresolved cleanup and requires inspection. There is
+  no extra shutdown budget. `test_unsettled_save_deadline` exhausts the
+  deadline before retirement and verifies neither close is attempted by
+  the outer path. The fixture disposes the graph after the late read settles.
+  `test_unsettled_retirement_deadline` pauses dispatcher close across the
+  deadline and verifies single ordered closure and no late publication.
+  The strengthened writer timeout case verifies graph retirement proceeds
+  after save settlement while the isolated filesystem worker remains
+  blocked. Observation retains the same writer reference across the await.
+
+### Diagnostic identity
+
+Requests owns a fresh UUID4 per run. Startup reads the kernel boot UUID
+once off-loop before configuration recovery. It reports unavailable on
+invalid or inaccessible input and logs only the error class. Initial and
+replacement publication now use the same synchronous method. It increments
+the run-local sequence with the graph assignment. No publication means
+no increment. Exit logs the last published identity before clearing the
+graph, even when another revision is durably inactive.
+
+The immutable [identity snapshot](../../docs/ARCHITECTURE.md#diagnostic-identity)
+provides correlation metadata for future Flight Recorder use alongside
+permanent numeric message IDs. Full identifiers appear at startup, each
+publication and shutdown. No new v5 fields, identity files or periodic writes.
+
+`test_identity_publications` verifies one boot read, stable IDs through
+mode changes, unchanged and failed submissions, and A to B to A with
+sequences 1, 2, 3 and the original FNV revision restored.
+`test_process_identity` verifies two production subprocesses have the
+same kernel ID, distinct run UUIDs and independent counts.
+`test_boot_unavailable` exercises invalid and unreadable boot IDs.
+`test_startup_failure_identity` checks startup and exit around exhausted
+recovery with no active revision and count zero. Existing cases now
+check inactive, uncertain and shutdown outcomes against the sequence
+and distinguish the persisted revision from the last published revision.
+
+### Review verification
+
+Same Cloud platform, installed versions and commands as above with loopback
+enabled. All previously listed cases and the eight new cases above passed.
+
+| Suite | Passed | Seconds |
+|---|---:|---:|
+| Regression | 297/297 | 176.662 |
+| Lifecycle | 32/32 | 2.423 |
+| Persistence and identity | 35/35 | 5.012 |
+
+No credential canaries or ResourceWarning appeared in captured output.
+The earlier isolated 367 ms observation did not recur in this run.
+Cloud subprocesses share a Linux boot. No reboot, Pi timing, live equipment,
+physical power interruption or media durability qualification was performed.

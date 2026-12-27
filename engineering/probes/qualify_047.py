@@ -16,6 +16,7 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
+from uuid import UUID
 
 from clonker import config_json, main
 from clonker.controls import Controls
@@ -407,6 +408,7 @@ class Saves(Loopback):
             self.assertEqual((await task).status, "inactive")
             self.assertEqual(await self.finish(), 1)
             publish.assert_not_called()
+            self.assertEqual(self.r.identity.activation_sequence, 1)
         self.assertEqual(self.path.read_bytes(), self.new)
 
     async def test_stop_at_publication(self):
@@ -435,12 +437,19 @@ class Saves(Loopback):
 
     async def test_failed_activation(self):
         await self.start_config()
-        with patch.object(self.r, "_publish", side_effect=RuntimeError):
+        with patch.object(self.r, "_publish", side_effect=RuntimeError), \
+                self.assertLogs("clonker.main", level="INFO") as logs:
             result = await self.submit()
+            self.assertEqual(await self.finish(), 1)
         self.assertTrue(result.saved)
         self.assertEqual(result.status, "inactive")
         self.assertFalse(self.r.accepting)
-        self.assertEqual(await self.finish(), 1)
+        self.assertNotEqual(result.revision, self.rev)
+        output = "\n".join(logs.output)
+        self.assertIn(f"persisted={result.revision}", output)
+        self.assertIn(f"active_revision={self.rev} activation_sequence=1", output)
+        self.assertNotIn(f"active_revision={result.revision}", output)
+        self.assertEqual(self.r.identity.activation_sequence, 1)
 
     async def test_uncertain_rename(self):
         await self.start_config()
@@ -457,8 +466,12 @@ class Saves(Loopback):
             result = await self.submit()
         self.assertTrue(entered.is_set())
         self.assertEqual(result.status, "uncertain")
+        await lifecycle.until(lambda: self.old.router._closed)
+        self.assertTrue(self.r.saving.done())
+        self.assertTrue(self.old.dispatcher._closed)
         self.assertFalse(self.r.writer.done())
         self.assertFalse(self.r.accepting)
+        self.assertEqual(self.r.identity.activation_sequence, 1)
         release.set()
         self.assertEqual(await self.finish(), 1)
         self.assertEqual(self.r.writer.result()[0], "durable")
@@ -583,7 +596,7 @@ class Saves(Loopback):
             if (target, phase) == ("primary", "directory sync"):
                 raise OSError(errno.EIO, "secret-canary")
 
-        with instrument(fail), self.assertLogs() as logs:
+        with instrument(fail), self.assertLogs(level="INFO") as logs:
             self.assertEqual((await self.submit()).status, "uncertain")
             self.assertEqual(await self.finish(), 1)
         self.assertNotIn("secret-canary", str(logs.output))
@@ -607,3 +620,196 @@ class Saves(Loopback):
         release.set()
         self.assertEqual((await task).status, "saved")
         self.assertEqual(len(self.requests), 3)
+
+    async def test_room_at_gate(self):
+        await self.start_config()
+        entered, release = self.block("_check_disk")
+        task = asyncio.create_task(self.submit())
+        await lifecycle.until(entered.is_set)
+        self.r.control(Controls.select, "room-2")
+        select = main.Dispatcher.select
+        admission = []
+
+        def capture(dispatcher, key):
+            room = select(dispatcher, key)
+            # First chance for another input after the replacement takes the ID.
+            asyncio.get_running_loop().call_soon(lambda: admission.append(self.r.accepting))
+            return room
+
+        with patch.object(main.Dispatcher, "select", capture):
+            release.set()
+            self.assertEqual((await task).status, "saved")
+        self.assertEqual(admission, [False])
+        self.assertIs(self.r.active.dispatcher.room, self.r.active.candidate.config.rooms["room-2"])
+
+    async def test_initial_read_timeout(self):
+        await self.start_config()
+        entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+        check = main._check_disk
+
+        def paused(*args):
+            entered.set()
+            try:
+                if not release.wait(5):
+                    raise TimeoutError
+                return check(*args)
+            finally:
+                finished.set()
+
+        budget = asyncio.timeout(None)
+        with patch.object(main, "_check_disk", paused), patch.object(main, "_persist") as persist:
+            with patch.object(asyncio, "timeout_at", return_value=budget):
+                task = asyncio.create_task(self.submit())
+                await lifecycle.until(entered.is_set)
+                budget.reschedule(0)
+                self.assertEqual(await task, main.SaveResult("failed", phase="read"))
+            self.assertTrue(self.r.accepting)
+            release.set()
+            await lifecycle.until(finished.is_set)
+            persist.assert_not_called()
+        self.assertIs(self.r.active, self.old)
+        self.assertEqual(self.r.identity.activation_sequence, 1)
+        self.assertEqual(self.path.read_bytes(), self.previous)
+
+    async def test_unsettled_save_deadline(self):
+        await self.start_config()
+        entered, release = self.block("_check_disk")
+        task = asyncio.create_task(self.submit())
+        await lifecycle.until(entered.is_set)
+        try:
+            with patch.object(self.old.dispatcher, "close") as dispatch, \
+                    patch.object(self.old.router, "close") as router, self.assertLogs() as logs:
+                self.r.shutdown()
+                self.r.deadline = asyncio.get_running_loop().time()
+                self.assertEqual(await self.finish(), 1)
+                self.assertFalse(self.r.saving.done())
+                self.assertIn("Save still owns", str(logs.output))
+                release.set()
+                self.assertEqual((await task).phase, "stopping")
+                dispatch.assert_not_called()
+                router.assert_not_called()
+            self.assertFalse(self.r.accepting)
+            self.assertEqual(self.r.identity.activation_sequence, 1)
+            self.assertEqual(self.path.read_bytes(), self.previous)
+        finally:
+            # The simulated process exceeded its outer deadline. Clean up the fixture.
+            release.set()
+            await task
+            await main._close(self.old.dispatcher, self.old.router)
+
+    async def test_unsettled_retirement_deadline(self):
+        await self.start_config()
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        close = self.old.dispatcher.close
+
+        async def paused():
+            entered.set()
+            await release.wait()
+            await close()
+
+        with patch.object(self.old.dispatcher, "close", side_effect=paused) as dispatch, \
+                patch.object(self.old.router, "close", wraps=self.old.router.close) as router:
+            task = asyncio.create_task(self.submit())
+            await asyncio.wait_for(entered.wait(), 2)
+            self.r.shutdown()
+            self.r.deadline = asyncio.get_running_loop().time()
+            self.assertEqual(await self.finish(), 1)
+            self.assertFalse(self.r.saving.done())
+            router.assert_not_called()
+            release.set()
+            self.assertEqual((await task).status, "inactive")
+            dispatch.assert_awaited_once()
+            router.assert_awaited_once()
+        self.assertEqual(self.r.identity.activation_sequence, 1)
+        self.assertFalse(self.r.accepting)
+        self.assertIsNone(self.r.active)
+
+    async def test_identity_publications(self):
+        self.assertEqual(self.r.identity.activation_sequence, 0)
+        with patch.object(main, "_boot_id", wraps=main._boot_id) as boot, \
+                self.assertLogs("clonker.main", level="INFO") as logs:
+            await self.start_config()
+            first = self.r.identity
+            self.assertEqual(first.active_revision, self.rev)
+            self.assertEqual(first.activation_sequence, 1)
+            await self.mode(main.RUN)
+            await self.mode(main.CONFIG)
+            self.assertEqual(self.r.identity, first)
+            self.visit = self.r.admin
+            unchanged = await self.r.save(self.visit, self.rev, self.previous)
+            self.assertEqual(unchanged.status, "unchanged")
+            with patch.object(main, "_persist", return_value=("failed", "backup write")):
+                self.assertEqual((await self.submit()).status, "failed")
+            self.assertEqual(self.r.identity, first)
+            changed = await self.submit()
+            self.assertEqual(changed.status, "saved")
+            self.assertNotEqual(changed.revision, self.rev)
+            self.assertEqual(self.r.identity, first._replace(
+                active_revision=changed.revision, activation_sequence=2))
+            restored = await self.r.save(self.visit, changed.revision, self.previous)
+            self.assertEqual(restored.revision, self.rev)
+            self.assertEqual(self.r.identity, first._replace(activation_sequence=3))
+            self.assertEqual(await self.finish(), 0)
+            boot.assert_called_once()
+        events = [line for line in logs.output if "boot_id=" in line]
+        self.assertEqual(len(events), 5)
+        for line, seq in zip(events, (0, 1, 2, 3, 3)):
+            self.assertIn(f"boot_id={first.boot_id} run_id={first.run_id}", line)
+            self.assertIn(f"activation_sequence={seq}", line)
+        self.assertIn(f"shutdown boot_id={first.boot_id}", events[-1])
+        self.assertIn(f"active_revision={self.rev}", events[-1])
+
+    async def test_boot_unavailable(self):
+        self.write()
+        for failure in (PermissionError("secret-canary"), "secret-canary"):
+            r = main.Requests()
+            with patch.object(Path, "read_text", side_effect=[failure]), \
+                    self.assertLogs("clonker.main", level="INFO") as logs:
+                task = asyncio.create_task(main.run(self.path, r))
+                try:
+                    await lifecycle.until(lambda: r.accepting)
+                    self.assertEqual(r.identity.boot_id, "unavailable")
+                finally:
+                    r.shutdown()
+                    self.assertEqual(await task, 0)
+            self.assertIn("boot_id unavailable", str(logs.output))
+            self.assertNotIn("secret-canary", str(logs.output))
+
+    async def test_process_identity(self):
+        self.write()
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        runs = set()
+        for _ in range(2):
+            child = await asyncio.create_subprocess_exec(
+                sys.executable, "-B", "-m", "clonker.main", "--config", str(self.path),
+                stderr=asyncio.subprocess.PIPE)
+            try:
+                async with asyncio.timeout(5):
+                    output = await child.stderr.readuntil(b"Actual mode=run")
+                    child.terminate()
+                    output += await child.stderr.read()
+                    self.assertEqual(await child.wait(), 0)
+            finally:
+                if child.returncode is None:
+                    child.kill()
+                    await child.wait()
+            lines = [line for line in output.decode().splitlines() if "boot_id=" in line]
+            self.assertEqual(len(lines), 3)
+            run_id = lines[0].split("run_id=")[1].split()[0]
+            self.assertEqual(UUID(run_id).version, 4)
+            runs.add(run_id)
+            for line, seq in zip(lines, (0, 1, 1)):
+                self.assertIn(f"boot_id={boot} run_id={run_id}", line)
+                self.assertIn(f"activation_sequence={seq}", line)
+        self.assertEqual(len(runs), 2)
+
+    async def test_startup_failure_identity(self):
+        self.path.write_bytes(b'{"client_key":"secret-canary"}')
+        with self.assertLogs(level="INFO") as logs:
+            self.assertEqual(await main.run(self.path, self.r), 1)
+        output = "\n".join(logs.output)
+        self.assertLess(output.index("Application startup"), output.index("Rejected"))
+        self.assertEqual(output.count(f"run_id={self.r.identity.run_id}"), 2)
+        self.assertEqual(output.count("active_revision=None activation_sequence=0"), 2)
+        self.assertNotIn("secret-canary", output)

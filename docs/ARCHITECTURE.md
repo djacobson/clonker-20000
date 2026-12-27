@@ -323,6 +323,27 @@ One asyncio loop coordinates synchronous decisions and asynchronous work. Bound 
 
 Planned application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
 
+### Diagnostic identity
+
+On the application loop, `requests.identity` returns an immutable snapshot
+for future Flight Recorder metadata. Permanent numeric message IDs and
+symbolic names identify event types. These four fields identify the
+execution context in which an event occurred.
+
+| Field | Meaning |
+|---|---|
+| `boot_id` | Linux boot UUID read once from `/proc/sys/kernel/random/boot_id`. Missing or invalid yields `unavailable` and a sanitized warning |
+| `run_id` | Full UUID4 created with Requests for each application invocation, including failed startups |
+| `active_revision` | Published graph's eight-hex v5 FNV-1a content token, or None without a graph. Collisions are possible |
+| `activation_sequence` | Run-local count of publications, zero before startup succeeds, one at first publication |
+
+Startup, publication and shutdown diagnostics carry the full snapshot.
+Shutdown records the last published graph before removal. A proposed or
+durably saved but inactive revision appears separately in save diagnostics.
+Returning to earlier content restores its revision and advances the count.
+Mode changes, identical submissions and failures leave the count alone.
+No identity metadata enters v5, and the application writes no identity file.
+
 ## RUN and CONFIG
 
 Run from the project root with a private absolute path of your choice.
@@ -430,6 +451,10 @@ consume held edges through neutral before accepting new presses.
 
 A definite pre-install failure keeps the original graph. Uncertain writes
 or a durable save without activation require controlled exit and inspection.
+If shutdown exhausts its budget with a save still pending, report unresolved
+graph cleanup and leave retirement with its owner. After save settlement
+a remaining filesystem worker has no graph access and can be observed
+independently of device retirement.
 Shutdown supersedes publication. Never replay or roll back automatically.
 See the [result contract and recovery cases](../engineering/investigations/047_CONFIGURATION_PERSISTENCE.md).
 

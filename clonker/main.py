@@ -17,6 +17,7 @@ import logging
 from pathlib import Path
 import signal
 from typing import NamedTuple
+from uuid import UUID, uuid4
 
 from clonker import config_json, device_config
 from clonker.actions import Dispatcher
@@ -28,6 +29,27 @@ RUN, CONFIG = "run", "config"
 # Provisional seconds pending measurements on the controller.
 READ, START, CLEANUP, RETIRE, STOP = 10, 5, 5, 10, 30
 _log = logging.getLogger(__name__)
+
+
+class Identity(NamedTuple):
+    """Correlation metadata for this run and the currently published graph."""
+
+    boot_id: str
+    run_id: str
+    active_revision: str | None
+    activation_sequence: int
+
+
+def _boot_id():
+    try:
+        value = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii").strip()
+        boot = UUID(value)
+        if not boot.int or str(boot) != value.lower():
+            raise ValueError
+        return str(boot)
+    except (OSError, ValueError) as error:
+        _log.warning("Linux boot_id unavailable (%s)", type(error).__name__)
+        return "unavailable"
 
 
 class Candidate(NamedTuple):
@@ -102,6 +124,9 @@ class Requests:
     """Loop-local notifications and admission. One instance per run."""
 
     def __init__(self, mode=RUN):
+        self.run_id = str(uuid4())
+        self.boot_id = "unavailable"
+        self.activation_sequence = 0
         self.desired = RUN
         self.actual = None
         self.wake = asyncio.Event()
@@ -117,6 +142,15 @@ class Requests:
         self.writer_revision = None
         self.conflict = self.retiring = self.failed = False
         self.request_mode(mode)
+
+    @property
+    def identity(self):
+        revision = self.active.candidate.revision if self.active is not None else None
+        return Identity(self.boot_id, self.run_id, revision, self.activation_sequence)
+
+    def _log_identity(self, event):
+        _log.info("Application %s boot_id=%s run_id=%s active_revision=%s activation_sequence=%d",
+                  event, *self.identity)
 
     @property
     def admin(self):
@@ -231,8 +265,10 @@ class Requests:
 
     def _publish(self, graph):
         self.active = graph
+        self.activation_sequence += 1
         self.retiring = False
         self.accepting = True
+        self._log_identity("published")
 
     def _fatal(self):
         self.failed = True
@@ -386,6 +422,7 @@ async def _build(requests, candidate):
         router.wake = dispatcher.wake
         controls = Controls(dispatcher, _feedback)
         if requests.active is not None:
+            # Success does not yield between selection capture and the save gate.
             old = requests.active.dispatcher
             for key, room in requests.active.candidate.config.rooms.items():
                 if room is old.room and key in candidate.config.rooms:
@@ -412,14 +449,18 @@ async def run(path, requests, factory=None):
     status = 0
     phase = "Configuration unavailable. Restore a reviewed private v5 file"
     try:
+        requests.boot_id = await asyncio.to_thread(_boot_id)
+        requests._log_identity("startup")
         async with asyncio.timeout(READ):
             candidate = await asyncio.to_thread(
                 read_validated, path, config_json.MAX_CONFIG_BYTES, _candidate)
         phase = "Graph construction failed"
         if requests.deadline is None:
-            requests.active = await _build(requests, candidate)
-            if requests.deadline is None:
-                requests.accepting = True
+            graph = await _build(requests, candidate)
+            if requests.deadline is not None:
+                await _discard(requests, graph.dispatcher, graph.router)
+            else:
+                requests._publish(graph)
                 phase = "Administrative lifecycle failed"
                 await _modes(requests, factory)
     except (Exception, asyncio.CancelledError) as error:
@@ -439,22 +480,29 @@ async def run(path, requests, factory=None):
             _log.error("Save settlement failed (%s)", type(error).__name__)
             status = 1
         try:
-            if requests.active is not None and not requests.retiring:
+            # A missed settlement deadline does not transfer graph ownership.
+            # A file worker alone has no graph references.
+            if requests.saving is not None and not requests.saving.done():
+                _log.error("Save still owns graph cleanup. Inspect equipment before restart")
+                status = 1
+            elif requests.active is not None and not requests.retiring:
                 await _retire(requests, requests.active.dispatcher, requests.active.router)
         except (Exception, asyncio.CancelledError) as error:
             _log.error("Retirement failed (%s). Inspect equipment before restart",
                        type(error).__name__)
             status = 1
+        requests._log_identity("shutdown")
         requests.active = None
         if requests.pending_cleanup is not None:
             try:
                 await _observe(requests, requests.pending_cleanup, requests.deadline)
             except (Exception, asyncio.CancelledError) as error:
                 _log.error("Administrative closure unverified (%s)", type(error).__name__)
-        if requests.writer is not None:
+        writer = requests.writer
+        if writer is not None:
             try:
-                await _observe(requests, requests.writer, requests.deadline)
-                outcome, phase = requests.writer.result()
+                await _observe(requests, writer, requests.deadline)
+                outcome, phase = writer.result()
                 _log.error("Late writer outcome=%s phase=%s proposed=%s",
                            outcome, phase, requests.writer_revision)
             except (Exception, asyncio.CancelledError) as error:

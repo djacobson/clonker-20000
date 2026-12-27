@@ -1,6 +1,9 @@
 # Chapter 10 — Assembling the Monster
 
-**047 implemented for owner and engineering review.**
+**047 revised in [PR #53](https://github.com/djacobson/clonker-20000/pull/53)
+for engineering and owner review.** Shutdown fences unresolved save ownership.
+[Diagnostic identity](../docs/ARCHITECTURE.md#diagnostic-identity) adds boot,
+run, revision and activation context alongside permanent numeric message IDs.
 [Persistence evidence and recovery](investigations/047_CONFIGURATION_PERSISTENCE.md)
 cover the application save interface, durable replacement and loopback
 activation. Next planned work is the CONFIG server and editor after approval.
