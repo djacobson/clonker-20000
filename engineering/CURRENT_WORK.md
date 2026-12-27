@@ -1,12 +1,14 @@
 # Chapter 10 — Assembling the Monster
 
-**Assignment 044 complete, pending final review.** The owner approved A1–A5.
-The [investigation](investigations/044_READABILITY.md) records the five
-presentation edits and executable equivalence checks.
+**Assignment 045 submitted for owner and engineering review.** The
+[assembly investigation](investigations/045_APPLICATION_ASSEMBLY.md) proposes
+lifecycle, save and activation, CONFIG administration and qualification.
+No implementation, deployment or new qualification. Next, review the
+open decisions before authorizing a bounded implementation assignment.
 
-**Next assignment** — Design production application orchestration and
-configuration integration. Detailed decisions await owner review. Follow
-the [chapter roadmap and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
+**044 merged in PR #50.** The [readability review](investigations/044_READABILITY.md)
+records approved A1–A5 and normalized AST equivalence, no execution rerun.
+Follow the [chapter roadmap and LG qualification plan](decisions/CHAPTER_ROADMAP.md).
 Consult [AGENTS.md](../AGENTS.md), [architecture](../docs/ARCHITECTURE.md),
 [application decisions](decisions/APPLICATION_ARCHITECTURE.md) and
 [deferred enhancements](DEFERRED_ENHANCEMENTS.md).
