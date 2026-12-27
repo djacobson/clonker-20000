@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup and retirement. Physical acquisition remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition remains planned.
 
 ## From input to equipment
 
@@ -323,6 +323,27 @@ One asyncio loop coordinates synchronous decisions and asynchronous work. Bound 
 
 Planned application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
 
+### Diagnostic identity
+
+On the application loop, `requests.identity` returns an immutable snapshot
+for future Flight Recorder metadata. Permanent numeric message IDs and
+symbolic names identify event types. These four fields identify the
+execution context in which an event occurred.
+
+| Field | Meaning |
+|---|---|
+| `boot_id` | Linux boot UUID read once from `/proc/sys/kernel/random/boot_id`. Missing or invalid yields `unavailable` and a sanitized warning |
+| `run_id` | Full UUID4 created with Requests for each application invocation, including failed startups |
+| `active_revision` | Published graph's eight-hex v5 FNV-1a content token, or None without a graph. Collisions are possible |
+| `activation_sequence` | Run-local count of publications, zero before startup succeeds, one at first publication |
+
+Startup, publication and shutdown diagnostics carry the full snapshot.
+Shutdown records the last published graph before removal. A proposed or
+durably saved but inactive revision appears separately in save diagnostics.
+Returning to earlier content restores its revision and advances the count.
+Mode changes, identical submissions and failures leave the count alone.
+No identity metadata enters v5, and the application writes no identity file.
+
 ## RUN and CONFIG
 
 Run from the project root with a private absolute path of your choice.
@@ -407,13 +428,39 @@ actual file before transferring it back. Compact serialization with
 `config_json.to_json` may help, but a file still exceeding 16 KiB cannot
 be loaded there.
 
-Future unchanged saves should leave operation alone. Changed saves may
-interrupt controls while preserving cancellation, release handling and
-durability. Editing, saving and live activation remain separate future work.
+### Runtime replacement
+
+A trusted CONFIG visit calls `await requests.save(visit, revision, raw)`
+with the active editor token and bounded UTF-8 document bytes. The caller
+separates the revision from the document. Check `requests.admin is visit`
+after awaits before admitting administrative actions. One application task
+owns a claimed save through disconnect and mode reversal. RUN invalidates
+the visit immediately. Cleanup and save settlement precede RUN achievement
+or another visit. The production CLI still supplies no administrative site.
+
+Compare normalized canonical bytes with the active document and check the
+best validated disk candidate even for unchanged saves. Unchanged leaves
+files, sessions, gestures and predictions alone. Keep external edits offline.
+For a change, assemble an idle graph, gate admissions, recheck disk and
+[write durably](PLATFORM.md#configuration-storage). Accepted work continues
+and releases reach the original controls. After primary durability close
+the old dispatcher then router. Publish the new graph together on the loop,
+retaining the selected room ID if present, otherwise choosing the first.
+Predictions and recipe selection start fresh. Future physical inputs must
+consume held edges through neutral before accepting new presses.
+
+A definite pre-install failure keeps the original graph. Uncertain writes
+or a durable save without activation require controlled exit and inspection.
+If shutdown exhausts its budget with a save still pending, report unresolved
+graph cleanup and leave retirement with its owner. After save settlement
+a remaining filesystem worker has no graph access and can be observed
+independently of device retirement.
+Shutdown supersedes publication. Never replay or roll back automatically.
+See the [result contract and recovery cases](../engineering/investigations/047_CONFIGURATION_PERSISTENCE.md).
 
 ## Linux design choices
 
-Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Libraries, module layout and activation sequence remain open.
+Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core.
 
 One owner drives each persistent TCP stream, including receive maintenance while idle. The Linux application uses nonblocking Session with EVENT readiness by default to avoid periodic idle polling. Engineers can select POLL at initialization for comparison and troubleshooting. Both share the same transport. Standalone use requires no asyncio loop and retains NativeSession for timeout and blocking investigations. Keep both timeout and blocking calls off the application loop even after readiness. True blocking can stall the owner and delay cancellation indefinitely. Wakeups must cover absolute deadlines even without socket activity. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 

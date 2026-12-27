@@ -142,7 +142,13 @@ An I/O error, size mismatch or caller validation failure (ValueError)
 logs the path and error type and permits fallback. Exhaustion raises
 RuntimeError. Loading leaves all candidates untouched.
 
-Durable writes and interrupted-write tests remain deferred. Preserve a
-durable last-known-good backup, write a same-directory temporary file,
-flush and fsync it, replace atomically and fsync the directory before
-reporting success. Clean up and propagate failures.
+During a save, strict reads refuse ambiguous I/O and length changes.
+Use a private directory with the application as sole writer. The previous
+validated active bytes replace `.bak` before the new primary. Keep
+`.bak.old` untouched. For each destination `storage.replace_bytes` uses
+an exclusive local 0600 temporary, writes, flushes, fsyncs and closes it,
+then checks bounded readback against the bytes and caller validation.
+Atomic replacement and parent directory fsync complete each install.
+Ignore crash leftovers. Inspect uncertain outcomes before restart.
+[Cloud process interruption tests](../engineering/investigations/047_CONFIGURATION_PERSISTENCE.md)
+do not qualify media flush behavior or physical power loss.
