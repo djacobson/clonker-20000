@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. Physical acquisition and application startup integration remain planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup and retirement. Physical acquisition remains planned.
 
 ## From input to equipment
 
@@ -319,17 +319,47 @@ provide evidence. No module split or common base class is required.
 
 ## Application and feedback
 
-One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical controls keep pin assignments centralized and coordinate dedicated input handlers. The display accepts simple status messages and manages OLED updates, replacement and expiry.
+One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Future physical controls will keep pin assignments centralized and coordinate dedicated input handlers. The planned display will accept simple status messages and manage OLED updates, replacement and expiry.
 
-Application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
+Planned application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
 
 ## RUN and CONFIG
 
-RUN is the primary responsiveness benchmark. CONFIG enables the integrated administrative web interface. The Configuration Editor, recipe chooser, Test Remote and pairing workflows retain the Clonker 10000 experience. Web requests delegate to the same underlying services as the rest of the application.
+Run from the project root with a private absolute path of your choice.
+
+```sh
+python -m clonker.main --config /absolute/path/to/private.json
+```
+
+[Main](../clonker/main.py) accepts local `--mode run|config` (default run)
+and `--log-level INFO|DEBUG` (default INFO). No implicit file location.
+DEBUG adds control phases without command data. The application waits
+for input after startup. There is no physical source or network listener.
+CONFIG currently reports `admin=unavailable`. Direct trusted LAN access
+on port 9090 in CONFIG, the editor and Test Remote remain future work.
+
+On the application loop call `requests.request_mode(CONFIG)` or
+`requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively
+request those modes. Wait for the actual mode log before dependent signals.
+Signals can coalesce or change order. A single coroutine reconciles the
+latest request. Ordinary input through `requests.control(Controls.press,
+"nav-up")` and corresponding release remains independent of mode.
+Neither transition changes selection, predictions, recipes or owner lifetimes.
+
+SIGTERM and SIGINT permanently close both admissions. Existing releases
+can still reach captured controls during drain. Administrative cleanup
+precedes dispatcher close, which cancels pending work and joins protected
+cleanup. Only then can the router close its owners. A missed retirement
+deadline or unresolved ownership requires inspection before restart.
+The [lifecycle record](../engineering/investigations/046_APPLICATION_LIFECYCLE.md)
+covers provisional observation budgets and escalation.
 
 ### Startup configuration
 
-[device_config.load(path)](../clonker/device_config.py) returns one immutable
+Main uses bounded recovery with a single candidate validator. It retains
+the normalized document, canonical bytes, revision and immutable runtime
+snapshot together. Exhaustion requires offline restoration and relaunch.
+For runtime-only callers, [device_config.load(path)](../clonker/device_config.py) returns one immutable
 snapshot after [validated recovery](PLATFORM.md#configuration-storage).
 The application owns the active reference. For an already parsed document,
 `device_config.prepare(data)` validates and prepares an independent snapshot.
@@ -385,7 +415,7 @@ durability. Editing, saving and live activation remain separate future work.
 
 Prefer mature networking facilities and initially favor non-blocking I/O. Qualify transports and adapters independently against the [Clonker 10000 reference](https://github.com/djacobson/clonker-10000) before building the core. Libraries, module layout and activation sequence remain open.
 
-One owner drives each persistent TCP stream, including receive maintenance while idle. The planned Linux application uses nonblocking Session with EVENT readiness by default to avoid periodic idle polling. Engineers can select POLL at initialization for comparison and troubleshooting. Both share the same transport. Standalone use requires no asyncio loop and retains NativeSession for timeout and blocking investigations. Keep both timeout and blocking calls off the application loop even after readiness. True blocking can stall the owner and delay cancellation indefinitely. Wakeups must cover absolute deadlines even without socket activity. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
+One owner drives each persistent TCP stream, including receive maintenance while idle. The Linux application uses nonblocking Session with EVENT readiness by default to avoid periodic idle polling. Engineers can select POLL at initialization for comparison and troubleshooting. Both share the same transport. Standalone use requires no asyncio loop and retains NativeSession for timeout and blocking investigations. Keep both timeout and blocking calls off the application loop even after readiness. True blocking can stall the owner and delay cancellation indefinitely. Wakeups must cover absolute deadlines even without socket activity. Adapters choose policy and pacing by device or command category. The transport reports local byte acceptance and never replays commands.
 
 See the [Networking Library API Guide](NETWORKING_API.md) for lifecycle, deadlines, policy selection and runnable examples.
 

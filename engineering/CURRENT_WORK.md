@@ -1,13 +1,16 @@
 # Chapter 10 — Assembling the Monster
 
-**Assignment 045 revised for review in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
-The owner broadly endorsed the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
-Introduce runtime RUN/CONFIG requests in lifecycle work, then exercise
-real listener transitions with the server. Direct trusted-LAN HTTP on
-9090 in CONFIG only. Target the deployed Pi (recorded CPython 3.13.5),
-verify its environment before dependency selection. Review signal mapping,
-listener limits and recovery budgets. Implementation awaits authorization.
-No deployment or new qualification.
+**046 implemented for owner and engineering review.**
+[Lifecycle evidence](investigations/046_APPLICATION_LIFECYCLE.md) covers
+Cloud regression, simulated administration, loopback owners and subprocess
+signals. CONFIG has no listener yet. No deployment or new equipment qualification.
+
+**045 approved and merged in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
+Follow the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
+Persistence and replacement need separate authorization. Preserve direct
+trusted-LAN access on 9090 in CONFIG for future server work. Verify the
+deployed Pi (recorded CPython 3.13.5) before selecting dependencies and
+measure provisional shutdown budgets there.
 
 **044 merged in PR #50.** The [readability review](investigations/044_READABILITY.md)
 records approved A1–A5 and normalized AST equivalence, no execution rerun.
