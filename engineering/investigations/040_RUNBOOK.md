@@ -84,7 +84,7 @@ or prevent promotion. Log missed coverage.
 
 |Preparation and expected behavior|Exact token|Individual command|
 |---|---|---|
-|Blank room, local feedback only, zero traffic|RUN-FIDGET|`clonker_trial fidget`|
+|Blank room. All activations, two rounds of six gesture pairs and local Custom selection. Zero admissions, promotions, holds or traffic|RUN-FIDGET|`clonker_trial fidget`|
 |Audio bounds. Mute on, down, mute on again then off, two down, up, down|RUN-DENON|`clonker_trial denon`|
 |Audio bounds. Two down on reused TCP, 2 s idle, local retirement then one down on fresh TCP|RUN-IDLE|`clonker_trial idle`|
 |Menu Up|RUN-NAV-UP|`clonker_trial nav-up`|
@@ -139,10 +139,22 @@ clonker_trial rooms
 ## Review each run
 
 Retain exit, commit, models, firmware, stage, route, summary and private
-~/040-stage-PID.json. Expect completed true, zero outstanding, accepted
+~/040-stage-PID.json. Expect completed true, empty failures, zero outstanding, accepted
 results, 2xx per HTTP exchange and matching up for each down. Compare
 actual sequences to the row even on exit zero. Flag retries, extra
 generations, missing evidence or abnormal resource growth. Record separately
 screen/content, start/end level, actual steps, overshoot after stopping,
 reversal delay, mute, focus, stop and recovery or skipped reason. Software
 acceptance cannot establish physical movement. Share only sanitized evidence.
+
+For timing, find the `input` event with control `release` and the matching
+action in args. Its t precedes the Controls call. The later `released`
+event is local feedback. On the original Roku's HTTP keyup row compare
+release[2] (adapter due), started (attempt start) and t (return), all in
+monotonic seconds. A short tap needs no up. Cancellation or shutdown can
+make up due before the normalized edge. See [timing details](040_INTEGRATED.md#reading-evidence).
+
+Stop on any failures entry. An ACCEPTED result can coexist with cleanup
+failure. Check abandoned keys by room and verify physical stop independently
+even if shutdown raises. Preserve the traceback privately. Do not repeat
+an accepted or uncertain command to diagnose cleanup.

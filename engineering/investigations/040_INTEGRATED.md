@@ -46,8 +46,25 @@ execute.t for application completion. A local extension may have no HTTP.
 TCP written is local completion, connect identifies an attempt by start.
 HTTP started through event t includes return overhead. Count attempts by
 path and destination, check generation/reused and status. For keyup the
-release tuple is key, attempt, due and scheduling lateness. Compare due
-and completion with the released input or final detent separately.
+release tuple is key, attempt number, eligibility time (due) and scheduling
+lateness. Due plus lateness estimates maintenance entry. HTTP started
+and HTTP t bracket the attempt including return overhead. Retry due times
+belong to individual attempts.
+
+Use t on input/control=release for the normalized edge, even on an error
+path. Controls emits released feedback afterward in the selected room.
+Use the original keydown destination to match keyup across room changes.
+Short presses have no native release. Global cancellation or dispatcher
+close can make an up eligible before the edge clears the input latch.
+For rotary demand compare the final detent with release eligibility.
+None of these timestamps establishes physical stopping time.
+
+The dispatcher can record last_cleanup_error after result feedback.
+The summary preserves the accepted result in events and identifies the
+last cleanup failure by room, action, step and exception class in
+failures.cleanup. Dispatcher and router shutdown exceptions have separate
+entries. Abandoned keys are grouped by room. Any such failure makes
+completed false, including when the queue is empty.
 
 Queue peak is lifetime outstanding. Oldest age samples include active
 work and can miss between-event peaks. Summary seconds include shutdown
@@ -57,7 +74,7 @@ mid-run descriptors, sockets, tasks and connection generations at similar
 points. Completion does not guarantee every intended promotion occurred.
 Inspect paths and record skipped or delayed actions.
 
-## Cloud evidence
+## Initial Cloud evidence
 
 CPython 3.12.14, httpcore 1.0.9, h11 0.16.0, anyio 4.14.2,
 certifi 2026.10.19, idna 3.18 and typing_extensions 4.16.0.
@@ -90,6 +107,41 @@ events cannot establish long-term memory stability. Immediately after
 router close counts were 9/5/2 versus 8/4/1 before. A separate mixed
 trial reproduced that difference and returned to 8/4/1 after joining
 the fixture peers. Check the Pi without in-process peers.
+
+## PR #46 review follow-up
+
+Kept all 25 owner stages and the existing safety gates. A dedicated
+release helper records the edge without consulting command health.
+Exception unwinding releases any remaining pressed input. Normal shutdown
+still exercises dispatcher cancellation while Left is held, then clears
+the latch before router shutdown. No production change.
+
+The new tests drop a tap reply, inject cleanup failure after accepted
+promotion and after the last ordinary command, and reject all three
+defensive ups on loopback. The accepted promotion still receives its up.
+The failed cleanup remains distinct from both accepted results. Repeated
+rejections surface the abandoned key and router exception. Existing gesture,
+room, overlap and cancellation tests also check release evidence.
+
+Fidget exercises every ordinary activation, two passes over the six
+press-first controls and local selection in both directions. Check while
+pressed, after release and after yielding. No gesture or promotion timer,
+queue admission, adapter work, managed hold, peer connection or failure
+was observed.
+
+Final Cloud commands (non-interactive loopback only, no confirmation):
+
+```bash
+python -B -W error::ResourceWarning -m unittest -v engineering.probes.qualify_040
+PYTHONPATH=.:engineering/probes python -B -W error::ResourceWarning -m unittest -v qualify_010 qualify_011 qualify_014 qualify_015 qualify_022 qualify_023 qualify_025 qualify_028 qualify_030 qualify_031 qualify_033 qualify_034 qualify_035 qualify_036 qualify_037 qualify_038 qualify_039 qualify_040
+```
+
+Both ran on the same final probe, with overlapping execution. Focused
+**15/15 in 69.386 s** and combined **279/279 in 176.082 s**. Both exited
+zero with no failures, errors, warnings, ResourceWarnings or asyncio
+slow-task diagnostics. EVENT and POLL cancel_wait and POLL decline_restore
+passed. The earlier intermittent Denon evidence remains unresolved.
+No Pi deployment or equipment contact. Chapter 9 remains open.
 
 ## Pending owner evidence
 

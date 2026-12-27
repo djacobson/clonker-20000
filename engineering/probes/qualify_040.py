@@ -10,6 +10,7 @@ from pathlib import Path
 import select
 import signal
 import sys
+import tempfile
 from time import monotonic, process_time
 
 from clonker import device_config
@@ -85,6 +86,7 @@ class Trial(DeviceRouter):
         self.stage = stage
         self.events = []
         self.failed = False
+        self.shutdown_errors = {}
         self.d = Dispatcher(config, self, feedback=self.result)
         self.wake = self.d.wake
         self.c = Controls(self.d, self.feedback)
@@ -133,7 +135,23 @@ class Trial(DeviceRouter):
             self.failed = True
         return result
 
+    def failures(self):
+        errors = dict(self.shutdown_errors)
+        if self.d.last_cleanup_error:
+            op, error = self.d.last_cleanup_error
+            errors["cleanup"] = dict(room=op.room.name, action=op.action_id,
+                                     step=op.step, error=type(error).__name__)
+        for owner in self._roku.values():
+            if owner.unknown:
+                room = self.destinations[owner.session]
+                errors.setdefault("abandoned", {})[room] = sorted(owner.unknown)
+        if self.failed or self.d.last_failure:
+            errors["command_or_http"] = True
+        return errors
+
     def check(self):
+        if self.d.last_cleanup_error:
+            raise RuntimeError("Dispatcher cleanup failed") from self.d.last_cleanup_error[1]
         if self.failed or self.d.last_failure:
             raise RuntimeError("Stopped on failed or uncertain work")
 
@@ -141,6 +159,11 @@ class Trial(DeviceRouter):
         self.check()
         self.log("input", control=fn.__name__, args=args)
         return fn(*args)
+
+    def release(self, action):
+        # An input failure must never veto the matching normalized edge.
+        self.log("input", control="release", args=(action,))
+        self.c.release(action)
 
     async def drain(self):
         await self.d.join()
@@ -157,13 +180,39 @@ class Trial(DeviceRouter):
                         await asyncio.sleep(.05)
                     self.check()
                     self.log("drained", queue=self.d.status())
+        except BaseException:
+            # Includes interruption between a press and its scheduled release.
+            for action in tuple(self.c._pressed):
+                self.release(action)
+            raise
         finally:
             try:
-                await self.d.close()
+                await self.shutdown("dispatcher", self.d.close)
             finally:
-                await self.close()
+                try:
+                    # The shutdown trial deliberately lets close cancel a held key.
+                    for action in tuple(self.c._pressed):
+                        self.release(action)
+                finally:
+                    await self.shutdown("router", self.close)
                 self.log("closed", **resources())
         self.check()
+
+    async def shutdown(self, component, close):
+        try:
+            await close()
+        except BaseException as error:
+            self.shutdown_errors[component] = type(error).__name__
+            raise
+
+    def check_fidget(self):
+        self.check()
+        if (self.d.status()["peak_outstanding"] or self.c._gestures or self.c._releasing
+                or any(o.starts or o.button or o.volume or o._timer or o._worker
+                       for o in self._roku.values())
+                or any(e["event"] in ("admitted", "execute", "http", "tcp", "result")
+                       for e in self.events)):
+            raise RuntimeError("Unexpected Fidget work")
 
     async def sequence(self):
         stage, c, send = self.stage, self.c, self.input
@@ -179,7 +228,7 @@ class Trial(DeviceRouter):
                 try:
                     await asyncio.sleep(duration)
                 finally:
-                    c.release(stage)
+                    self.release(stage)
                 await self.drain()
                 await asyncio.sleep(.4)
         elif stage in ("play", "mute"):
@@ -215,27 +264,36 @@ class Trial(DeviceRouter):
             c.scroll(1)
             send(c.volume, -1)
             send(c.activate, "home")
-            c.release("nav-right")
+            self.release("nav-right")
         elif stage == "overlap":
             send(c.press, "nav-right")
             await asyncio.sleep(.35)
             send(c.volume, -1)
             await asyncio.sleep(.15)
-            c.release("nav-right")
+            self.release("nav-right")
         elif stage == "fidget":
             room = c.select(EMPTY)
             for action in room.actions:
                 if send(c.activate, action) is not None:
                     raise RuntimeError("Unexpected configured action")
-            c.scroll(1)
-            c.run_selected()
+            for delta in (1, -1):
+                send(c.scroll, delta)
+                send(c.run_selected)
+                for action in KEYS:
+                    send(c.press, action)
+                    self.check_fidget()
+                    self.release(action)
+            await asyncio.sleep(0)
+            self.check_fidget()
+            if c._pressed:
+                raise RuntimeError("Unreleased Fidget input")
         elif stage in ("cancel", "shutdown"):
             for delay in (.09, .45):
                 send(c.press, "nav-right")
                 await asyncio.sleep(delay)
                 self.log("cancel", queue=self.d.status())
                 self.d.cancel()
-                c.release("nav-right")
+                self.release("nav-right")
                 await self.drain()
                 await asyncio.sleep(.35)
             if stage == "cancel":
@@ -293,7 +351,9 @@ class Integrated(Loopback):
     async def test_rooms(self):
         await self.listen(self.denon, "127.0.0.2", self.tcp_port)
         await self.listen(self.web, "127.0.0.2", self.port)
-        await self.trial("rooms").run()
+        trial = self.trial("rooms")
+        await trial.run()
+        self.assert_releases(trial, ["nav-right"])
         hosts = {self.commands.get_nowait()[0].get_extra_info("sockname")[0] for _ in range(2)}
         self.assertEqual(hosts, {"127.0.0.1", "127.0.0.2"})
         for writer, head in self.requests:
@@ -303,8 +363,6 @@ class Integrated(Loopback):
                                             "/keyup/Right", "/keypress/Home"])
 
     async def test_mixed_and_fidget(self):
-        import tempfile
-
         quiet = self.trial("fidget")
         await quiet.run()
         with tempfile.TemporaryFile(mode="w+") as output:
@@ -322,19 +380,112 @@ class Integrated(Loopback):
     async def test_gestures(self):
         for stage, key in KEYS.items():
             self.requests.clear()
-            await self.trial(stage).run()
+            trial = self.trial(stage)
+            await trial.run()
+            self.assert_releases(trial, [stage, stage])
+            up, = [e for e in trial.events if e.get("release")]
+            edge = next(e for e in reversed(trial.events) if e.get("control") == "release")
+            self.assertLessEqual(edge["t"], up["release"][2])
+            self.assertLessEqual(up["release"][2], up["started"])
+            self.assertLessEqual(up["started"], up["t"])
             self.assertEqual(self.paths(), [f"/{verb}/{key}" for verb in
                                             ("keypress", "keypress", "keydown", "keyup")])
 
     async def test_cancel_shutdown_overlap(self):
         for stage in ("cancel", "shutdown", "overlap"):
             self.requests.clear()
-            await self.trial(stage).run()
+            trial = self.trial(stage)
+            await trial.run()
+            expected = ["nav-right"] * (1 if stage == "overlap" else 2)
+            if stage == "shutdown":
+                expected.append("nav-left")
+            self.assert_releases(trial, expected)
             paths = self.paths()
             self.assertEqual(paths.count("/keydown/Right"), 1)
             self.assertEqual(paths.count("/keyup/Right"), 1)
             self.assertIn(dict(cancel="/keypress/Home", shutdown="/keyup/Left",
                                overlap="/keyup/VolumeDown")[stage], paths)
+
+    def assert_releases(self, trial, expected):
+        edges = [e for e in trial.events if e.get("control") == "release"]
+        feedback = [e for e in trial.events if e["event"] == "released"]
+        self.assertEqual([e["args"][0] for e in edges], expected)
+        self.assertEqual([e["action"] for e in feedback], expected)
+        for edge, observed in zip(edges, feedback, strict=True):
+            self.assertLessEqual(edge["t"], observed["t"])
+
+    async def test_fidget_edges(self):
+        trial = self.trial("fidget")
+        await trial.run()
+        self.assert_releases(trial, list(KEYS) * 2)
+        self.assertEqual(sum(e["event"] == "selection" for e in trial.events), 2)
+        self.assertFalse(trial.c._pressed)
+        self.assertFalse(trial.failures())
+        self.assertFalse(self.clients)
+        trial.check_fidget()
+
+    async def test_uncertain_release(self):
+        self.drop_first = True
+        trial = self.trial("overlap")
+        with self.assertRaisesRegex(RuntimeError, "uncertain"):
+            await trial.run()
+        self.assert_releases(trial, ["nav-right"])
+        self.assertEqual(self.paths(), ["/keypress/Right"])
+
+    async def test_accepted_cleanup_failure(self):
+        trial = self.trial("overlap")
+        cleanup = trial.cleanup
+
+        async def fail_promotion(op, result):
+            await cleanup(op, result)
+            if op.promotion:
+                raise OSError("injected after cleanup")
+
+        trial.cleanup = fail_promotion
+        with self.assertRaisesRegex(RuntimeError, "cleanup failed"):
+            await trial.run()
+        self.assert_releases(trial, ["nav-right"])
+        self.assertEqual(self.paths(), ["/keypress/Right", "/keydown/Right", "/keyup/Right"])
+        with tempfile.TemporaryFile(mode="w+") as output:
+            summary = write_report(trial, output, True)
+            output.seek(0)
+            events = json.load(output)["events"]
+        self.assertFalse(summary["completed"])
+        self.assertEqual(summary["failures"]["cleanup"]["error"], "OSError")
+        self.assertEqual([e["outcome"] for e in events if e["event"] == "result"],
+                         ["ACCEPTED", "ACCEPTED"])
+        self.assertEqual(events[-1]["event"], "closed")
+
+    async def test_final_drain_cleanup_failure(self):
+        trial = self.trial("play")
+        cleanup = trial.cleanup
+
+        async def fail_cleanup(op, result):
+            await cleanup(op, result)
+            raise OSError("injected after final acceptance")
+
+        trial.cleanup = fail_cleanup
+        with self.assertRaisesRegex(RuntimeError, "cleanup failed"):
+            await trial.run()
+        self.assertIsNone(trial.d.last_failure)
+        self.assertEqual(trial.failures()["cleanup"]["action"], "play-pause")
+        self.assertEqual(trial.events[-1]["event"], "closed")
+
+    async def test_abandoned_release(self):
+        from unittest.mock import patch
+
+        self.reject_release = True
+        trial = self.trial("nav-up")
+        with patch.object(asyncio.get_running_loop(), "call_exception_handler") as report:
+            with self.assertRaises(ExceptionGroup):
+                await trial.run()
+            self.assertIn("unknown", report.call_args.args[0]["message"])
+        self.assertEqual(self.paths().count("/keyup/Up"), 3)
+        with tempfile.TemporaryFile(mode="w+") as output:
+            summary = write_report(trial, output, False)
+        self.assertFalse(summary["completed"])
+        self.assertEqual(summary["failures"]["router"], "ExceptionGroup")
+        self.assertEqual(summary["failures"]["abandoned"], {"Sunroom": ["Up"]})
 
     async def test_local_failure(self):
         self.drop_first = True
@@ -354,6 +505,13 @@ class Integrated(Loopback):
             await trial.close()
 
     async def web(self, reader, writer):
+        if getattr(self, "reject_release", False):
+            while True:
+                head = await reader.readuntil(b"\r\n\r\n")
+                self.requests.append((writer, head))
+                code = b"503 Busy" if b"/keyup/" in head else b"200 OK"
+                writer.write(b"HTTP/1.1 " + code + b"\r\nContent-Length: 0\r\n\r\n")
+                await writer.drain()
         if getattr(self, "drop_first", False) and not self.requests:
             self.requests.append((writer, await reader.readuntil(b"\r\n\r\n")))
             return
@@ -395,7 +553,9 @@ async def live(stage, config, output):
 def write_report(trial, output, complete):
     events = trial.events
     elapsed = monotonic() - events[0]["t"]
-    summary = dict(stage=trial.stage, completed=complete, seconds=round(elapsed, 4),
+    failures = trial.failures()
+    summary = dict(stage=trial.stage, completed=complete and not failures,
+                   failures=failures, seconds=round(elapsed, 4),
                    cpu_percent=round(100 * (process_time() - events[0]["cpu"]) / elapsed, 2),
                    http_attempts=sum(e["event"] == "http" for e in events),
                    tcp_results=sum(e["event"] == "tcp" for e in events),
