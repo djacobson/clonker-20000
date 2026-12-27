@@ -77,14 +77,15 @@ pending/outstanding, no debt or fence, closed transport, 8→8 descriptors,
 
 Owner reports 21/25 passes on 53d8f9b including Fidget, Denon, idle, four
 arrows, both skips, Play, mute, overlap, eight volume comparisons and mixed.
-Preserve them and private `~/040-cancel-9891.json`. After review and owner
-deployment run the [runbook](040_RUNBOOK.md) regression, cancel, shutdown,
+Those results and the failed `040-cancel-9891.json` were preserved.
+The approved resumption sequence was the [runbook](040_RUNBOOK.md) regression, cancel, shutdown,
 sustain and both rooms last. Cancel and shutdown already exercise ordinary
 Right, Left, Home and held-key retirement. Sustain covers repeated HTTP
 with independent Denon traffic. No prior stage needs a separate repeat
 absent a discrepancy. Keep deliberate in-flight interruption offline.
 Neither volume strategy, ordinary edges, routing, dispatcher nor Dumb Queue
-changed. Chapter 9 awaits owner evidence.
+changed. The [owner qualification](040_INTEGRATED.md#owner-qualification)
+passed on resumption. The original interruption boundary remains unknown.
 
 For planned shutdown or changed configuration, prefer stopping new input
 and admission, releasing demand and allowing bounded orderly drain where

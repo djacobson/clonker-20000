@@ -1,5 +1,8 @@
 # 040 · Owner runbook
 
+> Historical record. See [completed owner qualification](040_INTEGRATED.md#owner-qualification)
+> for final results and the current private archive location.
+
 After review and owner deployment only. Use Termius App Shell on
 clonker-pizero, Raspberry Pi OS Lite, project root, activated development
 venv, Bash. No physical Clonker controls. Run one stage at a time.

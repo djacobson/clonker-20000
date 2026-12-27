@@ -43,6 +43,21 @@ Follow [HTTP ownership and scope](engineering/decisions/APPLICATION_ARCHITECTURE
 
 Every new default or supported optional networking capability must include concise public API documentation and practical, validated usage examples in the [Networking Library API Guide](docs/NETWORKING_API.md), even without an active production consumer. Update the guide whenever supported interfaces or behavioral contracts change. Keep experimental interfaces in engineering records until promoted. Keep local responsibilities and behavioral contracts in production module docstrings.
 
+## Device adapters as engineering references
+
+Write lean, reliable production adapters that future adapter authors can
+read as worked examples. Code can document the engineering. Keep it simple
+(KISS) and follow the Python readability guidance below.
+
+Retain useful equipment experiments when compact, clearly named, isolated
+in the adapter and negligible in cost when disabled. Internal flags can
+select alternatives without adding production editor settings. An adapter
+may use neutral queue timing metadata. Keep the equipment behavior there.
+
+Once a production algorithm is qualified and selected, continue ordinary
+correctness regression. Revisit comparisons only when equipment,
+requirements or engineering objectives change.
+
 ## Python readability
 
 Keep efficient, idiomatic Linux Python. Borrow modest visual organization
