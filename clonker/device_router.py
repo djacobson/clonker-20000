@@ -67,11 +67,13 @@ def _response(status):
 
 
 class DeviceRouter:
-    def __init__(self, config, *, denon_port=23, adaptive_pacing=False, mode="EVENT"):
+    def __init__(self, config, *, denon_port=23, adaptive_pacing=False, mode="EVENT",
+                 roku_adaptive=False, roku_discrete=False):
         self._config = config  # Keep command identities alive for the route table.
         self._closed = False
         self._http = {}
         self._roku = {}
+        self._roku_options = dict(adaptive=roku_adaptive, discrete=roku_discrete)
         self._groups = {}
         self._receivers = {}
         self.wake = None
@@ -118,7 +120,7 @@ class DeviceRouter:
 
         if endpoint not in self._http:
             if endpoint in self._roku:
-                owner = roku.Roku(endpoint, self._request, self._retired)
+                owner = roku.Roku(endpoint, self._request, self._retired, **self._roku_options)
                 self._roku[endpoint] = owner
                 session = owner.session
             else:
@@ -128,7 +130,7 @@ class DeviceRouter:
         native = None
         if device.type == "roku":
             native = roku.recognize(key, data["method"], data["path"])
-            volume = roku.volume_adjustment(key, data["method"], data["path"])
+            volume = roku.volume_adjustment(data["method"], data["path"])
         return _Route(Policy(group, volume), native=native, owner=self._roku.get(endpoint),
                       session=self._http[endpoint],
                       target=data["path"].encode("utf-8", "surrogatepass"))
@@ -198,6 +200,12 @@ class DeviceRouter:
             route.receiver.finish()
         if route.session and route.session.recovery_required:
             raise http.RetirementError("HTTP owner remains fenced")
+
+    def cancel_holds(self):
+        """Signal all established holds, including those in other rooms."""
+        for owner in self._roku.values():
+            if owner:
+                owner.cancel_holds()
 
     async def close(self):
         """After dispatcher.close(), retire all owners even if one fails."""

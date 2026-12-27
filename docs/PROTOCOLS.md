@@ -62,9 +62,12 @@ paths beginning with `/keypress/`. Matching is case-sensitive and exact.
   alongside volume. Repeating the same down does not renew its limit.
 - Home, Back, Select, Play and VolumeMute match only home, back, select,
   play-pause and mute-toggle respectively. Both mute branches may issue
-  the same native toggle. Accepted volume Fundamentals and exact Roku
-  POST volume keypress steps reset the next mute prediction for that room
-  and slot. No equipment query or additional mute command follows.
+  the same native toggle. Only accepted exact Roku POST mappings to
+  `/keypress/VolumeUp` or `/keypress/VolumeDown` reset the next mute
+  prediction for that room and slot. This includes managed starts and
+  local extensions, discrete presses and literal recipe steps. GETs and
+  unmatched paths retain history even on a volume action. No equipment
+  query or additional mute command follows.
 
 Power, GET, unmatched commands and Custom steps remain literal, including
 volume keypress steps. **Raw configured keydown and keyup paths have no

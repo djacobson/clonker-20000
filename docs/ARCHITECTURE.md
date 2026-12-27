@@ -121,6 +121,9 @@ power commands in recipes do not alternate the prediction.
 The executor marks volume commands with `Policy(volume_adjustment=True)`,
 including recognized recipe steps. This orders them with mute for that
 room and target. Acceptance alone resets the next mute direction to ON.
+Roku policy recognizes exact POST volume keypresses by method and path,
+including literal recipe steps and remapped directions. An accepted local
+extension counts. A volume label alone gives arbitrary HTTP no such effect.
 No mute query, extra command or report is required. Failed, cancelled
 and uncertain sends leave history unchanged. Room changes,
 late equipment errors and manual cancellation preserve accepted effects.
@@ -134,7 +137,15 @@ Match current steps by device or ownership group for wider failures.
 Use `cancel()` for an established outage. Pending matches disappear,
 active matches receive one cancellation request and cannot continue
 their recipes. New submissions remain possible. `await join()` waits for
-idle. `await close()` stops network admission, cancels and drains.
+queue idle. `await close()` stops network admission, cancels and drains.
+
+Global `cancel()` also calls the executor's optional synchronous
+`cancel_holds()` even when the queue is empty. The router requests
+immediate release of every managed hold on its original owner. Existing
+workers, retry deadlines and retirement fences still apply. A late down
+acknowledgement cannot postpone that release. Selective cancellation and
+ordinary command errors leave unrelated holds alone. Queue idle does not
+confirm release. Await router close after dispatcher close for shutdown.
 
 The executor must classify interrupted sends and keep original-target
 release obligations. Awaited `cleanup(operation, result)` must finish or

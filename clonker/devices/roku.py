@@ -24,10 +24,9 @@ RETRIES = (.5, 2.)
 IDLE_NS = 100_000_000
 
 
-def volume_adjustment(action, method, path):
+def volume_adjustment(method, path):
     """Literal volume steps still affect room-local mute prediction."""
-    return action in ("volume-up", "volume-down") or (
-        method == "POST" and path in ("/keypress/VolumeUp", "/keypress/VolumeDown"))
+    return method == "POST" and path in ("/keypress/VolumeUp", "/keypress/VolumeDown")
 
 
 def recognize(action, method, path):
@@ -235,7 +234,7 @@ class Roku:
                 self._forget(hold)
             else:
                 hold.release(self._now())
-        elif hold is self.volume:
+        elif hold is self.volume and not hold.releasing:
             hold.started = self._now()
             hold.due = hold.started + IDLE_NS / 1e9
         return result
@@ -255,13 +254,18 @@ class Roku:
         await asyncio.shield(self._start())
         return self.button is not hold and key not in self.unknown
 
+    def cancel_holds(self):
+        """Request prompt compensation without interrupting a worker or retry wait."""
+        now = self._now()
+        for hold in (self.volume, self.button):
+            if hold:
+                hold.release(now)
+        self._arm()
+
     async def close(self):
         """After dispatch drains, finish paced compensation before HTTP close."""
         self._closing = True
-        self._arm()
-        for hold in (self.volume, self.button):
-            if hold:
-                hold.release(self._now())
+        self.cancel_holds()
         if self._worker:
             await asyncio.shield(self._worker)
         while hold := self._next():

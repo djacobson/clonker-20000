@@ -121,3 +121,57 @@ Pi Zero load, mixed Denon/Roku response and lateness measurements,
 safe owner-observed motion, implicit unmute, reversal and stop checks.
 Editor/Test Remote, activation and hardware inputs remain outside this
 qualification. No owner decision blocks adapter review.
+
+## PR #44 focused follow-up
+
+Reviewed 27955c8. After queue retirement the dispatcher had no item to
+cancel, leaving an accepted button down until explicit up or the 30 s
+cap. Global Dispatcher.cancel() now invokes an optional synchronous
+executor cancel_holds() hook even with zero outstanding items. Each
+Roku owner marks both captured keys due and arms existing maintenance.
+The dispatcher still owns all ordinary work.
+
+| Boundary | Responsibility |
+| --- | --- |
+| Before possible transmission | Cancel pending work or forget a proven unsent down. |
+| Possible send without completed reply | Preserve uncertainty and compensate on the captured endpoint. Never replay down. |
+| Complete down followed by cancellation during retirement | Preserve acceptance and any cleanup error. Keep the release due through the fence. |
+| Waiting for reversal or release | Cancellation spares the independent worker. Repeated requests preserve paced retries. |
+| Established volume or button, including after room change | Global cancellation requests both ups ahead of waiting traffic after the current exchange. Queue join alone cannot confirm them. |
+| Selective cancellation or ordinary destination failure | No global hook. Each owner retains its existing maintenance and compensates its own uncertain down. |
+| Shutdown | Dispatcher close initiates global cancellation. Router close joins maintenance, drains bounded retries and reports unresolved state. |
+
+039 must clear pending promotions on global cancellation and prevent
+a still-depressed input from immediately recreating a cancelled hold.
+Keep original-target release and re-press gating through input changes.
+
+**DE-001.** Roku classification now depends only on exact POST VolumeUp
+or VolumeDown keypress paths. The configured key determines direction.
+Accepted managed starts, extensions, discrete presses and literal recipe
+steps reconcile mute. Arbitrary POST, near misses and GET remain literal
+without resetting history. Denon and Generic HTTP retain existing policy.
+No shared-contract change was required for classification.
+
+**Pi Zero engineering selection.** In the qualification harness construct
+one router per trial using the prepared config. Wire the dispatcher and
+close both as in the [router example](../../docs/ARCHITECTURE.md#device-router).
+Choose one construction below. No JSON or editor setting changes.
+
+```python
+router = DeviceRouter(config)                       # native hold, fixed 100 ms
+router = DeviceRouter(config, roku_adaptive=True)  # adaptive hold extensions
+router = DeviceRouter(config, roku_discrete=True)  # one keypress per detent
+```
+
+Options apply to every Roku endpoint. Discrete mode has no hold to extend.
+The focused suite exercises both via construction, including the service
+clock fallback, and checks the fixed default.
+
+**Follow-up qualification.** Ran the two commands in [Qualification](#qualification)
+above once each, in order, on cloud loopback. Focused 30/30 in 5.908 s.
+Combined 232/232 in 96.808 s. No failures, errors, Python warnings or
+ResourceWarnings. One combined asyncio slow-task diagnostic in
+`qualify_022.Qualification.test_owner_shutdown` (101 ms). No assertions
+or deadlines relaxed. The 037 intermittent Denon timing finding remains
+unresolved. No Pi or live equipment testing, input promotion or physical
+release confirmation.

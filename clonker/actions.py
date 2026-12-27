@@ -279,6 +279,10 @@ class Dispatcher:
         """Cancel all or match the current step by ticket, destination or policy."""
         if matches is None:
             self._queue.clear_pending()
+            # Established holds can outlive every queue item.
+            cancel_holds = getattr(self._executor, "cancel_holds", None)
+            if cancel_holds is not None:
+                cancel_holds()
         else:
             def chosen(item):
                 return matches(self._operation(item))

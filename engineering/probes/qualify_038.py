@@ -76,9 +76,9 @@ class Integration(Loopback):
             if close:
                 return
 
-    def start(self, capacity=128, *, expect_error=False):
+    def start(self, capacity=128, *, expect_error=False, **options):
         config = device_config.prepare(self.data)
-        self.router = DeviceRouter(config, denon_port=self.tcp_port)
+        self.router = DeviceRouter(config, denon_port=self.tcp_port, **options)
         self.d = Dispatcher(config, self.router, capacity=capacity,
                             feedback=lambda op, r: self.results.append((op, r)))
         self.router.wake = self.d.wake
@@ -174,8 +174,8 @@ class Integration(Loopback):
         self.assertEqual(self.paths, ["/keydown/Rev", START, STOP, "/keyup/Rev", START])
 
     async def test_missing_observation_uses_service_clock(self):
-        self.start()
-        self.owner.adaptive = brake = roku.Adaptive()
+        self.start(roku_adaptive=True)
+        brake = self.owner.adaptive
         now = self.loop.time()
         with patch.object(self.owner, "_now", return_value=now) as clock:
             await self.owner.execute("POST", None, "VolumeUp")
@@ -185,15 +185,17 @@ class Integration(Loopback):
             self.assertAlmostEqual(self.owner.volume.due, now + .116)
 
     async def test_adaptive_and_discrete(self):
-        self.start()
-        self.owner.adaptive = brake = roku.Adaptive()
+        self.start(roku_adaptive=True)
+        brake = self.owner.adaptive
         for stamp in (0, 60_000_000):
             await self.owner.execute("POST", None, "VolumeUp", stamp)
         self.assertEqual(brake.idle, 86_000_000)
         await self.until(lambda: not self.owner.volume)
         self.assertIsNone(brake.previous)
         self.assertEqual(brake.samples, 1)
-        self.owner.discrete = True
+        await self.d.close()
+        await self.router.close()
+        self.start(roku_discrete=True)
         await self.run_actions(UP, UP)
         self.assertEqual(self.paths, [START, STOP] + ["/keypress/VolumeUp"] * 2)
 
@@ -467,3 +469,70 @@ class Integration(Loopback):
         self.assertIn("unknown", str(errors.exception.exceptions[0]))
         self.assertEqual(self.owner.volume.attempts, 0)
         self.assertEqual(self.owner.volume.key, "VolumeUp")
+
+    async def test_cancel_retired_holds_before_alias_traffic(self):
+        self.start()
+        self.assertIsNone(self.owner.adaptive)
+        self.assertFalse(self.owner.discrete)
+        await self.owner.button_down("Left")
+        await self.run_actions(UP)
+        self.assertEqual(self.d.status()["outstanding"], 0)
+        self.c.select("room-1")
+        self.d.cancel()
+        for hold in (self.owner.volume, self.owner.button):
+            self.assertTrue(hold.releasing)
+            self.assertLessEqual(hold.due, self.loop.time())
+        await self.run_actions("home")
+        self.assertEqual(self.paths, ["/keydown/Left", START, STOP, "/keyup/Left", "/keypress/Home"])
+
+    async def test_cancel_idle_button_and_preserve_retry(self):
+        self.reject = "/keyup/Rev"
+        self.start()
+        await self.owner.button_down("Rev")
+        self.d.cancel()
+        await self.until(lambda: self.owner.last_failure)
+        due = self.owner.button.due
+        self.reject = None
+        self.d.cancel()
+        self.assertEqual(self.owner.button.due, due)
+        await self.until(lambda: self.owner.button is None)
+        self.assertEqual(self.paths, ["/keydown/Rev", "/keyup/Rev", "/keyup/Rev"])
+        self.assertGreaterEqual(self.times[2] - self.times[1], .5)
+
+    async def test_failure_and_selective_cancel_leave_button_alone(self):
+        self.reject = "/keypress/Home"
+        self.start()
+        await self.owner.button_down("Right")
+        await self.run_actions("home")
+        self.assertIs(self.results[-1][1].outcome, Outcome.FAILED)
+        self.d.cancel(lambda op: True)
+        self.assertFalse(self.owner.button.releasing)
+        self.assertTrue(await self.owner.button_up("Right"))
+
+    async def test_accepted_literals_preserve_mute_history(self):
+        for action, method, path in [(UP, "GET", "/keypress/VolumeUp"),
+                                     (DOWN, "POST", "/keypress/VolumeDown?x")]:
+            self.keys[action]["command"].update(method=method, path=path)
+        self.actions[UP] = dict(target="device-3", command=dict(
+            kind="http", method="POST", path="/unrelated"))
+        self.room["devices"]["device-3"]["type"] = "roku"
+        self.actions[MUTE] = self.keys[MUTE]
+        self.start()
+        await self.run_actions(MUTE, UP, MUTE, MUTE, DOWN, MUTE)
+        self.c.select("room-1")
+        await self.run_actions(MUTE, UP, MUTE)
+        self.assertTrue(all(r.outcome is Outcome.ACCEPTED for _, r in self.results))
+        self.assertEqual([op.direction for op, _ in self.results if op.action_id == MUTE],
+                         [True, False] * 3)
+        self.assertEqual([h.split()[:2] for _, h in self.requests[1::3]],
+                         [[b"GET", b"/keypress/VolumeUp"], [b"POST", b"/keypress/VolumeDown?x"],
+                          [b"POST", b"/unrelated"]])
+
+    async def test_discrete_remap_reconciles_mute(self):
+        self.keys[UP]["command"]["path"] = "/keypress/VolumeDown"
+        self.start(roku_discrete=True)
+        await self.run_actions(MUTE, UP, MUTE)
+        self.assertEqual(self.paths, ["/keypress/VolumeMute", "/keypress/VolumeDown",
+                                      "/keypress/VolumeMute"])
+        self.assertTrue(self.results[-1][0].direction)
+        self.assertIsNone(self.owner.volume)
