@@ -250,7 +250,7 @@
     </div>
 
     <div class="note">
-        Test remote · preview only · commands unavailable
+        Test remote · live equipment control · LG control unavailable
     </div>
 
     <div class="panel">
@@ -403,7 +403,7 @@
 
 <script>
     // Test remote: submit only room and action IDs.
-    // Commands remain unavailable until dispatcher integration.
+    // The active dispatcher owns execution.
     // A queued acknowledgment does not guarantee device execution.
 
     const status = document.getElementById("status");
@@ -413,7 +413,9 @@
 
     const buttons =
         document.querySelectorAll("button[data-action]");
+    const fundamentalIds = new Set(Array.from(buttons, b => b.dataset.action));
 
+    let revision;
     let busy = false;
     let configLoaded = false;
     let customActionsByRoom = {};
@@ -459,22 +461,30 @@
 
             const response = await fetch(url, {
                 method: "POST",
-                cache: "no-store", signal: AbortSignal.timeout(10000)
+                headers: {"X-Clonker-Revision": revision},
+                redirect: "error",
+                cache: "no-store", signal: AbortSignal.timeout(3000)
             });
 
             const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    result.error || "HTTP " + response.status
-                );
+            if (response.ok && result.ok && result.message) {
+                status.textContent = result.room_name + " / " + action +
+                    " (depth " + result.queue_depth + ") · " + result.message;
+            } else if (result.error) {
+                status.textContent = result.error;
+                if (response.status === 409) {
+                    configLoaded = false;
+                } else if (response.status === 503) {
+                    configLoaded = false;
+                    status.textContent += " Check CONFIG and reload this page.";
+                }
+            } else {
+                throw new Error("Unexpected reply");
             }
-
-            status.textContent = result.message;
-
-        } catch (error) {
+        } catch {
+            configLoaded = false;
             status.textContent =
-                "ERROR: " + error.message;
+                "Admission unknown. Check equipment and CONFIG before reloading. No retry.";
 
         } finally {
             busy = false;
@@ -502,8 +512,12 @@
 
         for (const action of actions) {
             const option = document.createElement("option");
-            option.value = action.id;
-            option.textContent = action.name;
+            // Dispatch resolves Fundamental IDs first, even in imported v5 files.
+            const conflict = fundamentalIds.has(action.id);
+            option.value = conflict ? "" : action.id;
+            option.textContent = conflict
+                ? action.name + " (unavailable: Fundamental ID)"
+                : action.name;
             customSelect.appendChild(option);
         }
 
@@ -542,7 +556,8 @@
 
             const config = await response.json();
 
-            if (config.version !== 5 || !config.rooms) {
+            if (config.version !== 5 || !config.rooms ||
+                typeof config.revision !== "string" || !/^[0-9a-f]{8}$/.test(config.revision)) {
                 throw new Error("Expected Config v5 rooms");
             }
 
@@ -574,6 +589,7 @@
 
             room.replaceChildren(...options);
             customActionsByRoom = loaded;
+            revision = config.revision;
             configLoaded = true;
 
             updateCustomActions();

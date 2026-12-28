@@ -309,9 +309,52 @@ a new start/close pair per visit, even after bind failure. Only
 `requests.admin is visit` admits work. The application owns signal
 handling, graph publication and save settlement.
 
-GET / opens the editor. GET /remote.html is a preview. GET /api/config
+GET / opens the editor. GET /remote.html opens the live Test Remote. GET /api/config
 returns v5 plus revision, device_types and filesystem_writable. For a
 same-origin JSON POST to /api/config send only version, rooms and the
 loaded revision. Do not submit the GET metadata. Only saved and unchanged
 indicate active success. Never replay an unanswered save. Preserve drafts
 and reload to check the revision. See [contracts and limits](../engineering/investigations/048_ADMINISTRATIVE_HTTP.md).
+
+### Test Remote
+
+Use the same trusted IPv4 peer, Host and matching HTTP Origin as the editor.
+Load GET /api/config and retain its revision with the displayed rooms.
+Send exactly one room and one action and no body. Supply exactly one
+`X-Clonker-Revision` header containing the eight lowercase hexadecimal
+digits from that GET, without quotes. This content token can collide.
+It provides neither authentication nor a visit ID.
+
+Example from the [loopback probe](../engineering/probes/qualify_049.py),
+with the page's own origin and a configured action. Each call can control
+equipment. Invoke once per deliberate press.
+
+```js
+async function pressHome(config) {
+    const response = await fetch("/api/action?room=room-1&action=home", {
+        method: "POST", headers: {"X-Clonker-Revision": config.revision},
+        redirect: "error", signal: AbortSignal.timeout(3000)
+    });
+    return [response.status, await response.json()];
+}
+```
+
+| HTTP | JSON and meaning |
+|---|---|
+| 200 | `ok: true`, `status: "queued"` for a ticket or `"noop"` for local blank handling. Both include room, room_name, action, configured, queue_depth (outstanding) and message |
+| 400 | Missing, malformed or repeated parameters or revision, unknown room, unknown or incomplete action |
+| 403 | Untrusted request |
+| 409 | Revision changed. Disable commands until a fresh configuration loads |
+| 413 / 415 | Unexpected body / unsupported encoding |
+| 429 | Queue full. No admission |
+| 503 | Visit ended, handler limit, pending save, replacement, shutdown or unavailable dispatcher. Check CONFIG and reload |
+
+Application errors carry an `error` string. Parser failures and listener
+teardown may yield no JSON. Treat an unreadable or lost reply as unknown.
+Never retry automatically. Check equipment before another deliberate press.
+
+Configured describes static assignments. A toggle with one blank branch
+can be configured yet return noop. With outstanding work, direction may
+resolve later. IDs matching Fundamental Actions always resolve there first.
+A ticket promises no adapter support, transmission or equipment result.
+See [admission evidence](../engineering/investigations/049_TEST_REMOTE.md).

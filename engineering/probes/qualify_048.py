@@ -20,7 +20,7 @@ HOST = "127.0.0.1"
 LAN = web.settings(HOST, "127.0.0.0/8", "remote.local")
 
 
-class Administration(qualify_036.Loopback):
+class SiteFixture(qualify_036.Loopback):
     write = qualify_046.Lifecycle.write
     launch = qualify_046.Lifecycle.launch
     mode = qualify_046.Lifecycle.mode
@@ -79,6 +79,8 @@ class Administration(qualify_036.Loopback):
         return (f"POST /api/config HTTP/1.1\r\nHost: {self.host}\r\nOrigin: {self.url}\r\n"
                 "Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{").encode()
 
+
+class Administration(SiteFixture):
     async def test_cycles(self):
         graph = await self.launch()
         identity = self.r.identity
@@ -164,7 +166,7 @@ class Administration(qualify_036.Loopback):
         await self.call("/api/pair/begin", 501, post=True, json={"type":"lg-webos","endpoint":HOST})
         for op in ("take", "status", "cancel"):
             await self.call("/api/pair/" + op, 409, post=True, json={"session":"1"})
-        await self.call("/api/action?room=a&action=b", 501, post=True)
+        await self.call("/api/action?room=a&action=b", 400, post=True)
         self.assertFalse(self.requests)
 
     async def test_immediate_refresh(self):

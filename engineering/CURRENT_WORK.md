@@ -1,11 +1,18 @@
 # Chapter 10 — Assembling the Monster
 
-**048 submitted for owner and engineering review.**
+**049 ready for owner and engineering review.**
+[Production Test Remote and proposed 050 acceptance](investigations/049_TEST_REMOTE.md).
+CONFIG browser clicks now enter the active Dispatcher with explicit room
+and loaded revision. Cloud regression 297/297, lifecycle 32/32, persistence
+35/35, HTTP 18/18, Remote 8/8 and both Chromium probes passed. No changes
+to execution or transports. Await approval for 050 Pi and iPad Safari
+integration. No deployment, new equipment evidence or LG qualification.
+
+**048 merged in [PR #54](https://github.com/djacobson/clonker-20000/pull/54).**
 [Administrative HTTP evidence and Safari checklist](investigations/048_ADMINISTRATIVE_HTTP.md).
 Cloud regression 297/297, lifecycle 32/32, persistence and identity 35/35,
 real CONFIG HTTP 18/18 and headless Chromium. Explicit IPv4 LAN settings
 enable the site on 9090. No deployment, Pi install, LAN or Safari qualification.
-Next proposed work is 049 Test Remote admission through shared dispatch.
 Pairing and Flight Recorder remain deferred.
 
 **047 merged in [PR #53](https://github.com/djacobson/clonker-20000/pull/53).**
