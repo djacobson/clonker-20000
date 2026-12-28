@@ -386,6 +386,12 @@ deadline or unresolved ownership requires inspection before restart.
 The [lifecycle record](../engineering/investigations/046_APPLICATION_LIFECYCLE.md)
 covers provisional observation budgets and escalation.
 
+On the [Pi with iPad Safari](../engineering/investigations/050_PI_SAFARI.md#process-and-listener),
+the CONFIG listener disappeared in RUN and returned in CONFIG within one
+process and publication. Restart after an earlier SSH disconnect preserved
+the saved revision and boot ID while changing the run ID and resetting the
+activation sequence to 1.
+
 ### Startup configuration
 
 Main uses bounded recovery with a single candidate validator. It retains
@@ -421,6 +427,11 @@ Historical Denon HTTP fields survive intact for the adapter's TCP routing
 rules. Configuration performs no transport selection.
 
 ### JSON and future editing
+
+Browse Recipes opens the Clonker 10000 site. Download a recipe, import it
+in the editor, confirm replacement and review targets before saving.
+[Safari qualification](../engineering/investigations/050_PI_SAFARI.md#editor-and-restart)
+covered this path through activation for the Roku/Denon starter.
 
 [config_json](../clonker/config_json.py) implements the
 [Clonker 10000 v5 schema](https://github.com/djacobson/clonker-10000/blob/c908b67/docs/CONFIGURATION.md).

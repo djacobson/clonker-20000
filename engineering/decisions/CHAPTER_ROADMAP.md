@@ -20,17 +20,21 @@ The [Chapter 9 trials](https://github.com/djacobson/clonker-20000/pull/49)
 exercised real equipment with synthetic controls. Chapter 10 adds the
 application lifecycle and administrative work to the workload.
 
-## Chapter 11 — Hunting the Gremlin
+[050 results and outstanding checks](../investigations/050_PI_SAFARI.md)
+close the Denon/Roku integration phase. Compare Chapter 11 workloads with
+the [pre-LG snapshot](../investigations/050_PI_SAFARI.md#pre-lg-baseline).
+
+## Chapter 11 — The Gremlin’s Last Stand
 
 Use the production editor, persistence and Test Remote for LG development.
-Expose pairing through the administration interface with registration and
+Preserve the generic pairing interface with registration and
 credentials owned by the adapter. This avoids building temporary equivalents.
 Keep one shared LG webOS adapter and report two qualification targets separately.
 
 | Equipment | Transport | Port | Owner observations on Clonker 10000 |
 |---|---|---:|---|
-| Sunroom LG G1 | WS | 3000 | Exceptionally reliable. The Gremlin was never observed here. |
-| Den LG C6H | WSS/TLS | 3001 | Intermittent production failures. |
+| Older Sunroom LG G1 | WS | 3000 | Exceptionally reliable. The Gremlin was never observed here. |
+| Newer Den LG C6H | WSS/TLS | 3001 | Intermittent production failures. |
 
 Extensive standalone CircuitPython trials rarely reproduced the Den failures.
 Restoring application execution context and scheduling made reproduction

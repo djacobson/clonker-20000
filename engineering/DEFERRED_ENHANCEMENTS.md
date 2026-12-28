@@ -37,3 +37,10 @@ Action first. The [Test Remote](investigations/049_TEST_REMOTE.md) disables
 Run for these ambiguous choices. Evaluate editor and codec validation
 together, including how existing files would load, edit and save without
 losing recipes or changing the meaning of their IDs.
+
+## DE-006 — Clonker 20000 recipe website
+
+**Deferred.** Preserve the [verified Browse Recipes workflow](investigations/050_PI_SAFARI.md#editor-and-restart)
+and the Clonker 10000 site. Establish a separate site associated with this
+repository so Linux examples and recipes can evolve independently. Point
+the Clonker 20000 editor there once the site is available.

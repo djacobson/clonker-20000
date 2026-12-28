@@ -72,8 +72,28 @@ Termius snippets (target clonker-pizero, close session after running off), all t
 - Clonker - Platform: hostname; uptime; free -h; df -h /; vcgencmd measure_temp; vcgencmd get_throttled; systemctl --failed --no-pager
 - Clonker - Dev Shell: `cd ~/clonker-20000/dev && source ../venv/bin/activate`
 - Clonker - App Shell: `cd ~/clonker-20000/app && source ../venv/bin/activate`
+- Clonker - Persistent Session: `tmux new-session -A -s clonker`
 
-Use deactivate and cd ~ to leave the interactive environment. No application service or device dependencies yet.
+Use `deactivate` and `cd ~` to leave the interactive environment.
+
+### Persistent application console
+
+Prefer [tmux](LINUX_CUSTOMIZATION.md#persistent-console) for interactive
+engineering. A production systemd service remains future work.
+
+1. In Termius tab A run **Clonker - Persistent Session** to create or attach
+   to the named session. For a fresh shell inside tmux run
+   `cd ~/clonker-20000/app && source ../venv/bin/activate` as needed.
+   Keep the application console here.
+2. Use tab B as an independent engineering shell for signals, resource
+   measurements and `tmux ls`. Use Safari for the editor and Test Remote
+   in CONFIG.
+3. Press Ctrl+B, release, then D to detach. Log out, reconnect and run
+   the same snippet to resume the console.
+
+David verified intentional detach, SSH logout, reconnect and reattachment
+with PID, run identity and listener preserved. A session normally survives
+an abrupt SSH disconnect while attached, but that case was not tested.
 
 ## Optimized baseline archive (L12)
 
