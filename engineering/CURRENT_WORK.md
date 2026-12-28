@@ -7,15 +7,18 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 056 — Isolated LG qualification pending review
+## 057 — Den identity review
 
-[Simulation and inspection](investigations/056_LG.md) passed 16/16 amended
-cloud tests including automatic leaf consistency through WSS upgrade.
-Earlier application regression passed 390/390. No 056 Pi execution,
-household access, key changes, production edits or deployment.
-Review the [Pi procedure](investigations/056_PI_RUNBOOK.md) before
-separately authorizing Sunroom WS inspection, then Den WSS inspection.
-Registration, pairing and control remain later gates.
+[056 Pi results](investigations/056_LG.md#owner-reviewed-pi-results) supersede
+the cloud-only checkpoint. Simulation passed 16/16 and G1 WS upgraded.
+C6H stopped safely at certificate verification before WSS upgrade.
+No evidence of transport instability from that stop.
+
+[057 investigation](investigations/057_LG_TLS_IDENTITY.md) proposes isolated
+SSG path testing and independent device identification. Owner review
+required before implementation or equipment access. No trust enrollment,
+deployment or key changes. WSS upgrade, registration, pairing and control
+remain separate gates.
 
 ## 055 — Approved transport baseline
 
