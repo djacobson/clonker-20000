@@ -7,35 +7,23 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 054 — Pi preparation pending owner review
+## 055 — Controlled transport closeout pending review
 
-[Investigation and staged Termius runbook](investigations/054_PI_TRANSPORT.md)
-covers a disposable ARM64 environment, full matrices, timer controls,
-cold versus warm latency, idle heartbeats and equal-block drains.
-Cloud CPython 3.13.5 reproduced >100 ms gaps with and without TLS.
-Runnable wait contributed to one WS excursion. WSS cause remains open.
-The Linux loopback WSS median including fresh setup was 3.689 ms versus
-0.090 ms for a reused matched exchange. No retention decision.
-Existing regression 390/390. No Pi results, production changes,
-household traffic or deployment. Review before owner execution.
+[Pi regression references, WSS investigation and equipment gates](investigations/055_TRANSPORT_CLOSEOUT.md)
+reconcile the owner's 15/15 successful [054 runs](investigations/054_PI_TRANSPORT.md)
+with the [053 controlled tests](investigations/053_STANDALONE_TRANSPORT.md).
+No reported Pi timer alerts. Cloud excursions remain unexplained in part.
+Temporary tracked WSS objects cleared on diagnostic GC. Drained RSS
+continued rising. Check for a plateau before production promotion.
 
-## 052–053 — controlled transport
-
-[LG history and Linux qualification plan](investigations/052_LG_WEBOS.md)
-separates the Den native stalls, execution-context failures and TLS
-allocation failures. The cause remains open. Keep Sunroom WS and Den WSS
-evidence separate under the [roadmap](decisions/CHAPTER_ROADMAP.md).
-
-[Standalone cloud evidence](investigations/053_STANDALONE_TRANSPORT.md)
-covers raw TLS, WS and WSS with controlled peers. Deadline and cleanup
-limits held with independent close deadlines and forced abort. WSS timer
-gaps above 100 ms recurred with lighter sampling. Investigate responsiveness
-and drained RSS growth on Pi before promotion. Regression 390/390.
-No production changes, deployment or household communication. Keep SSAP correlation in LG where practical.
-Trust, retention and completion contracts remain open. Preserve the
-[pairing decision](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
-and compare later workloads with the
+Recommend 056 cover isolated simulated LG and credential-free inspection
+tooling first. Require separate authorization for actual G1 WS and C6H WSS
+access, trust decisions, keys, pairing and commands. Follow [052 history](investigations/052_LG_WEBOS.md),
+[pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
+and the [roadmap](decisions/CHAPTER_ROADMAP.md). The Gremlin remains open
+through equipment and integrated RUN/CONFIG testing against the
 [pre-LG baseline](investigations/050_PI_SAFARI.md#pre-lg-baseline).
+No LG implementation, new runtime dependency, deployment or household test in 055.
 
 ## Production application
 
