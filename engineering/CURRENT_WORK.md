@@ -7,16 +7,20 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## Recommended 052 — LG evidence and qualification plan
+## 052 complete — pending owner review
 
-Review Clonker 10000 production code, standalone trials and failure history
-against the [roadmap](decisions/CHAPTER_ROADMAP.md), [protocols](../docs/PROTOCOLS.md)
-and [pairing decision](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership).
-Map one shared adapter to both targets. Preserve the generic pairing
-interface and editor workflow. Define separate standalone, television and
-integrated acceptance cases, including comparison with the
+[LG history and Linux qualification plan](investigations/052_LG_WEBOS.md)
+separates the Den native stalls, execution-context failures and TLS
+allocation failures. The cause remains open. Keep Sunroom WS and Den WSS
+evidence separate under the [roadmap](decisions/CHAPTER_ROADMAP.md).
+
+Proposed 053 would evaluate websockets and Python ssl with controlled
+peers only. Await explicit authorization. Library selection, trust policy,
+late SSAP outcomes and retention remain proposals. No implementation,
+deployment or new qualification evidence. Preserve the
+[pairing decision](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
+and compare later workloads with the
 [pre-LG baseline](investigations/050_PI_SAFARI.md#pre-lg-baseline).
-Leave transport selection and implementation open for owner review.
 
 ## Production application
 
