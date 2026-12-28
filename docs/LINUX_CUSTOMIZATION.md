@@ -89,6 +89,16 @@ git -C ~/clonker-20000/app status
 ```
 
 - [x] Verify clean main checkout and Python 3.13.5 venv execution on the qualified baseline.
-- [x] Configure Working Copy SSH Command to isolated dev/ and five Termius snippets; see [DEVELOPMENT.md](DEVELOPMENT.md#pi-development-and-deployment-l13).
+- [x] Configure Working Copy SSH Command to isolated dev/ and the initial five Termius snippets; see [DEVELOPMENT.md](DEVELOPMENT.md#pi-development-and-deployment-l13).
 
-These commands reconstruct the established layout and access model; the complete sequence has not been rerun on a fresh image. No systemd application service or application dependencies installed. Keep private SSH material and network addresses outside Git. No further OS optimization applied.
+These commands reconstruct the established layout and access model; the complete sequence has not been rerun on a fresh image. At L13 no systemd application service or application dependencies were installed. Keep private SSH material and network addresses outside Git. No further OS optimization applied.
+
+## Persistent console
+
+- [x] Installed December 28, 2026 on ARM64. Observed tmux 3.5a, Debian package 3.5a-3.
+- [x] Added the Termius [Clonker - Persistent Session snippet](DEVELOPMENT.md#persistent-application-console) and verified detach and reattachment.
+
+```sh
+sudo apt install -y tmux
+tmux -V
+```

@@ -4,7 +4,7 @@
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
-- Application environment: distribution CPython 3.13.5 installed; OpenSSL 3.5.10 (Python ssl module, Dec 1 2026); virtual environment established in L13; application dependencies pending. `dpkg-query -W | wc -l` returned 635 package records (not a full package inventory).
+- Application environment: distribution CPython 3.13.5 installed; OpenSSL 3.5.10 (Python ssl module, Dec 1 2026); virtual environment established in L13; application dependencies were pending at L13. `dpkg-query -W | wc -l` returned 635 package records (not a full package inventory).
 - Preferred device access: SSH from Termius on iPad; successful boot and SSH reconnection after localization. Hostname and DHCP reservation configured by owner; local network details kept outside the repository.
 - Time zone: America/Chicago; synchronized clock; locale changed to en_US.UTF-8; global WLAN regulatory domain US.
 

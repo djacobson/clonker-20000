@@ -1,6 +1,6 @@
 # Application architecture decision
 
-**Status:** Accepted direction for Clonker 20000 including Chapter 7 owner decisions. Implementation and qualification pending.
+**Status:** Accepted direction for Clonker 20000 including Chapter 7 owner decisions. See [current architecture](../../docs/ARCHITECTURE.md) for implementation status.
 
 This record governs where it differs from [Assignment 006](../investigations/006_COMPARATIVE_ARCHITECTURE.md). That independent investigation remains the source for traces, risks and proposed experiments. Its proposed file tree and experiment order are illustrative. Below, **Decision** records required behavior or responsibility, **Preference** guides tradeoffs, and **Open** marks choices still to make. Examples do not commit the project to an implementation.
 
@@ -127,7 +127,7 @@ Preserve the [platform storage contract](../../docs/PLATFORM.md) for clonker/sys
 
 **Preference.** Reuse HTML, CSS and JavaScript and preserve management API contracts wherever practical. Avoid schema churn and redesign. Keep platform settings separate from ordinary user configuration where appropriate.
 
-**Open.** Target bidirectional compatibility for supported features. Verify actual file round trips, credentials, pairing and API behavior during implementation and qualification. Exercise existing files, actions and recipes, checking actual fixture contents given the starter recipe room-count discrepancy in 006. Compatibility remains unproven.
+**Open.** Target bidirectional compatibility for supported features. Verify actual file round trips, credentials, pairing and API behavior during implementation and qualification. Exercise existing files, actions and recipes, checking actual fixture contents given the starter recipe room-count discrepancy in 006. [Pi Safari import](../investigations/050_PI_SAFARI.md#editor-and-restart) verified one starter through activation. Full bidirectional compatibility remains open.
 
 ## 5.1.11 — Application diagnostics and metrics
 
