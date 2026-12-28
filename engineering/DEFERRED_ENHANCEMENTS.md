@@ -28,3 +28,12 @@ volume for feel, reversal, stopping and overshoot. See the [paired
 trials](investigations/040_INTEGRATED.md#volume-observations). Keep the
 compact adaptive braking experiment dormant. No hybrid strategy proposed.
 Navigation and skip retain independent press-first and hold behavior.
+
+## DE-005 — Custom Action IDs that match Fundamental Actions
+
+**Deferred for configuration compatibility review.** Imported v5 recipes
+can reuse a Fundamental Action ID. Dispatcher resolves the Fundamental
+Action first. The [Test Remote](investigations/049_TEST_REMOTE.md) disables
+Run for these ambiguous choices. Evaluate editor and codec validation
+together, including how existing files would load, edit and save without
+losing recipes or changing the meaning of their IDs.

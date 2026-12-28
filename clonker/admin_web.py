@@ -130,7 +130,13 @@ class Visit:
     async def handle(self, request):
         if not self.allowed(request):
             return error(403, "Untrusted request")
-        if self.requests.admin is not self or self.handlers >= 8:
+        if self.requests.admin is not self:
+            if self.requests.deadline is not None:
+                return error(503, "Controller shutting down")
+            if not self.requests.accepting:
+                return error(503, "Configuration replacement in progress")
+            return error(503, "CONFIG visit ended")
+        if self.handlers >= 8:
             return error(503, "Administration unavailable")
         self.handlers += 1
         try:
@@ -153,8 +159,7 @@ class Visit:
         path = request.rel_url.raw_path
         if path not in PAGES and path not in PAIR and path not in ("/api/config", "/api/action"):
             return error(404, "Unknown route")
-        if request.query_string and (path != "/api/action" or
-                sorted(request.query.keys()) != ["action", "room"]):
+        if request.query_string and path != "/api/action":
             return error(400, "Unexpected parameters")
         if "Content-Encoding" in request.headers:
             return error(415, "Encoded bodies unsupported")
@@ -182,9 +187,52 @@ class Visit:
             if path == "/api/action":
                 if request.body_exists:
                     return error(413, "Expected empty body")
-                return error(501, "Test Remote commands unavailable")
+                return self.action(request)
             return await self.submit(request, path)
         return error(405, "Method unavailable")
+
+    def action(self, request):
+        """From handle's visit check through submit, never yield the loop."""
+        # The keys view can collapse repeated parameters.
+        if len(request.query) != 2 or set(request.query) != {"action", "room"}:
+            return error(400, "Expected exactly one room and one action")
+        revisions = request.headers.getall("X-Clonker-Revision", [])
+        if len(revisions) != 1 or not re.fullmatch("[0-9a-f]{8}", revisions[0]):
+            return error(400, "Expected one valid X-Clonker-Revision")
+        saving = self.requests.saving
+        if saving is not None and not saving.done():
+            return error(503, "Configuration save in progress")
+
+        graph = self.requests.active
+        if revisions[0] != graph.candidate.revision:
+            return error(409, "Configuration changed. Reload the remote.")
+        room_id = request.query["room"]
+        action_id = request.query["action"]
+        room = graph.candidate.config.rooms.get(room_id)
+        if room is None:
+            return error(400, "Unknown room")
+        dispatcher = graph.dispatcher
+        try:
+            ticket = dispatcher.submit(action_id, room_id=room_id)
+        except ValueError:
+            return error(400, "Unknown or incomplete action")
+        except OverflowError:
+            return error(429, "Queue full. Action rejected.")
+        except RuntimeError:
+            return error(503, "Dispatcher unavailable")
+
+        # Custom Actions must be configured to reach this point. A toggle
+        # may have a blank current direction and a configured opposite one.
+        fundamental = room.actions.get(action_id)
+        queued = ticket is not None
+        return web.json_response({
+            "ok": True, "status": "queued" if queued else "noop",
+            "room": room_id, "room_name": room.name, "action": action_id,
+            "configured": fundamental is None or fundamental.configured,
+            "queue_depth": dispatcher.status()["outstanding"],
+            "message": ("Accepted into queue. Equipment execution unconfirmed."
+                        if queued else "No operation. Nothing queued for this action."),
+        })
 
     async def submit(self, request, path):
         if (request.content_type != "application/json" or

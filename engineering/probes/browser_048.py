@@ -165,8 +165,9 @@ async def exercise(browser, history):
     await save.click()
     await expect(status).to_contain_text("saved and activated")
     await page.locator('a[href="/remote.html"]').click()
+    await page.locator("#room").select_option("room-3")
     await page.locator("[data-action=home]").click()
-    await expect(page.locator("#status")).to_contain_text("unavailable")
+    await expect(page.locator("#status")).to_contain_text("No operation")
     await page.locator('a[href="/"]').click()
     await expect(save).to_be_enabled()
 

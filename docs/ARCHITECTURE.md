@@ -43,7 +43,7 @@ unassigned position. An invalid ID raises and leaves the prior selection intact.
 - Correlate with Dispatcher feedback by ticket and original room for each
   executed step. Use accepted direction for mute feedback. Pending work
   discarded before execution may have no result. Use join for drain.
-- The future CONFIG Test Remote can use explicit-room Dispatcher submission
+- The CONFIG Test Remote uses explicit-room Dispatcher submission
   for single IDs without moving the physical selector or generating gestures.
 
 ### Normalized button gestures
@@ -361,8 +361,14 @@ visit starts one [aiohttp site](NETWORKING_API.md#configuration-http)
 on the existing loop. Without those settings CONFIG reports
 `admin=unavailable`. A failed bind returns to RUN absent newer intent.
 The editor uses the active graph and the application save slot. Test
-Remote and generic pairing expose their UI with unavailable responses.
-Neither path sends commands or registers equipment.
+Remote submits each explicit room and action to that graph's Dispatcher.
+The visit check, pending-save check, loaded revision comparison and submission
+run in one loop turn. The web gate covers even the initial disk check, while
+ordinary controls retain their application gate. Browser choices never move
+the physical selector. Recipes, queue capacity, ordering, adapter sessions
+and prediction history are shared. A reply describes admission only.
+[Remote contract](NETWORKING_API.md#test-remote) covers recovery and errors.
+Generic pairing and LG control remain unavailable.
 
 On the application loop call `requests.request_mode(CONFIG)` or
 `requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively
