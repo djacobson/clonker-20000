@@ -2,8 +2,7 @@
 
 **Review copy. No equipment access authorized.** Use a dedicated SSH Bash
 session under tmux on the quiet ARM64 Trixie Pi. Keep the production tree,
-service, 054 plateau work, controllers and keys separate. Do not run during
-the plateau experiment. Use the existing GitHub SSH alias from 054.
+service, controllers and keys separate. Use the existing GitHub SSH alias from 054.
 Start in a fresh directory. Stop on any failure or unexpected output.
 
 ## Preparation and simulation
@@ -41,9 +40,9 @@ git -C "$Q/src" rev-parse HEAD
 Check the historical intermediate against [056](056_LG.md). Run this
 **non-interactive** test first with empty private directory. The test
 supplies its own terminal answers. Ignore its simulated prompts.
-Expect 15 tests, OK and exit 0 within 60 s. Only test_cancel_nested should
+Expect 16 tests, OK and exit 0 within 60 s. Only test_cancel_nested should
 report close_failure, abort_failure and unresolved for a fake child.
-Simulated verification failures are expected. Stop on any warning,
+Simulated verification failures and certificate rotations are expected. Stop on any warning,
 traceback, changed owner counts or test failure.
 
 ```bash
@@ -123,8 +122,11 @@ Stop for review. **Den only after independent authorization** —
 `DEN-C6H` within 30 s, `INSPECT` within 30 s, `START` within 15 s.
 Port 3001, three separate TLS checks and at most one fresh verified WSS
 upgrade. A system verification failure may coexist with successful SSG
-verification. Require one verified policy, matching leaf digests across
-connections, valid dates and exact IP SAN. Stop on mismatch or uncertainty.
+verification. Require one verified policy,
+valid dates and exact IP SAN. The runner compares each successful verified
+leaf to the initial presentation. A probe mismatch prevents upgrade.
+A mismatch on the final verified WSS connection closes it without completion.
+On `leaf_mismatch` stop for review. Do not retry or enroll a certificate.
 
 ```bash
 prepare_lg_profile den

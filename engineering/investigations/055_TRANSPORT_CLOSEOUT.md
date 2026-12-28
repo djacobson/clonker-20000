@@ -1,7 +1,7 @@
 # 055 — Transport closeout and LG equipment preparation
 
-**Proceed to isolated LG qualification tooling. Hold production promotion
-for retention evidence and review.** The Pi supports the Linux transport
+**Controlled WSS memory plateau accepted. Equipment and integrated
+application qualification remain outstanding.** The Pi supports the Linux transport
 direction. Neither TV has been tested here. The historical Den stalls,
 execution-context EINVAL and second TLS allocation failure remain open.
 
@@ -156,75 +156,44 @@ WSS gained 20.04, 3.49 then 1.89 MiB and remained 22.83 MiB above start
 after collection. Python arenas, native TLS buffers, context caches and
 libc fragmentation or retained pages could contribute. RSS cannot
 attribute bytes or exclude a native leak. Raw TLS alone grew less.
-Neither a leak nor a plateau is established. A retained parent and
+The initial 054 series alone established neither a leak nor a plateau. A retained parent and
 child should sharply reduce allocation turnover while keeping two live
 stacks. Measure that steady cost and reconnect bursts separately. This
 process includes both endpoints and diagnostics. No production GC,
 expiry, pacing or allocator change follows.
 
-## One targeted Pi check before promotion
+## Controlled Pi WSS plateau accepted
 
-Look for flattening across eight equal WSS blocks in one process.
-Omit long drains already covered and sample tracked clients between
-blocks. Compare within this series because sampling itself allocates.
-Use 054's unchanged disposable checkout and pinned env after checking
-revision and platform. If removed, repeat only [054 preparation](054_PI_TRANSPORT.md#owner-procedure-after-review)
-through pip check on reviewed main. Quiet Pi, Bash in dedicated tmux,
-procfs, no production environment. Allow roughly 10–45 minutes plus
-setup, 60 minute cap. Non-interactive, no tokens, deadlines for owner
-input or TV effects. Run once after review.
+The owner supplied observations from `plateau055-20261228T225900.tgz`
+reviewed by ChatGPT. Codex did not inspect that archive or independently
+run this Pi experiment. See the [original procedure and screening criteria](https://github.com/djacobson/clonker-20000/blob/7a74ed5e43fef64c1c7110df8f136c2351637e25/engineering/investigations/055_TRANSPORT_CLOSEOUT.md#one-targeted-pi-check-before-promotion).
 
-```bash
-umask 077
-Q="$HOME/clonker-20000/qual054"
-(
-  cd "$Q/src" || exit 1
-  log=$(mktemp "$Q/logs/plateau055.XXXXXX") || exit 1
-  echo "$log"
-  git rev-parse HEAD >"$log" || exit 1
-  env -u PYTHONPATH -u PYTHONHOME -u PYTHONOPTIMIZE -u SSLKEYLOGFILE \
-    timeout -k 10s 60m "$Q/env/bin/python" -sBu -W always::ResourceWarning - >>"$log" 2>&1 <<'PY'
-import asyncio, gc
-from engineering.probes import qualify_054 as q
+Eight blocks of 1,000 WSS connections each completed (8,000 total).
+All resource checkpoint assertions passed. Baseline RSS was 44,056 KiB.
 
-async def test():
-    roots = q.identities("A"), q.identities("B")
-    baseline = q.checkpoint("baseline")
-    for i in range(1, 9):
-        print("block", i)
-        await q.matrix.run("wss", 0, 500, roots, pairs_only=True)
-        assert q.checkpoint("closed") == baseline
-        print("tracked", sum(isinstance(x, q.matrix.ClientConnection)
-                             for x in gc.get_objects()))
-    q.matrix.inspect_growth()
-    assert q.checkpoint("diagnostic") == baseline
-    print("COMPLETE")
+| Block | Closed RSS (KiB) | Tracked ClientConnection |
+|---|---:|---:|
+| 1 | 65,660 | 46 |
+| 2 | 66,044 | 24 |
+| 3 | 66,216 | 18 |
+| 4 | 65,740 | 26 |
+| 5 | 65,768 | 45 |
+| 6 | 65,264 | 42 |
+| 7 | 66,160 | 31 |
+| 8 | 66,416 | 33 |
 
-asyncio.run(test())
-PY
-  rc=$?
-  echo "exit=$rc" >>"$log"
-  tail -8 "$log"
-  exit "$rc"
-)
-tar -C "$Q" -czf "$Q/plateau-$(date -u +%Y%m%dT%H%M%S).tgz" logs
-```
+The final four RSS samples spanned 1,152 KiB, within the proposed
+2 MiB band. The high-water mark held at 67,232 KiB from block four
+onward. Tracked counts fluctuated without sustained growth. Final
+diagnostic GC eliminated tracked ClientConnection and SSLObject growth.
+Final RSS was 65,264 KiB. No process swap or uncollectable garbage.
+`COMPLETE`, `exit=0`.
 
-Require COMPLETE, exit 0, eight blocks each with 1,000 TCP, upgrades
-and messages and 3,000 PONGs, baseline owners, no warnings, swap-in-use
-by process, uncollectables or timer breaches, and empty final counters.
-Proposed screening criterion after warmup, last four closed VmRSS values
-within 2 MiB range and no sustained rise in RSS or tracked counts.
-This band would flag continuation of the last observed ~1.9 MiB/block
-over three intervals. Review borderline results and falling MemAvailable.
-If growth persists hold promotion and separate Python allocation traces
-from native memory accounting before prescribing changes. The shortened
-two-pair per block command passed locally. Full Pi run outstanding.
-
-Stop on pressure or error with Ctrl-C. Archive partial logs too. Verify
-`pgrep -af '[q]ual054/env/bin/python'` shows no probe. Keep archive
-privately outside the disposable tree before retiring it per 054.
-Restart only in a fresh process after review.
+Accept the plateau for this controlled workload. Retain native garbage
+collection. No further standalone memory stress test is recommended now.
+One event-loop gap of **105.47 ms** exceeded the 100 ms investigation
+threshold. Its cause is unknown. Revisit during integrated application
+qualification without attributing it to GC or TLS.
 
 ## Transport recommendation for review
 
@@ -277,8 +246,8 @@ runner**, test wrong targets, trust failures, redirects, cancellation
 and redaction, and validate the operator procedure. Review before
 authorizing either connection. Follow with separately reviewed private
 registration, association and pointer experiments, then supervised
-commands. Defer production integration until those results and retention
-review. Preserve one LG design with two independent scorecards.
+commands. Defer production integration until equipment review.
+The controlled memory review is complete. Preserve one LG design with two independent scorecards.
 
 ### Order and acceptance per set
 

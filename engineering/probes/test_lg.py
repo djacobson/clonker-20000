@@ -177,6 +177,44 @@ class Cases(unittest.IsolatedAsyncioTestCase):
                 await q.inspect(peer.endpoint)
         self.assertEqual(len(calls), 1)
 
+    async def test_certificate_change(self):
+        # Both identities verify for loopback. Rotate at either verified
+        # probe or at upgrade, including after a policy already succeeded.
+        for change, phase in ((2, "first"), (3, "second"), (4, "upgrade")):
+            with self.subTest(phase=phase):
+                await self.check_rotation(change, phase)
+
+    async def check_rotation(self, change, phase):
+        client, initial, _ = identities("initial")
+        other, replacement, _ = identities("replacement")
+        client.load_verify_locations(cadata=other.get_ca_certs(binary_form=True)[0])
+        connections = 0
+
+        def rotate(tls, name, context):
+            nonlocal connections
+            connections += 1
+            if connections >= change:
+                tls.context = replacement
+
+        initial.sni_callback = rotate
+        output = io.StringIO()
+        async with Peer().run(initial) as peer:
+            with (
+                self.assertLogs("lg.simulator", logging.ERROR),
+                contextlib.redirect_stdout(output),
+                self.assertRaises(q.LeafMismatch),
+            ):
+                await q.inspect(peer.endpoint, {"first": client, "second": client})
+            self.assertEqual(connections, change)
+            if phase == "upgrade":
+                await asyncio.wait_for(peer.parent.wait_closed(), 1)
+            else:
+                self.assertIsNone(peer.parent)
+        self.assertIn(
+            f'"event": "leaf_mismatch", "phase": "{phase}"', output.getvalue()
+        )
+        self.assertNotIn('"event": "complete"', output.getvalue())
+
     async def test_wrong_identity(self):
         with patch("engineering.probes.peer_053.HOST", "127.0.0.2"):
             client, tls, _ = identities("wrong-ip")

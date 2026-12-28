@@ -204,10 +204,21 @@ def contexts():
     return {"system": default, "ssg": historical}
 
 
+class LeafMismatch(PermissionError):
+    """A verified connection changed identity during this inspection."""
+
+
+def check_leaf(presented, leaf, phase):
+    if leaf != presented:
+        record("leaf_mismatch", phase=phase)
+        raise LeafMismatch
+
+
 async def inspect(endpoint, roots=None, seconds=35):
     loop = asyncio.get_running_loop()
     start = loop.time()
     deadline = start + seconds
+    presented = None
     selected = None
     policy = "plaintext"
     if endpoint.scheme == "wss":
@@ -229,15 +240,19 @@ async def inspect(endpoint, roots=None, seconds=35):
                     )
                     async with owned(opening, name) as writer:
                         tls = writer.get_extra_info("ssl_object")
+                        leaf = hashlib.sha256(tls.getpeercert(True)).hexdigest()
                         record(
                             "handshake",
                             policy=name,
-                            leaf=hashlib.sha256(tls.getpeercert(True)).hexdigest(),
+                            leaf=leaf,
                             ms=round((loop.time() - before) * 1000, 3),
                         )
                         if ctx is probe:
+                            presented = leaf
                             evidence(tls, endpoint.host)
-                        elif selected is None:
+                            continue
+                        check_leaf(presented, leaf, name)
+                        if selected is None:
                             selected = ctx
                             policy = name
             except ssl.SSLCertVerificationError as exc:
@@ -248,11 +263,14 @@ async def inspect(endpoint, roots=None, seconds=35):
     async with budget(deadline), owned(open_ws(endpoint, selected), "parent") as ws:
         elapsed = loop.time() - before
         tls = ws.transport.get_extra_info("ssl_object")
+        leaf = hashlib.sha256(tls.getpeercert(True)).hexdigest() if tls else None
+        if selected is not None:
+            check_leaf(presented, leaf, "upgrade")
         record(
             "upgrade",
             policy=policy,
             ms=round(elapsed * 1000, 3),
-            leaf=hashlib.sha256(tls.getpeercert(True)).hexdigest() if tls else None,
+            leaf=leaf,
         )
     record("complete", seconds=round(loop.time() - start, 3))
 
