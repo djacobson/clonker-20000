@@ -7,18 +7,20 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 057 — Den identity review
+## 058 — TLS compatibility pending owner review
 
-[056 Pi results](investigations/056_LG.md#owner-reviewed-pi-results) supersede
-the cloud-only checkpoint. Simulation passed 16/16 and G1 WS upgraded.
-C6H stopped safely at certificate verification before WSS upgrade.
-No evidence of transport instability from that stop.
+[Controlled results and interface guidance](investigations/058_TLS.md)
+follow [057](investigations/057_LG_TLS_IDENTITY.md). Cloud 056 simulation
+16/16, TLS matrix 7/7, fresh replay and regression 390/390 passed.
+Native verification can use a name independent of TCP destination.
+Keep LG policy in the adapter. Same-label substitution passed native
+checks and was blocked before HTTP by the experimental channel check.
 
-[057 investigation](investigations/057_LG_TLS_IDENTITY.md) proposes isolated
-SSG path testing and independent device identification. Owner review
-required before implementation or equipment access. No trust enrollment,
-deployment or key changes. WSS upgrade, registration, pairing and control
-remain separate gates.
+[056 Pi evidence](investigations/056_LG.md#owner-reviewed-pi-results)
+still ends at Den IP mismatch. [058 Pi procedure](investigations/058_PI.md)
+requires separate authorization. No equipment access, enrollment,
+production changes or deployment in 058. Keep Den application traffic
+blocked pending authenticated identity and separate gate approvals.
 
 ## 055 — Approved transport baseline
 
