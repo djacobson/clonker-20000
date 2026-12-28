@@ -4,7 +4,7 @@ Clonker 20000 is an input-driven Linux remote control. This is the [approved des
 
 ## From input to equipment
 
-Physical controls, simulated controls and the CONFIG Test Remote share a command path. Controls express intent without knowing equipment protocols.
+Simulated controls use the command path intended for physical controls and the CONFIG Test Remote. Controls express intent without knowing equipment protocols.
 
 | Responsibility | Question it answers |
 |---|---|
@@ -355,9 +355,14 @@ python -m clonker.main --config /absolute/path/to/private.json
 [Main](../clonker/main.py) accepts local `--mode run|config` (default run)
 and `--log-level INFO|DEBUG` (default INFO). No implicit file location.
 DEBUG adds control phases without command data. The application waits
-for input after startup. There is no physical source or network listener.
-CONFIG currently reports `admin=unavailable`. Direct trusted LAN access
-on port 9090 in CONFIG, the editor and Test Remote remain future work.
+for input after startup. There is no physical source yet.
+With [local LAN settings](PLATFORM.md#administrative-access) each CONFIG
+visit starts one [aiohttp site](NETWORKING_API.md#configuration-http)
+on the existing loop. Without those settings CONFIG reports
+`admin=unavailable`. A failed bind returns to RUN absent newer intent.
+The editor uses the active graph and the application save slot. Test
+Remote and generic pairing expose their UI with unavailable responses.
+Neither path sends commands or registers equipment.
 
 On the application loop call `requests.request_mode(CONFIG)` or
 `requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively
@@ -436,7 +441,7 @@ separates the revision from the document. Check `requests.admin is visit`
 after awaits before admitting administrative actions. One application task
 owns a claimed save through disconnect and mode reversal. RUN invalidates
 the visit immediately. Cleanup and save settlement precede RUN achievement
-or another visit. The production CLI still supplies no administrative site.
+or another visit.
 
 Compare normalized canonical bytes with the active document and check the
 best validated disk candidate even for unchanged saves. Unchanged leaves
@@ -475,4 +480,4 @@ timestamps. The [async driver](../clonker/devices/denon_async.py) maintains serv
 
 [Ordinary HTTP](NETWORKING_API.md#ordinary-asynchronous-http) uses direct asynchronous httpcore connections for one-shot and persistent sequential requests. Router integration covers cloud loopback.
 
-[HTTP ownership and scope](../engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope) separates adapter policy from shared connection management. Room selection routes new work. Healthy endpoint connections can survive a switch until normal idle expiration. Prefer explicit ownership and practical response checks. The CONFIG browser server can use a different library. Fixed, bounded command batches remain an experiment separate from sequential HTTP.
+[HTTP ownership and scope](../engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope) separates adapter policy from shared connection management. Room selection routes new work. Healthy endpoint connections can survive a switch until normal idle expiration. Prefer explicit ownership and practical response checks. The CONFIG browser server uses aiohttp independently. Fixed, bounded command batches remain an experiment separate from sequential HTTP.

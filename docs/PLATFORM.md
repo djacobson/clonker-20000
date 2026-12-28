@@ -152,3 +152,33 @@ Atomic replacement and parent directory fsync complete each install.
 Ignore crash leftovers. Inspect uncertain outcomes before restart.
 [Cloud process interruption tests](../engineering/investigations/047_CONFIGURATION_PERSISTENCE.md)
 do not qualify media flush behavior or physical power loss.
+
+## Administrative access
+
+Use the project virtual environment and `python -m pip install -r requirements.txt`.
+The pins include aiohttp for inbound HTTP. Verify Python, available space,
+package currency and the actual LAN configuration before approved installation.
+No LAN settings means no listener. Example for an assigned private address
+and an already resolvable local hostname (omit the hostname option for IP only)
+
+```sh
+python -m clonker.main --config /absolute/path/to/private.json --mode config \
+  --admin-address 192.168.1.40 --admin-subnet 192.168.1.0/24 \
+  --admin-hostname clonker.local
+```
+
+Use `http://192.168.1.40:9090/` or `http://clonker.local:9090/` after
+`Actual mode=config admin=available`. The hostname only permits a Host
+header. It creates no DNS entry. Use the narrow household IPv4 subnet.
+Only RFC1918 or engineering loopback addresses are supported. There is
+no wildcard fallback or IPv6 socket. Keep these options outside v5.
+Return to RUN with SIGUSR2 and re-enter with SIGUSR1.
+
+**Anyone on the permitted LAN can read keys and change configuration.**
+HTTP has no authentication, encryption or tamper protection. Use only on
+an isolated trusted LAN, never with guests, untrusted clients, public
+access or router forwarding. Verify ingress restrictions before use.
+Keep exports private, review imported endpoints and return to RUN promptly.
+The storage indicator checks parent directory permissions and mount flags.
+A future write, sync or activation can still fail. Inspect the controller
+after uncertain or inactive results before restarting or saving again.
