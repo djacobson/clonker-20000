@@ -7,17 +7,21 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 052 complete — pending owner review
+## 053 — pending owner review
 
 [LG history and Linux qualification plan](investigations/052_LG_WEBOS.md)
 separates the Den native stalls, execution-context failures and TLS
 allocation failures. The cause remains open. Keep Sunroom WS and Den WSS
 evidence separate under the [roadmap](decisions/CHAPTER_ROADMAP.md).
 
-Proposed 053 would evaluate websockets and Python ssl with controlled
-peers only. Await explicit authorization. Library selection, trust policy,
-late SSAP outcomes and retention remain proposals. No implementation,
-deployment or new qualification evidence. Preserve the
+[Standalone cloud evidence](investigations/053_STANDALONE_TRANSPORT.md)
+covers raw TLS, WS and WSS with controlled peers. Deadline and cleanup
+limits held with independent close deadlines and forced abort. WSS timer
+gaps above 100 ms recurred with lighter sampling. Investigate responsiveness
+and drained RSS growth on Pi before promotion. Regression 390/390.
+No production changes, deployment or household communication. Await
+separate Pi authorization. Keep SSAP correlation in LG where practical.
+Trust, retention and completion contracts remain open. Preserve the
 [pairing decision](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
 and compare later workloads with the
 [pre-LG baseline](investigations/050_PI_SAFARI.md#pre-lg-baseline).
