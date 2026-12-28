@@ -7,17 +7,27 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 055 — Controlled transport closeout pending review
+## 056 — Isolated LG qualification pending review
+
+[Simulation and inspection](investigations/056_LG.md) passed 16/16 amended
+cloud tests including automatic leaf consistency through WSS upgrade.
+Earlier application regression passed 390/390. No 056 Pi execution,
+household access, key changes, production edits or deployment.
+Review the [Pi procedure](investigations/056_PI_RUNBOOK.md) before
+separately authorizing Sunroom WS inspection, then Den WSS inspection.
+Registration, pairing and control remain later gates.
+
+## 055 — Approved transport baseline
 
 [Pi regression references, WSS investigation and equipment gates](investigations/055_TRANSPORT_CLOSEOUT.md)
 reconcile the owner's 15/15 successful [054 runs](investigations/054_PI_TRANSPORT.md)
 with the [053 controlled tests](investigations/053_STANDALONE_TRANSPORT.md).
-No reported Pi timer alerts. Cloud excursions remain unexplained in part.
-Temporary tracked WSS objects cleared on diagnostic GC. Drained RSS
-continued rising. Check for a plateau before production promotion.
+The owner-supplied, ChatGPT-reviewed 055 Pi results establish an accepted
+controlled plateau across 8,000 WSS connections. Keep native GC and
+skip further standalone memory stress for now. Revisit the unexplained
+105.47 ms event-loop gap during integrated application qualification.
 
-Recommend 056 cover isolated simulated LG and credential-free inspection
-tooling first. Require separate authorization for actual G1 WS and C6H WSS
+Require separate authorization for actual G1 WS and C6H WSS
 access, trust decisions, keys, pairing and commands. Follow [052 history](investigations/052_LG_WEBOS.md),
 [pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
 and the [roadmap](decisions/CHAPTER_ROADMAP.md). The Gremlin remains open
