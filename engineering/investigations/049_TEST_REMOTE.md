@@ -110,6 +110,29 @@ exit. Dropped and stalled real replies each produced one POST and one
 Home command. The collision test selects by label after an initial index
 selected an existing recipe. No claim of full visual parity or touch testing.
 
+## PR #55 review revisions
+
+Dispatcher returns None for a local no-op without specifying whether a
+command, endpoint or toggle direction was blank. Report “No operation.
+Nothing queued for this action.” Keep configured unchanged. [DE-005](../DEFERRED_ENHANCEMENTS.md#de-005--custom-action-ids-that-match-fundamental-actions)
+defers editor and codec compatibility decisions for colliding IDs.
+
+The page checks HTTP 200, a true ok flag, queued or noop, the submitted
+room and action, and response metadata before displaying admission.
+A ticket requires a configured action and positive outstanding depth in
+the synchronous snapshot. A noop may have either configured value and
+other work outstanding. Inconsistent replies use the existing unknown
+outcome lock until reload. The three-second deadline remains provisional.
+
+Cloud rerun passed 390/390 using the same commands. Regression 297/297
+(178.159 s), lifecycle 32/32 (2.433 s), persistence and identity 35/35
+(5.636 s), HTTP 18/18 (7.971 s) and Remote 8/8 (0.345 s). Both Chromium
+156.0.8078.79 probes passed. The Remote probe altered nine real HTTP 200
+replies after admission, covering truncated JSON, malformed or conflicting
+fields, unknown status and wrong room or action. Each case showed unknown
+admission, disabled controls until reload and exactly one POST and one
+loopback Home command. Earlier qualification limits still apply.
+
 ## Proposed 050 acceptance, pending separate authorization
 
 1. Retain earlier Pi regression and 25 live stages across revisions and

@@ -446,16 +446,17 @@
             return;
         }
 
+        const roomId = room.value;
         busy = true;
         updateControls();
 
         status.textContent =
-            "Sending " + room.value + " / " + action + "...";
+            "Sending " + roomId + " / " + action + "...";
 
         try {
             const url =
                 "/api/action?room=" +
-                encodeURIComponent(room.value) +
+                encodeURIComponent(roomId) +
                 "&action=" +
                 encodeURIComponent(action);
 
@@ -467,7 +468,17 @@
             });
 
             const result = await response.json();
-            if (response.ok && result.ok && result.message) {
+            if (response.ok) {
+                if (response.status !== 200 || result.ok !== true || "error" in result ||
+                    !["queued", "noop"].includes(result.status) ||
+                    result.room !== roomId || result.action !== action ||
+                    typeof result.configured !== "boolean" ||
+                    typeof result.room_name !== "string" ||
+                    !Number.isSafeInteger(result.queue_depth) || result.queue_depth < 0 ||
+                    (result.status === "queued" && (!result.configured || !result.queue_depth)) ||
+                    typeof result.message !== "string" || !result.message.trim()) {
+                    throw new Error("Unexpected admission reply");
+                }
                 status.textContent = result.room_name + " / " + action +
                     " (depth " + result.queue_depth + ") · " + result.message;
             } else if (result.error) {

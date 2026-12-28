@@ -1,9 +1,12 @@
 # Chapter 10 — Assembling the Monster
 
-**049 ready for owner and engineering review.**
+**049 revised for review in [PR #55](https://github.com/djacobson/clonker-20000/pull/55).**
 [Production Test Remote and proposed 050 acceptance](investigations/049_TEST_REMOTE.md).
 CONFIG browser clicks now enter the active Dispatcher with explicit room
-and loaded revision. Cloud regression 297/297, lifecycle 32/32, persistence
+and loaded revision. The page checks admission replies against submitted
+IDs and locks on uncertainty. No-op feedback leaves the cause open.
+[DE-005](DEFERRED_ENHANCEMENTS.md#de-005--custom-action-ids-that-match-fundamental-actions)
+tracks imported ID collisions. Cloud regression 297/297, lifecycle 32/32, persistence
 35/35, HTTP 18/18, Remote 8/8 and both Chromium probes passed. No changes
 to execution or transports. Await approval for 050 Pi and iPad Safari
 integration. No deployment, new equipment evidence or LG qualification.

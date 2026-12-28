@@ -231,7 +231,7 @@ class Visit:
             "configured": fundamental is None or fundamental.configured,
             "queue_depth": dispatcher.status()["outstanding"],
             "message": ("Accepted into queue. Equipment execution unconfirmed."
-                        if queued else "No operation. Command is blank."),
+                        if queued else "No operation. Nothing queued for this action."),
         })
 
     async def submit(self, request, path):

@@ -54,7 +54,7 @@ class Browser(RemoteFixture):
         await room.select_option("room-3")
         await expect(page.locator("#run-custom-action")).to_be_disabled()
         await home.click()
-        await expect(status).to_contain_text("No operation")
+        await expect(status).to_contain_text("No operation. Nothing queued for this action.")
         await room.select_option("room-1")
         await page.locator("#custom-action").select_option(label="Movie (unavailable: Fundamental ID)")
         await expect(page.locator("#run-custom-action")).to_be_disabled()
@@ -88,6 +88,34 @@ class Browser(RemoteFixture):
         await page.locator('a[href="/"]').click()
         await expect(page.locator("#save-config")).to_be_enabled()
         await page.locator('a[href="/remote.html"]').click()
+
+        # Corrupt a real HTTP 200 after admission. Even a plausible message
+        # cannot confirm a different request or an unsupported outcome.
+        for change in (None, {"ok": "true"}, {"error": "Unexpected"}, {"message": None},
+                       {"queue_depth": 0}, {"configured": False},
+                       {"status": "done"}, {"room": "room-2"}, {"action": "back"}):
+            posts = []
+
+            async def corrupt(route):
+                posts.append(route.request.url)
+                response = await route.fetch(max_retries=0)
+                if change is None:
+                    await route.fulfill(response=response, body="{")
+                else:
+                    result = await response.json()
+                    await route.fulfill(response=response, json=result | change)
+
+            before = len(self.requests)
+            await page.route("**/api/action?*", corrupt)
+            await home.click()
+            await expect(status).to_contain_text("Admission unknown")
+            await expect(home).to_be_disabled()
+            await home.evaluate("b => b.click()")
+            await page.reload()
+            await expect(home).to_be_enabled()
+            await page.unroute_all(behavior="wait")
+            self.assertEqual(len(posts), 1, change)
+            self.assertEqual(self.paths()[before:], [b"POST /keypress/Home"], change)
 
         for lost in (True, False):
             posts = []
