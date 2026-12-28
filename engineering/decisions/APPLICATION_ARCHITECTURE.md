@@ -44,7 +44,7 @@ An unchanged save must leave active work and sessions alone. A changed save must
 
 **Preference.** Use mature HTTP server facilities where appropriate. Avoid splitting files or creating a separate process solely for architectural symmetry.
 
-**Open.** Server, internal organization and naming. admin_web.py is one possibility.
+**Implementation.** [admin_web.py](../../clonker/admin_web.py) owns one aiohttp runner per CONFIG visit. See [inbound HTTP](../../docs/NETWORKING_API.md#configuration-http).
 
 ## 5.1.06 — Functional subsystem organization
 

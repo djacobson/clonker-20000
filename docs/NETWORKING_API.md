@@ -288,3 +288,30 @@ send("02:03:04:05:06:07", ("127.0.0.1", 9009))
 One temporary nonblocking broadcast-enabled socket sends six FF bytes
 and sixteen copies of the MAC. Success returns None. Socket errors,
 including backpressure, propagate without retry. No reply or wake check.
+
+## Configuration HTTP
+
+[Visit](../clonker/admin_web.py) belongs to the application. For example,
+inside an async function with an absolute private configuration path
+
+```python
+from clonker import admin_web, main
+
+requests = main.Requests(main.CONFIG)
+lan = admin_web.settings("127.0.0.1", "127.0.0.0/8")
+status = await main.run(path, requests, lambda: admin_web.Visit(requests, lan))
+```
+
+Arrange for another callback on this loop to call `requests.shutdown()`.
+See the [browser probe](../engineering/probes/browser_048.py) and
+[production CLI](PLATFORM.md#administrative-access). The factory supplies
+a new start/close pair per visit, even after bind failure. Only
+`requests.admin is visit` admits work. The application owns signal
+handling, graph publication and save settlement.
+
+GET / opens the editor. GET /remote.html is a preview. GET /api/config
+returns v5 plus revision, device_types and filesystem_writable. For a
+same-origin JSON POST to /api/config send only version, rooms and the
+loaded revision. Do not submit the GET metadata. Only saved and unchanged
+indicate active success. Never replay an unanswered save. Preserve drafts
+and reload to check the revision. See [contracts and limits](../engineering/investigations/048_ADMINISTRATIVE_HTTP.md).

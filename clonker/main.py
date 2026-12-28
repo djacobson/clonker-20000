@@ -510,7 +510,7 @@ async def run(path, requests, factory=None):
     return 1 if requests.failed else status
 
 
-async def _serve(settings):
+async def _serve(settings, lan=None):
     loop = asyncio.get_running_loop()
     requests = Requests(settings.mode)
     failed = False
@@ -527,7 +527,12 @@ async def _serve(settings):
     loop.add_signal_handler(signal.SIGINT, requests.shutdown)
     loop.add_signal_handler(signal.SIGUSR1, requests.request_mode, CONFIG)
     loop.add_signal_handler(signal.SIGUSR2, requests.request_mode, RUN)
-    status = await run(settings.config, requests)
+
+    if lan:
+        from clonker.admin_web import Visit
+        status = await run(settings.config, requests, lambda: Visit(requests, lan))
+    else:
+        status = await run(settings.config, requests)
     return 1 if failed else status
 
 
@@ -536,12 +541,25 @@ def main():
     parser.add_argument("--config", type=Path, required=True, help="absolute private v5 path")
     parser.add_argument("--mode", choices=(RUN, CONFIG), default=RUN)
     parser.add_argument("--log-level", choices=("INFO", "DEBUG"), default="INFO")
+    parser.add_argument("--admin-address", help="private IPv4 address for CONFIG")
+    parser.add_argument("--admin-subnet", help="trusted IPv4 CIDR")
+    parser.add_argument("--admin-hostname", help="additional allowed DNS name")
     settings = parser.parse_args()
+    lan = None
+    if settings.admin_address or settings.admin_subnet or settings.admin_hostname:
+        from clonker.admin_web import settings as lan_settings
+        if not settings.admin_address or not settings.admin_subnet:
+            parser.error("Specify both --admin-address and --admin-subnet")
+        try:
+            lan = lan_settings(settings.admin_address, settings.admin_subnet,
+                               settings.admin_hostname)
+        except ValueError as error:
+            parser.error(str(error))
     if not settings.config.is_absolute() or not settings.config.name:
         parser.error("--config requires an absolute file path")
     logging.basicConfig(level=logging.INFO)
     _log.setLevel(settings.log_level)
-    return asyncio.run(_serve(settings))
+    return asyncio.run(_serve(settings, lan))
 
 
 if __name__ == "__main__":

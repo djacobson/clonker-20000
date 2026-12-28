@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <title>
+            The Clonker 20000
+        </title>
+<style>
+        body {
+            font: 15px Arial,sans-serif;
+            background: #20242a;
+            color: #f0f0f0;
+            margin: 0;
+            padding: 24px;
+        }
+
+        main {
+            max-width: 760px;
+            margin: auto;
+        }
+
+        h1, h3, summary {
+            color: #e6b85c;
+        }
+
+        h1 {
+            font-size: 28px;
+        }
+
+        .panel {
+            background: #30363e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+
+        .utilities {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .utilities .panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .utilities h2 {
+            margin-top: 0;
+        }
+
+        .utilities button, .utilities a {
+            align-self: flex-start;
+            margin-top: auto;
+        }
+
+        button, .button-link {
+            display: inline-block;
+            background: #e6b85c;
+            color: #20242a;
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font: inherit;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        input, select, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            background: #20242a;
+            color: #f0f0f0;
+            border: 1px solid #666;
+            border-radius: 6px;
+            padding: 9px;
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 65px;
+            resize: vertical;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #ccc;
+            margin: 8px 0;
+        }
+
+        label input, label select, label textarea {
+            margin-top: 5px;
+        }
+
+        input[readonly] {
+            color: #aaa;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .row > label {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .row > button {
+            margin-bottom: 8px;
+        }
+
+        /* Compact HTTP command fields */
+        .http-row  >  label:first-child {
+            flex: 0 1 100px;
+            min-width: 90px;
+        }
+
+        .http-row  >  label:last-child {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* Stable custom action identity is informational */
+        .action-id {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .action-id input {
+            font-family: monospace;
+            font-size: 11px;
+            padding: 5px 8px;
+            color: #999;
+            background: transparent;
+            border-color: #414850;
+        }
+
+        .device, .action {
+            background: #252a30;
+            border-radius: 6px;
+            padding: 12px;
+            margin: 8px 0;
+        }
+
+        .room {
+            border-top: 1px solid #555;
+            margin-top: 20px;
+            padding-top: 12px;
+        }
+
+        details {
+            margin: 14px 0;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #bbb;
+            line-height: 1.5;
+        }
+
+        .warning {
+            color: #ffb58a;
+            font-size: 13px;
+        }
+
+        .attribution {
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 18px;
+        }
+
+        .attribution a {
+            color: inherit;
+        }
+
+        .recipe {
+            border: 1px solid #59616d;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+        }
+
+        .tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .secondary {
+            background: #48515d;
+            color: #fff;
+        }
+
+        .value {
+            font-family: monospace;
+        }
+
+        fieldset {
+            border: 0;
+            padding: 0;
+            margin: 0;
+            min-width: 0;
+        }
+
+        fieldset:disabled {
+            opacity: .8;
+        }
+
+        @media (max-width:600px) {
+            body {
+                padding: 12px;
+            }
+            .utilities {
+                grid-template-columns: 1fr;
+            }
+            .panel {
+                padding: 14px;
+            }
+        }
+
+        dialog {
+            box-sizing: border-box;
+            width: 560px;
+            max-width: calc(100vw - 32px);
+            max-height: 90vh;
+            overflow: auto;
+            background: #30363e;
+            color: #f0f0f0;
+            border: 1px solid #59616d;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        dialog::backdrop {
+            background: rgba(0, 0, 0, .65);
+        }
+
+        dialog h3 {
+            margin-top: 0;
+        }
+
+        #pair-output {
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            min-height: 160px;
+        }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>
+                THE CLONKER 20000
+            </h1>
+            <div class="attribution">
+                Designed by David Jacobson ·
+                <a href="https://github.com/djacobson/clonker-20000" rel="noopener noreferrer" target="_blank">
+                    GitHub
+                </a>
+            </div>
+            <div class="utilities">
+                <section class="panel">
+                    <h2>
+                        Configuration Backup
+                    </h2>
+                    <p class="note">Exports may contain device credentials. Keep the file private.
+                        Clonker 10000 accepts only 16 KiB.</p>
+                    <button id="export" disabled>Export JSON...</button>
+                    <p class="note" id="size"></p>
+                </section>
+                <section class="panel">
+                    <h2>
+                        Test Remote
+                    </h2>
+                    <p class="note">
+                        Preview configured rooms and actions. Commands are unavailable.
+                    </p>
+                    <a class="button-link" href="/remote.html">
+                        Open Test Remote
+                    </a>
+                </section>
+            </div>
+            <section class="panel">
+                <h2>
+                    Device Configuration
+                </h2>
+                <p class="note">
+                    Clonker Config v5. Blank endpoints and fundamental commands are valid no-ops. Endpoints may be IPv4 or IPv4:port. Device slots are labels only; commands follow their selected target and device type.
+                </p>
+                <fieldset disabled="" id="editor">
+                    <div class="recipe">
+                        <h3>
+                            Configuration Recipes
+                        </h3>
+                        <div class="tools">
+                            <a class="button-link" href="https://djacobson.github.io/clonker-10000/" rel="noopener noreferrer" target="_blank">
+                                Browse Recipes
+                            </a>
+                            <button id="import-recipe">
+                                Import JSON...
+                            </button>
+                            <input accept=".json,application/json" hidden="" id="recipe-file" type="file"/>
+                        </div>
+                        <p class="note" id="recipe-status">
+                            Import replaces editor contents only. Review before saving.
+                        </p>
+                    </div>
+                    <div id="rooms-container">
+                        Loading room configuration...
+                    </div>
+                    <div class="tools" id="room-tools">
+                    </div>
+                </fieldset>
+                <button disabled="" id="save-config">
+                    Save Configuration
+                </button>
+                <span id="verification" hidden>
+                    <button id="check-revision">Check Revision</button>
+                </span>
+                <p aria-live="polite" id="save-status" role="status">
+                    Checking filesystem status...
+                </p>
+            </section>
+        </main>
+
+        <dialog id="pair-dialog">
+            <h3 id="pair-title">Device Pairing</h3>
+
+            <p class="value" id="pair-destination"></p>
+
+            <p id="pair-instructions">
+                Preparing pairing request...
+            </p>
+
+            <label>
+                Device responses
+                <textarea
+                    id="pair-output"
+                    class="value"
+                    readonly
+                    rows="9"
+                    spellcheck="false"
+                    autocapitalize="off"
+                    autocomplete="off"
+                ></textarea>
+            </label>
+
+            <p id="pair-status" role="status" aria-live="polite">
+                Connecting...
+            </p>
+
+            <p class="note">
+                Using the client key only fills the editor field.
+                Configuration is not saved automatically.
+            </p>
+
+            <div class="tools">
+                <button type="button" id="pair-use" disabled>
+                    Use Client Key
+                </button>
+
+                <button type="button" id="pair-cancel" class="secondary">
+                    Cancel / Close
+                </button>
+            </div>
+        </dialog>
+
+<script>
+        'use strict';
+        const CONFIG_VERSION = 5;
+        const MAX_CONFIG_BYTES = 262144;
+
+
+        const ROOM_IDS = ['room-1', 'room-2', 'room-3'];
+        const DEVICE_IDS = ['device-1', 'device-2', 'device-3'];
+        const DEVICE_LABELS = { 'device-1': 'TV', 'device-2': 'AVR', 'device-3': 'Streaming' };
+        const ACTION_IDS = ['volume-up', 'volume-down', 'mute-toggle', 'nav-up', 'nav-down', 'nav-left',
+            'nav-right', 'select', 'back', 'home', 'play-pause', 'skip-back', 'skip-forward', 'power-toggle'];
+        const KIND_LABELS = {
+            http: 'HTTP', ssap: 'SSAP', pointer: 'Pointer', 'wake-on-lan': 'Wake-on-LAN'
+        };
+        const $ = id => document.getElementById(id);
+
+        // Editor model and response-only metadata are kept separately.
+        let model = null;
+        let types = null;
+        let revision = null;
+        let writable = false;
+        let busy = false;
+        let needsCheck = false;
+        let baseline = '';
+        let issuedIds = new Set();
+        const clone = x => JSON.parse(JSON.stringify(x));
+        const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+        const toggle = id => id === 'mute-toggle' || id === 'power-toggle';
+        const selectable = id => types[id] && types[id].enabled;
+        const blank = (kind = 'http', method = 'GET') => kind === 'ssap' ? { kind, uri: '' } :
+            kind === 'pointer' ? { kind, button: '' } :
+            kind === 'wake-on-lan' ? { kind, mac: '', broadcast: '255.255.255.255', port: 9 } :
+            { kind: 'http', method, path: '' };
+
+        // DOM construction helpers
+
+        function el(tag, parent, content, cls) {
+            const n = document.createElement(tag);
+            if (content !== undefined)
+                n.textContent = content;
+            if (cls)
+                n.className = cls;
+            if (parent)
+                parent.appendChild(n);
+            return n;
+        }
+
+        function button(parent, label, fn, disabled = false, secondary = false) {
+            const n = el('button', parent, label, secondary ? 'secondary' : '');
+            n.type = 'button';
+            n.disabled = disabled;
+            n.addEventListener('click', fn);
+            return n;
+        }
+
+        function field(parent, label, value, change, opts = {}) {
+            const l = el('label', parent, label);
+            let n;
+            if (opts.choices) {
+                n = el('select', l);
+                for (const c of opts.choices) {
+                    const o = el('option', n, c.label);
+                    o.value = c.value;
+                    o.disabled = !!c.disabled;
+                }
+            }
+            else {
+                n = el(opts.multiline ? 'textarea' : 'input', l);
+                if (!opts.multiline)
+                    n.type = opts.type || 'text';
+                if (opts.max !== undefined)
+                    n.maxLength = opts.max;
+                if (opts.type === 'number') {
+                    n.min = 0;
+                    n.max = 60000;
+                    n.step = 1;
+                }
+            }
+            n.value = value ?? '';
+            n.readOnly = !!opts.readonly;
+            n.disabled = !!opts.disabled;
+            if (change)
+                n.addEventListener(opts.choices ? 'change' : 'input', () => change(n.value));
+            return n;
+        }
+
+        function details(parent, title) {
+            const d = el('details', parent);
+            el('summary', d, title);
+            return d;
+        }
+
+        // Protocol-independent assisted credential entry.
+
+        const PAIR_POLL_MS = 1000;
+        const PAIR_REQUEST_TIMEOUT_MS = 15000;
+
+        let pairing = null;
+
+        async function pairRequest(operation, data) {
+            const controller = new AbortController();
+
+            const timer = setTimeout(
+                () => controller.abort(),
+                PAIR_REQUEST_TIMEOUT_MS
+            );
+
+            try {
+                const response = await fetch(
+                    '/api/pair/' + operation,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data),
+                        cache: 'no-store',
+                        signal: controller.signal
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok)
+                    throw new Error(
+                        result.error || 'HTTP ' + response.status
+                    );
+
+                return result;
+            }
+            finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function pairDestination(dev) {
+            const endpoint = dev.endpoint.trim();
+            const parts = endpoint.split(':');
+            const octets = parts[0].split('.');
+
+            if (
+                parts.length > 2 ||
+                octets.length !== 4 ||
+                !octets.every(v =>
+                    /^\d{1,3}$/.test(v) && Number(v) <= 255)
+            )
+                throw new Error('Enter a valid IPv4 destination first.');
+
+            const port = parts.length === 2
+                ? parts[1]
+                : String(types[dev.type].default_port || '');
+
+            if (
+                !/^\d+$/.test(port) ||
+                Number(port) < 1 ||
+                Number(port) > 65535
+            )
+                throw new Error('Enter a valid destination port first.');
+
+            return parts[0] + ':' + Number(port);
+        }
+
+        function pairDisplay(result) {
+            if (result.instructions)
+                $('pair-instructions').textContent =
+                    result.instructions;
+
+            const output = (result.responses || []).join('\n\n');
+
+            $('pair-output').value = output;
+            $('pair-output').scrollTop =
+                $('pair-output').scrollHeight;
+
+            const state = result.state;
+
+            if (state === 'waiting') {
+                $('pair-status').textContent =
+                    'Waiting for approval... ' +
+                    Math.ceil(result.remaining_ms / 1000) +
+                    ' seconds remaining.';
+            }
+            else if (state === 'approved') {
+                $('pair-status').textContent =
+                    'Pairing successful. Use the client key or copy it manually.';
+            }
+            else if (state === 'timed_out') {
+                $('pair-status').textContent =
+                    'Pairing timed out. Close and try again.';
+            }
+            else if (state === 'failed') {
+                $('pair-status').textContent =
+                    'Pairing failed: ' +
+                    (result.error || 'Unknown error');
+            }
+            else {
+                $('pair-status').textContent = state;
+            }
+
+            $('pair-use').disabled =
+                state !== 'approved' || !result.key_available;
+        }
+
+        async function pollPairing(p) {
+            if (pairing !== p || p.closing)
+                return;
+
+            p.inFlight = true;
+
+            try {
+                const result = await pairRequest('status', {
+                    session: p.session
+                });
+
+                if (pairing !== p || p.closing)
+                    return;
+
+                pairDisplay(result);
+
+                if (
+                    result.state === 'waiting' ||
+                    result.state === 'connecting'
+                ) {
+                    p.timer = setTimeout(
+                        () => pollPairing(p),
+                        PAIR_POLL_MS
+                    );
+                }
+            }
+            catch (e) {
+                if (pairing === p && !p.closing) {
+                    $('pair-use').disabled = true;
+                    $('pair-status').textContent =
+                        'Pairing status unavailable: ' + e.message;
+                }
+            }
+            finally {
+                p.inFlight = false;
+            }
+        }
+
+        async function openPairing(roomId, deviceId, dev, keyField) {
+            if (pairing || busy)
+                return;
+
+            let endpoint;
+
+            try {
+                endpoint = pairDestination(dev);
+            }
+            catch (e) {
+                alert(e.message);
+                return;
+            }
+
+            const p = {
+                roomId,
+                deviceId,
+                dev,
+                keyField,
+                endpoint,
+                originalEndpoint: dev.endpoint,
+                type: dev.type,
+                session: null,
+                timer: null,
+                inFlight: true,
+                closing: false
+            };
+
+            pairing = p;
+            busy = true;
+            controls();
+
+            $('pair-title').textContent =
+                types[dev.type].label + ' Pairing';
+
+            $('pair-destination').textContent = endpoint;
+            $('pair-instructions').textContent =
+                'Preparing pairing request...';
+            $('pair-output').value = '';
+            $('pair-status').textContent = 'Connecting...';
+            $('pair-use').disabled = true;
+
+            $('pair-dialog').showModal();
+
+            try {
+                const result = await pairRequest('begin', {
+                    type: p.type,
+                    endpoint: p.endpoint
+                });
+
+                p.session = result.session;
+
+                if (p.closing)
+                    return;
+
+                pairDisplay(result);
+
+                if (
+                    result.state === 'waiting' ||
+                    result.state === 'connecting'
+                ) {
+                    p.timer = setTimeout(
+                        () => pollPairing(p),
+                        PAIR_POLL_MS
+                    );
+                }
+            }
+            catch (e) {
+                if (!p.closing) {
+                    $('pair-instructions').textContent = 'Close to enter an existing client key manually.';
+                    $('pair-status').textContent = 'Unable to begin pairing: ' + e.message;
+                }
+            }
+            finally {
+                p.inFlight = false;
+
+                if (p.closing)
+                    await finishPairing(p);
+            }
+        }
+
+        async function finishPairing(p) {
+            clearTimeout(p.timer);
+
+            // Let any outstanding request finish before
+            // sending cancellation. Never overlap requests.
+            if (p.inFlight) {
+                p.timer = setTimeout(
+                    () => finishPairing(p), 250
+                );
+                return;
+            }
+
+            if (pairing !== p)
+                return;
+
+            if (p.session) {
+                const session = p.session;
+                p.session = null;
+
+                try {
+                    await pairRequest('cancel', { session });
+                }
+                catch (e) {
+                    // The session deadline is the
+                    // fallback if cancellation cannot arrive.
+                }
+            }
+
+            $('pair-output').value = '';
+            $('pair-dialog').close();
+
+            pairing = null;
+            busy = false;
+            controls();
+        }
+
+        function cancelPairing() {
+            const p = pairing;
+
+            if (!p || p.closing)
+                return;
+
+            p.closing = true;
+            $('pair-use').disabled = true;
+            $('pair-status').textContent = 'Closing pairing...';
+
+            finishPairing(p);
+        }
+
+        async function usePairedKey() {
+            const p = pairing;
+
+            if (
+                !p || !p.session ||
+                p.inFlight || p.closing
+            )
+                return;
+
+            clearTimeout(p.timer);
+
+            p.inFlight = true;
+            $('pair-use').disabled = true;
+
+            try {
+                const result = await pairRequest('take', {
+                    session: p.session
+                });
+
+                p.session = null;
+
+                if (p.closing)
+                    return;
+
+                if (
+                    typeof result.client_key !== 'string' ||
+                    !result.client_key ||
+                    result.client_key.length > 512
+                )
+                    throw new Error('Invalid returned client key');
+
+                // Never populate a different device's field.
+                if (
+                    model.rooms[p.roomId]?.devices[p.deviceId] !== p.dev ||
+                    p.dev.type !== p.type ||
+                    p.dev.endpoint !== p.originalEndpoint ||
+                    !p.keyField.isConnected
+                )
+                    throw new Error('Original device entry changed');
+
+                // Equivalent to manually pasting into the field.
+                p.keyField.value = result.client_key;
+                p.keyField.dispatchEvent(new Event('input'));
+
+                $('save-status').textContent =
+                    'Client key entered. Review and save configuration.';
+
+                p.closing = true;
+            }
+            catch (e) {
+                $('pair-status').textContent =
+                    'Unable to use client key: ' + e.message;
+            }
+            finally {
+                p.inFlight = false;
+
+                if (p.closing)
+                    await finishPairing(p);
+            }
+        }
+
+        $('pair-use').onclick = usePairedKey;
+        $('pair-cancel').onclick = cancelPairing;
+
+        $('pair-dialog').addEventListener('cancel', e => {
+            e.preventDefault();
+            cancelPairing();
+        });
+
+        // Protocol-aware command and target editors
+
+        function targetChoices(room) {
+            return DEVICE_IDS.map(id => ({ value: id, label: DEVICE_LABELS[id] + ' · ' +
+                types[room.devices[id].type].label }));
+        }
+
+        function commandEditor(parent, room, owner, key, label, includeTarget = false, allowWake = false) {
+            const box = el('div', parent);
+            function draw() {
+                box.replaceChildren();
+                const c = owner[key];
+                const supported = types[room.devices[owner.target].type].command_kinds
+                    .filter(k => allowWake || k !== 'wake-on-lan');
+                const choices = [...new Set([...supported, c.kind])].map(k => ({
+                    value: k,
+                    label: (KIND_LABELS[k] || k) + (supported.includes(k) ? '' : ' (incompatible)')
+                }));
+                const header = el('div', box, undefined, 'row');
+                if (includeTarget) {
+                    field(header, 'Target', owner.target, v => {
+                        owner.target = v;
+                        draw();
+                    }, { choices: targetChoices(room) });
+                }
+                field(header, label + ' protocol', c.kind, k => {
+                    if (k === c.kind)
+                        return;
+                    if (!confirm('Replace this command with a blank ' + KIND_LABELS[k] + ' command?')) {
+                        draw();
+                        return;
+                    }
+                    owner[key] = blank(k);
+                    draw();
+                }, { choices });
+                if (!supported.includes(c.kind)) {
+                    el('p', box, 'Command is incompatible with the selected device. ' +
+                        'Choose a supported protocol before saving.', 'warning');
+                }
+                if (c.kind === 'http') {
+                    const row = el('div', box, undefined, 'row http-row');
+                    field(row, 'Method', c.method, v => c.method = v, {
+                        choices: ['GET', 'POST'].map(value => ({ value, label: value }))
+                    });
+                    field(row, 'Path', c.path, v => c.path = v, { max: 512 });
+                }
+                else if (c.kind === 'ssap') {
+                    field(box, 'SSAP URI', c.uri, v => c.uri = v, { max: 512 });
+                    field(box, 'Optional JSON payload (object)', c._payloadText ??
+                        (Object.prototype.hasOwnProperty.call(c, 'payload') ? JSON.stringify(c.payload) : ''),
+                        v => c._payloadText = v, { multiline: true });
+                }
+                else if (c.kind === 'pointer') {
+                    field(box, 'Pointer button', c.button, v => c.button = v, { max: 64 });
+                }
+                else if (c.kind === 'wake-on-lan') {
+                    field(box, 'MAC address', c.mac, v => c.mac = v, { max: 17 });
+                    const row = el('div', box, undefined, 'row');
+                    field(row, 'Broadcast address', c.broadcast, v => c.broadcast = v, { max: 15 });
+                    const port = field(row, 'UDP port', c.port,
+                        v => c.port = v === '' ? null : Number(v), { type: 'number' });
+                    port.min = 1;
+                    port.max = 65535;
+                }
+            }
+            draw();
+        }
+
+        function actionEditor(parent, room, a, id) {
+            const box = el('div', parent, undefined, 'action');
+            el('strong', box, id);
+            if (!toggle(id)) {
+                commandEditor(box, room, a, 'command', 'Command', true);
+                return;
+            }
+            field(box, 'Target', a.target, v => {
+                a.target = v;
+                draw();
+            }, { choices: targetChoices(room) });
+            const commands = el('div', box);
+            function draw() {
+                commands.replaceChildren();
+                commandEditor(commands, room, a, 'on_command', 'ON', false, id === 'power-toggle');
+                commandEditor(commands, room, a, 'off_command', 'OFF', false, id === 'power-toggle');
+            }
+            draw();
+        }
+
+        // Stable custom action identity and step editing
+
+        function newId() {
+            let id;
+            do {
+                id = 'ca-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+            } while (issuedIds.has(id));
+            issuedIds.add(id);
+            return id;
+        }
+
+        function newStep(room) {
+            const target = DEVICE_IDS[0];
+            return { target, command: blank(types[room.devices[target].type].command_kinds[0]), wait_after_ms:
+                0 };
+        }
+
+        function customEditor(parent, room) {
+            function actionTitle(a) {
+                const count = a.steps.length;
+                return a.name + ' (' + count + (count === 1 ? ' step)' : ' steps)');
+            }
+            const d = details(parent, 'Custom Actions');
+            const list = el('div', d);
+            function draw(open = null) {
+                list.replaceChildren();
+                d.firstChild.textContent = 'Custom Actions (' + room.custom_actions.length + ')';
+                for (const a of room.custom_actions) {
+                    const ad = details(list, actionTitle(a));
+                    ad.className = 'action';
+                    ad.open = a === open;
+                    const idField = field(ad, 'Action ID (read-only)', a.id, null, { readonly: true });
+                    idField.parentElement.classList.add('action-id');
+                    field(ad, 'Display Name', a.name, v => {
+                        a.name = v;
+                        ad.firstChild.textContent = actionTitle(a);
+                    }, { max: 60 });
+                    a.steps.forEach((s, i) => {
+                        const b = el('div', ad, undefined, 'device');
+                        el('strong', b, 'Step ' + (i + 1));
+                        commandEditor(b, room, s, 'command', 'Command', true, true);
+                        field(b, 'Wait after (ms)', s.wait_after_ms, v => s.wait_after_ms = v === '' ? null :
+                            Number(v), { type: 'number', disabled: i === a.steps.length - 1 });
+                        const tools = el('div', b, undefined, 'tools');
+                        function move(j) {
+                            [a.steps[i], a.steps[j]] = [a.steps[j], a.steps[i]];
+                            a.steps[a.steps.length - 1].wait_after_ms = 0;
+                            draw(a);
+                        }
+                        button(tools, 'Move up', () => move(i - 1), i === 0, true);
+                        button(tools, 'Move down', () => move(i + 1), i === a.steps.length - 1, true);
+                        button(tools, 'Remove step', () => {
+                            a.steps.splice(i, 1);
+                            a.steps[a.steps.length - 1].wait_after_ms = 0;
+                            draw(a);
+                        }, a.steps.length === 1, true);
+                    });
+                    const tools = el('div', ad, undefined, 'tools');
+                    button(tools, 'Add step', () => {
+                        a.steps.push(newStep(room));
+                        draw(a);
+                    }, a.steps.length >= 16);
+                    button(tools, 'Remove action', () => {
+                        if (confirm('Remove ' + a.name + '?')) {
+                            room.custom_actions.splice(room.custom_actions.indexOf(a), 1);
+                            draw();
+                        }
+                    }, false, true);
+                }
+                button(list, 'Add Custom Action', () => {
+                    const a = { id: newId(), name: 'New Action', steps: [newStep(room)] };
+                    room.custom_actions.push(a);
+                    draw(a);
+                }, room.custom_actions.length >= 16);
+            }
+            draw();
+        }
+
+        // Room creation and rendering
+
+        function newRoom(id) {
+            const room = { name: 'Room ' + id.slice(-1), devices: {}, actions: {}, custom_actions: [] };
+            for (const d of DEVICE_IDS)
+                room.devices[d] = { type: 'generic-http', endpoint: '' };
+            for (const a of ACTION_IDS) {
+                const vol = a.startsWith('volume-') || a === 'mute-toggle', target = vol ? 'device-2' :
+                    'device-3', method = vol ? 'GET' : 'POST';
+                room.actions[a] = toggle(a) ? { target, on_command: blank('http', method), off_command:
+                    blank('http', method) } : { target, command: blank('http', method) };
+            }
+            return room;
+        }
+
+        function render() {
+            const container = $('rooms-container');
+            container.replaceChildren();
+            for (const id of ROOM_IDS) {
+                const room = model.rooms[id];
+                if (!room)
+                    continue;
+                const section = el('section', container, undefined, 'room');
+                const heading = el('h3', section, id.toUpperCase() + ' -- ' + room.name);
+                field(section, 'Room Name', room.name, v => {
+                    room.name = v;
+                    heading.textContent = id.toUpperCase() + ' -- ' + v;
+                }, { max: 40 });
+                for (const did of DEVICE_IDS) {
+                    const dev = room.devices[did], b = el('div', section, undefined, 'device');
+                    el('strong', b, DEVICE_LABELS[did] + ' (' + did + ')');
+                    const row = el('div', b, undefined, 'row');
+                    field(row, 'Device type', dev.type, v => {
+                        if (v === dev.type)
+                            return;
+                        if (!confirm('Change device type? Existing commands will be retained and may require editing.')) {
+                            render();
+                            return;
+                        }
+                        const replacement = { type: v, endpoint: dev.endpoint };
+                        if (types[v].attributes.includes('client_key'))
+                            replacement.client_key = dev.client_key || '';
+                        room.devices[did] = replacement;
+                        render();
+                    }, {
+                        choices: Object.keys(types)
+                            .sort((a, b) => Number(selectable(b)) - Number(selectable(a)) ||
+                                types[a].label.localeCompare(types[b].label))
+                            .map(value => ({ value, label: types[value].label +
+                                (!types[value].enabled ? ' (future)' : ''),
+                                disabled: !selectable(value) }))
+                    });
+                    field(row, 'Endpoint (default port ' + (types[dev.type].default_port ?? '--') + ')',
+                        dev.endpoint, v => dev.endpoint = v);
+                    const meta = types[dev.type];
+                    if (meta.attributes.includes('client_key') || meta.pairing) {
+                        const pairingRow = el('div', b, undefined, 'row');
+                        let keyField = null;
+
+                        if (meta.attributes.includes('client_key'))
+                            keyField = field(pairingRow, 'Client key',
+                                dev.client_key, v => dev.client_key = v);
+
+                        if (meta.pairing && keyField) {
+                            button(pairingRow, 'Pair', () =>
+                                openPairing(id, did, dev, keyField));
+
+                            el('p', b,
+                                'Enter an existing client key. Pairing is currently unavailable.',
+                                'note');
+                        }
+                    }
+                }
+                const fundamental = details(section, 'Fundamental actions (14)');
+                for (const a of ACTION_IDS)
+                    actionEditor(fundamental, room, room.actions[a], a);
+                customEditor(section, room);
+                button(section, 'Remove room', () => {
+                    if (confirm('Remove ' + room.name + ' and all its actions?')) {
+                        delete model.rooms[id];
+                        render();
+                    }
+                }, Object.keys(model.rooms).length === 1, true);
+            }
+            const tools = $('room-tools');
+            tools.replaceChildren();
+            for (const id of ROOM_IDS.filter(id => !model.rooms[id]))
+                button(tools, 'Add Room ' + id.slice(-1), () => {
+                    model.rooms[id] = newRoom(id);
+                    render();
+                });
+        }
+
+        // Client-side validation; server remains authoritative
+
+        function requireThat(ok, msg) {
+            if (!ok)
+                throw new Error(msg);
+        }
+
+        function validate(source) {
+            const c = clone(source);
+            requireThat(c.version === 5 && object(c.rooms), 'Expected Config v5 rooms.');
+            const ids = Object.keys(c.rooms);
+            requireThat(ids.length >= 1 && ids.every(id => ROOM_IDS.includes(id)), 'Invalid room IDs.');
+            for (const id of ids) {
+                const r = c.rooms[id];
+                requireThat(object(r) && typeof r.name === 'string' && r.name.trim() && r.name.length <= 40, id +
+                    ': invalid room name');
+                requireThat(object(r.devices) && object(r.actions) && Array.isArray(r.custom_actions), id +
+                    ': incomplete room');
+                for (const d of DEVICE_IDS) {
+                    const v = r.devices[d];
+                    requireThat(object(v) && selectable(v.type) && typeof v.endpoint === 'string', id +
+                        ': invalid device ' + d);
+                    v.endpoint = v.endpoint.trim();
+                    if (v.endpoint) {
+                        const parts = v.endpoint.split(':');
+                        requireThat(parts.length <= 2 && /^\d{1,3}(\.\d{1,3}){3}$/.test(parts[0]) &&
+                            parts[0].split('.').every(x => Number(x) <= 255) && (parts.length === 1 ||
+                            (/^\d+$/.test(parts[1]) && Number(parts[1]) >= 1 && Number(parts[1]) <= 65535)), id +
+                            ': invalid endpoint ' + d);
+                    }
+                    if (types[v.type].attributes.includes('client_key'))
+                        requireThat(typeof v.client_key === 'string' && v.client_key.length <= 512, id +
+                            ': invalid client key');
+                }
+                function check(a, k, where, allowBlank, allowWake = !allowBlank) {
+                    requireThat(object(a) && DEVICE_IDS.includes(a.target), where + ': invalid target');
+                    const x = a[k];
+                    requireThat(object(x) && types[r.devices[a.target].type].command_kinds.includes(x.kind),
+                        where + ': incompatible command');
+                    let value;
+                    if (x.kind === 'http') {
+                        value = x.path;
+                        requireThat(['GET', 'POST'].includes(x.method) && typeof value === 'string' &&
+                            value.length <= 512 && (!value || value.startsWith('/')), where +
+                            ': invalid HTTP command');
+                    }
+                    else if (x.kind === 'ssap') {
+                        value = x.uri;
+                        requireThat(typeof value === 'string' && value.length <= 512 && (!value ||
+                            /^ssap:\/\/\S+$/.test(value)), where + ': invalid SSAP URI');
+                        if (Object.prototype.hasOwnProperty.call(x, '_payloadText')) {
+                            const raw = x._payloadText.trim();
+                            delete x._payloadText;
+                            if (raw) {
+                                try {
+                                    x.payload = JSON.parse(raw);
+                                }
+                                catch (e) {
+                                    throw new Error(where + ': invalid JSON payload');
+                                }
+                            }
+                            else
+                                delete x.payload;
+                        }
+                        if (Object.prototype.hasOwnProperty.call(x, 'payload'))
+                            requireThat(value && object(x.payload), where +
+                                ': payload requires URI and JSON object');
+                    }
+                    else if (x.kind === 'pointer') {
+                        value = x.button;
+                        requireThat(typeof value === 'string' && /^[A-Z0-9_-]{0,64}$/.test(value), where +
+                            ': invalid pointer button');
+                    }
+                    else if (x.kind === 'wake-on-lan') {
+                        requireThat(allowWake, where + ': Wake-on-LAN not permitted');
+                        value = x.mac;
+                        requireThat(typeof value === 'string' &&
+                            (!value || /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(value)),
+                            where + ': invalid MAC address');
+                        requireThat(typeof x.broadcast === 'string' &&
+                            /^\d{1,3}(\.\d{1,3}){3}$/.test(x.broadcast) &&
+                            x.broadcast.split('.').every(v => Number(v) <= 255),
+                            where + ': invalid broadcast address');
+                        requireThat(Number.isInteger(x.port) && x.port >= 1 && x.port <= 65535,
+                            where + ': invalid Wake-on-LAN port');
+                        x.mac = value.toUpperCase();
+                    }
+                    else {
+                        throw new Error(where + ': unsupported command kind');
+                    }
+                    requireThat(allowBlank || value, where + ': command cannot be blank');
+                }
+                for (const a of ACTION_IDS) {
+                    for (const k of toggle(a) ? ['on_command', 'off_command'] : ['command'])
+                        check(r.actions[a], k, id + ' / ' + a + ' / ' + k, true, a === 'power-toggle');
+                }
+                requireThat(r.custom_actions.length <= 16, id + ': too many custom actions');
+                const seen = new Set();
+                for (const a of r.custom_actions) {
+                    requireThat(object(a) && typeof a.id === 'string' &&
+                        /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(a.id) && !seen.has(a.id), id +
+                        ': invalid or duplicate action ID');
+                    seen.add(a.id);
+                    requireThat(typeof a.name === 'string' && a.name.trim() && a.name.length <= 60, id +
+                        ': invalid custom name');
+                    requireThat(Array.isArray(a.steps) && a.steps.length >= 1 && a.steps.length <= 16, id +
+                        ': invalid step count');
+                    a.steps.forEach((s, i) => {
+                        const w = id + ' / ' + a.name + ' / step ' + (i + 1);
+                        check(s, 'command', w, false);
+                        requireThat(Number.isInteger(s.wait_after_ms) && s.wait_after_ms >= 0 &&
+                            s.wait_after_ms <= 60000 && (i !== a.steps.length - 1 || s.wait_after_ms === 0), w +
+                            ': invalid wait');
+                    });
+                }
+            }
+            requireThat(new TextEncoder().encode(JSON.stringify(c)).length <= MAX_CONFIG_BYTES,
+                'Configuration exceeds 256 KiB');
+            return c;
+        }
+
+        // Configuration loading and revision-protected persistence
+
+        function rememberIds() {
+            for (const r of Object.values(model.rooms))
+                for (const a of r.custom_actions)
+                    issuedIds.add(a.id);
+        }
+
+        function controls() {
+            $('editor').disabled = busy || !model || !revision;
+            $('save-config').disabled = busy || needsCheck || !revision || !writable;
+            $('verification').hidden = !needsCheck;
+            $('check-revision').disabled = busy;
+        }
+
+        function measure() {
+            if (model)
+                $('size').textContent = new TextEncoder().encode(JSON.stringify(model)).length +
+                    ' / 262144 bytes (256 KiB estimate; server checks canonical size).';
+        }
+
+        for (const event of ['input', 'change', 'click'])
+            $('editor').addEventListener(event, measure);
+
+        document.querySelector('a[href="/remote.html"]').addEventListener('click', e => {
+            if (busy || (model && JSON.stringify(model) !== baseline)) {
+                e.preventDefault();
+                window.open('/remote.html', '_blank', 'noopener');
+            }
+        });
+
+        window.addEventListener('beforeunload', e => {
+            if (busy || (model && JSON.stringify(model) !== baseline)) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        $('export').onclick = () => {
+            let draft;
+            try { draft = validate(model); }
+            catch (e) {
+                if (!confirm(e.message + " Export unvalidated draft for manual recovery?"))
+                    return;
+                draft = model;
+            }
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([JSON.stringify(draft)], {type: 'application/json'}));
+            link.download = 'clonker-edits.json';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        };
+
+        async function exchange(document) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), document ? 45000 : 10000);
+            try {
+                const options = {cache: 'no-store', signal: controller.signal};
+                if (document)
+                    Object.assign(options, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(document)});
+                const response = await fetch('/api/config', options);
+                return [response.ok, await response.json(), response.status];
+            }
+            finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function load(expected) {
+            const [ok, c] = await exchange();
+            requireThat(ok, c.error || 'CONFIG unavailable');
+            requireThat(c.version === 5 && object(c.device_types) && typeof c.revision === 'string',
+                'Expected Config v5 and device registry');
+            requireThat(!expected || expected === c.revision, 'Revision changed again');
+            types = c.device_types;
+            model = validate({version: c.version, rooms: c.rooms});
+            baseline = JSON.stringify(model);
+            rememberIds();
+            render();
+            measure();
+            revision = c.revision;
+            writable = c.filesystem_writable === true;
+            $('export').disabled = false;
+            $('save-status').textContent = writable ? 'Storage appears writable.' :
+                'Storage appears read-only. Export edits and check permissions.';
+            controls();
+        }
+
+        // Compare only. Never rebase or replace the draft on a busy reply.
+        $('check-revision').onclick = async () => {
+            if (busy || !needsCheck)
+                return;
+            busy = true;
+            controls();
+            const status = $('save-status');
+            status.textContent = 'Checking active revision...';
+            try {
+                const [ok, current] = await exchange();
+                requireThat(ok && typeof current.revision === 'string',
+                    current.error || 'Revision unavailable');
+                if (current.revision !== revision) {
+                    status.textContent = 'Configuration changed. Export your edits and reload to compare.';
+                    return;
+                }
+                needsCheck = false;
+                writable = current.filesystem_writable === true;
+                status.textContent = writable ? 'Revision unchanged. Review your edits before saving.' :
+                    'Storage appears read-only. Export edits and check permissions.';
+            }
+            catch (e) {
+                status.textContent = 'Revision not verified. ' + e.message;
+            }
+            finally {
+                busy = false;
+                controls();
+            }
+        };
+
+        async function save() {
+            if (busy || needsCheck || !revision || !writable)
+                return;
+            busy = true;
+            controls();
+            const status = $('save-status');
+            status.textContent = 'Saving configuration...';
+            let submitted = false;
+            try {
+                const c = validate(model);
+                c.revision = revision;
+                submitted = true;
+                const [ok, result, code] = await exchange(c);
+                if (!ok) {
+                    if ([400, 413, 415].includes(code) && result.error) {
+                        status.textContent = result.error;
+                        return;
+                    }
+                    if (!['invalid', 'failed', 'busy', 'revision', 'conflict', 'uncertain',
+                          'inactive'].includes(result.status))
+                        throw new Error(result.error || 'Unexpected response');
+                    needsCheck = result.status === 'busy';
+                    if (['revision', 'conflict', 'uncertain', 'inactive'].includes(result.status))
+                        revision = null;
+                    status.textContent = result.error;
+                    return;
+                }
+                requireThat(['saved', 'unchanged'].includes(result.status) && result.active &&
+                    typeof result.revision === 'string', 'Unexpected response');
+                revision = null;
+                try {
+                    await load(result.revision);
+                    status.textContent = result.message + (writable ? '' : ' Storage appears read-only.');
+                }
+                catch (e) {
+                    status.textContent = result.message + ' Refresh failed. Export edits and reload to verify.';
+                }
+            }
+            catch (e) {
+                if (submitted)
+                    revision = null;
+                status.textContent = (submitted ?
+                    'Save outcome uncertain. Export edits and reload to verify. ' : 'Save failed. ') + e.message;
+            }
+            finally {
+                busy = false;
+                controls();
+            }
+        }
+
+        $('import-recipe').onclick = () => $('recipe-file').click();
+
+        $('recipe-file').onchange = async (e) => {
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f || busy || !revision)
+                return;
+            try {
+                requireThat(f.size <= MAX_CONFIG_BYTES, 'File exceeds 256 KiB');
+                busy = true;
+                controls();
+                const source = JSON.parse(await f.text());
+                requireThat(object(source) && Object.keys(source).sort().join() === 'rooms,version',
+                    'Expected a v5 configuration without administrative fields');
+                const c = validate(source);
+                if (!confirm('Replace editor contents with ' + f.name + '? Nothing will be saved yet.'))
+                    return;
+                model = c;
+                rememberIds();
+                render();
+                measure();
+                $('recipe-status').textContent = 'Loaded ' + f.name + '. Review before saving.';
+            }
+            catch (err) {
+                $('recipe-status').textContent = 'Import failed: ' + err.message;
+            }
+            finally {
+                busy = false;
+                controls();
+            }
+        };
+
+        $('save-config').onclick = save;
+        load().catch(e => {
+            $('save-status').textContent = 'Check CONFIG mode and reload. ' + e.message;
+        });
+        </script>
+    </body>
+</html>

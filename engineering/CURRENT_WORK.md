@@ -1,24 +1,32 @@
 # Chapter 10 — Assembling the Monster
 
-**047 revised in [PR #53](https://github.com/djacobson/clonker-20000/pull/53)
-for engineering and owner review.** Shutdown fences unresolved save ownership.
+**048 submitted for owner and engineering review.**
+[Administrative HTTP evidence and Safari checklist](investigations/048_ADMINISTRATIVE_HTTP.md).
+Cloud regression 297/297, lifecycle 32/32, persistence and identity 35/35,
+real CONFIG HTTP 18/18 and headless Chromium. Explicit IPv4 LAN settings
+enable the site on 9090. No deployment, Pi install, LAN or Safari qualification.
+Next proposed work is 049 Test Remote admission through shared dispatch.
+Pairing and Flight Recorder remain deferred.
+
+**047 merged in [PR #53](https://github.com/djacobson/clonker-20000/pull/53).**
+Cloud 297/297, 32/32 and 35/35. Shutdown fences unresolved save ownership.
 [Diagnostic identity](../docs/ARCHITECTURE.md#diagnostic-identity) adds boot,
 run, revision and activation context alongside permanent numeric message IDs.
 [Persistence evidence and recovery](investigations/047_CONFIGURATION_PERSISTENCE.md)
 cover the application save interface, durable replacement and loopback
-activation. Next planned work is the CONFIG server and editor after approval.
+activation.
 
 **046 approved and merged in [PR #52](https://github.com/djacobson/clonker-20000/pull/52).**
 Cloud review passed 297/297 and 32/32 with loopback enabled.
 [Lifecycle evidence](investigations/046_APPLICATION_LIFECYCLE.md) covers
 Cloud regression, simulated administration, loopback owners and subprocess
-signals. CONFIG has no listener yet. No deployment or new equipment qualification.
+signals. 046 used a listener double. No deployment or new equipment qualification.
 
 **045 approved and merged in [PR #51](https://github.com/djacobson/clonker-20000/pull/51).**
 Follow the [assembly plan](investigations/045_APPLICATION_ASSEMBLY.md).
 Preserve direct
-trusted-LAN access on 9090 in CONFIG for future server work. Verify the
-deployed Pi (recorded CPython 3.13.5) before selecting dependencies and
+trusted-LAN access on 9090 in CONFIG. Verify the
+deployed Pi (recorded CPython 3.13.5) before installation and
 measure provisional shutdown budgets there.
 
 **044 merged in PR #50.** The [readability review](investigations/044_READABILITY.md)

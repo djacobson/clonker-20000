@@ -1,0 +1,618 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Clonker 20000 -- Test Remote</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #20242a;
+            color: #f0f0f0;
+        }
+
+        main {
+            max-width: 370px;
+            margin: auto;
+        }
+
+        h1 {
+            font-size: 23px;
+            color: #e6b85c;
+            margin-bottom: 4px;
+        }
+
+        /* Small, centered designer attribution. */
+
+        .attribution {
+            font-size: 10px;
+            color: #888;
+            text-align: center;
+            margin: 4px 0 16px;
+        }
+
+        .attribution a {
+            color: inherit;
+            text-decoration: underline;
+        }
+
+        .note {
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        .panel {
+            background: #30363e;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 15px;
+        }
+
+        button,
+        select {
+            box-sizing: border-box;
+            border: 0;
+            border-radius: 7px;
+            font-size: 15px;
+            padding: 13px 7px;
+        }
+
+        button {
+            background: #e6b85c;
+            color: #20242a;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+        }
+
+        select {
+            width: 100%;
+            background: #20242a;
+            color: #fff;
+            border: 1px solid #777;
+            margin-top: 7px;
+        }
+
+        /* Shared border around control groups. */
+
+        .control-box {
+            border: 1px solid #777;
+            border-radius: 9px;
+            padding: 10px;
+        }
+
+        /* Volume and Mute: compact, right-aligned. */
+
+        .volume-wrap {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .volume-group {
+            width: 68%;
+        }
+
+        .volume-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+
+        .mute-button {
+            width: 100%;
+            margin-top: 9px;
+        }
+
+        /* Horizontal dividers between major groups. */
+
+        .section-divider {
+            border: 0;
+            border-top: 1px solid #555;
+            margin: 24px 0;
+        }
+
+        /* Back and Home: prominent, left-aligned. */
+
+        .navigation-shortcuts {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+        }
+
+        .navigation-shortcuts button {
+            min-width: 90px;
+        }
+
+        /* Directional navigation. */
+
+        .nav-box {
+            margin: 14px 0;
+        }
+
+        .navigation {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+        }
+
+        .navigation .empty {
+            min-height: 1px;
+        }
+
+        .navigation button {
+            min-height: 49px;
+            font-size: 19px;
+        }
+
+        /* Playback controls. */
+
+        .playback {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+        }
+
+        .playback button {
+            font-size: 13px;
+            min-height: 49px;
+        }
+
+        /* Big, isolated POWER button. */
+
+        .power-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: 26px;
+            padding: 18px 0 10px;
+            border-top: 1px solid #555;
+        }
+
+        .power-button {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            font-size: 18px;
+            border: 3px solid #f0cf8b;
+            box-shadow: 0 0 0 4px #20242a;
+        }
+
+        /* Room-specific custom-action selector. */
+
+        .custom-action {
+            margin-top: 24px;
+        }
+
+        .custom-action label {
+            display: block;
+            font-size: 14px;
+        }
+
+        /* Custom-action selector and deliberate Run button. */
+
+        .custom-action-controls {
+            display: flex;
+            align-items: stretch;
+            gap: 9px;
+        }
+
+        .custom-action-controls select {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .custom-action-controls button {
+            margin-top: 7px;
+            min-width: 65px;
+        }
+
+        .custom-action-controls select:disabled {
+            opacity: 0.55;
+        }
+
+        /* Action feedback. */
+
+        #status {
+            font-family: monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-size: 12px;
+            min-height: 44px;
+            margin-top: 12px;
+        }
+
+        a {
+            color: #e6b85c;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+
+    <h1>THE CLONKER 20000</h1>
+
+    <div class="attribution">
+        Designed by David Jacobson ·
+        <a href="https://github.com/djacobson/clonker-20000"
+           target="_blank" rel="noopener noreferrer">
+            GitHub
+        </a>
+    </div>
+
+    <div class="note">
+        Test remote · preview only · commands unavailable
+    </div>
+
+    <div class="panel">
+
+        <!-- Room selection -->
+
+        <label for="room">Room</label>
+
+        <select id="room" disabled>
+            <option value="">Loading rooms...</option>
+        </select>
+
+        <!-- Volume and Mute: right-aligned bordered group -->
+
+        <div class="volume-wrap">
+            <div class="control-box volume-group">
+
+                <div class="volume-buttons">
+                    <button data-action="volume-down">
+                        Vol −
+                    </button>
+
+                    <button data-action="volume-up">
+                        Vol +
+                    </button>
+                </div>
+
+                <button class="mute-button"
+                        data-action="mute-toggle">
+                    Mute
+                </button>
+
+            </div>
+        </div>
+
+
+        <hr class="section-divider">
+
+
+        <!-- Back and Home: left-aligned bordered group -->
+
+        <div class="control-box">
+            <div class="navigation-shortcuts">
+                <button data-action="back">
+                    Back
+                </button>
+
+                <button data-action="home">
+                    Home
+                </button>
+            </div>
+        </div>
+
+
+        <!-- Directional navigation: bordered,
+             with 14px whitespace above and below -->
+
+        <div class="control-box nav-box">
+            <div class="navigation">
+
+                <div class="empty"></div>
+                <button data-action="nav-up">▲</button>
+                <div class="empty"></div>
+
+                <button data-action="nav-left">◀</button>
+                <button data-action="select">OK</button>
+                <button data-action="nav-right">▶</button>
+
+                <div class="empty"></div>
+                <button data-action="nav-down">▼</button>
+                <div class="empty"></div>
+
+            </div>
+        </div>
+
+
+        <!-- Playback: bordered group -->
+
+        <div class="control-box">
+            <div class="playback">
+
+                <button data-action="skip-back">
+                    Skip Back
+                </button>
+
+                <button data-action="play-pause">
+                    Play/Pause
+                </button>
+
+                <button data-action="skip-forward">
+                    Skip Fwd
+                </button>
+
+            </div>
+        </div>
+
+
+        <!-- Big honk'n POWER button -->
+
+        <div class="power-wrap">
+            <button class="power-button"
+                    data-action="power-toggle">
+                POWER
+            </button>
+        </div>
+
+
+        <!-- Custom actions for the selected room.
+             Select first, then explicitly Run. -->
+
+        <div class="custom-action">
+
+            <label for="custom-action">Custom Action</label>
+
+            <div class="custom-action-controls">
+                <select id="custom-action" disabled>
+                    <option value="">Loading actions...</option>
+                </select>
+
+                <button id="run-custom-action" disabled>
+                    Run
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Last action / feedback -->
+
+    <div class="panel">
+
+        <strong>Last action</strong>
+
+        <div id="status"
+             role="status"
+             aria-live="polite">
+            Ready.
+        </div>
+
+        <p>
+            <a href="/">← Configuration</a>
+        </p>
+
+    </div>
+
+</main>
+
+
+<script>
+    // Test remote: submit only room and action IDs.
+    // Commands remain unavailable until dispatcher integration.
+    // A queued acknowledgment does not guarantee device execution.
+
+    const status = document.getElementById("status");
+    const room = document.getElementById("room");
+    const customSelect = document.getElementById("custom-action");
+    const runCustom = document.getElementById("run-custom-action");
+
+    const buttons =
+        document.querySelectorAll("button[data-action]");
+
+    let busy = false;
+    let configLoaded = false;
+    let customActionsByRoom = {};
+
+
+    function updateControls() {
+        const ready = configLoaded && Boolean(room.value);
+        const available = ready && !busy;
+
+        room.disabled = !configLoaded || busy;
+
+        buttons.forEach(button => {
+            button.disabled = !available;
+        });
+
+        const actions = customActionsByRoom[room.value] || [];
+
+        customSelect.disabled =
+            !available || actions.length === 0;
+
+        runCustom.disabled =
+            !available || !customSelect.value;
+    }
+
+
+    async function sendAction(action) {
+        if (busy || !configLoaded || !room.value || !action) {
+            return;
+        }
+
+        busy = true;
+        updateControls();
+
+        status.textContent =
+            "Sending " + room.value + " / " + action + "...";
+
+        try {
+            const url =
+                "/api/action?room=" +
+                encodeURIComponent(room.value) +
+                "&action=" +
+                encodeURIComponent(action);
+
+            const response = await fetch(url, {
+                method: "POST",
+                cache: "no-store", signal: AbortSignal.timeout(10000)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.error || "HTTP " + response.status
+                );
+            }
+
+            status.textContent = result.message;
+
+        } catch (error) {
+            status.textContent =
+                "ERROR: " + error.message;
+
+        } finally {
+            busy = false;
+            updateControls();
+        }
+    }
+
+
+    // Wire up the 14 fundamental action buttons.
+
+    buttons.forEach(button => {
+        button.addEventListener("click", () => {
+            sendAction(button.dataset.action);
+        });
+    });
+
+
+    // Populate Custom Actions for the selected room.
+    // Selection alone never executes an action.
+
+    function updateCustomActions() {
+        const actions = customActionsByRoom[room.value] || [];
+
+        customSelect.replaceChildren();
+
+        for (const action of actions) {
+            const option = document.createElement("option");
+            option.value = action.id;
+            option.textContent = action.name;
+            customSelect.appendChild(option);
+        }
+
+        if (actions.length === 0) {
+            const option = document.createElement("option");
+            option.value = "";
+            option.textContent = configLoaded
+                ? "No custom actions"
+                : "Configuration unavailable";
+
+            customSelect.appendChild(option);
+        }
+
+        updateControls();
+    }
+
+
+    // Load saved rooms and Custom Actions in one request.
+    // Room IDs follow physical selector order.
+    // Missing rooms are omitted rather than renumbered.
+
+    async function loadConfiguration() {
+        configLoaded = false;
+        updateControls();
+
+        status.textContent = "Loading configuration...";
+
+        try {
+            const response = await fetch("/api/config", {
+                cache: "no-store", signal: AbortSignal.timeout(10000)
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const config = await response.json();
+
+            if (config.version !== 5 || !config.rooms) {
+                throw new Error("Expected Config v5 rooms");
+            }
+
+            const loaded = {};
+            const options = [];
+
+            for (const roomId of [
+                "room-1", "room-2", "room-3"
+            ]) {
+                const roomConfig = config.rooms[roomId];
+
+                if (!roomConfig) {
+                    continue;
+                }
+
+                const option = document.createElement("option");
+                option.value = roomId;
+                option.textContent = roomConfig.name || roomId;
+
+                options.push(option);
+
+                loaded[roomId] =
+                    roomConfig.custom_actions || [];
+            }
+
+            if (options.length === 0) {
+                throw new Error("No configured rooms");
+            }
+
+            room.replaceChildren(...options);
+            customActionsByRoom = loaded;
+            configLoaded = true;
+
+            updateCustomActions();
+
+            status.textContent = "Ready.";
+
+        } catch (error) {
+            configLoaded = false;
+            customActionsByRoom = {};
+
+            const option = document.createElement("option");
+            option.value = "";
+            option.textContent = "Rooms unavailable";
+
+            room.replaceChildren(option);
+            updateCustomActions();
+
+            status.textContent =
+                "Configuration unavailable: " +
+                error.message;
+        }
+    }
+
+
+    room.addEventListener("change", updateCustomActions);
+
+    customSelect.addEventListener("change", updateControls);
+
+    runCustom.addEventListener("click", () => {
+        if (!runCustom.disabled && customSelect.value) {
+            sendAction(customSelect.value);
+        }
+    });
+
+
+    updateControls();
+    loadConfiguration();
+
+</script>
+
+</body>
+</html>
