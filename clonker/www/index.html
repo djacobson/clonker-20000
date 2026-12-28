@@ -280,7 +280,7 @@
                     <h2>
                         Configuration Backup
                     </h2>
-                    <p class="note">Export current edits, including private keys. Keep the file private.
+                    <p class="note">Exports may contain device credentials. Keep the file private.
                         Clonker 10000 accepts only 16 KiB.</p>
                     <button id="export" disabled>Export JSON...</button>
                     <p class="note" id="size"></p>
@@ -331,6 +331,9 @@
                 <button disabled="" id="save-config">
                     Save Configuration
                 </button>
+                <span id="verification" hidden>
+                    <button id="check-revision">Check Revision</button>
+                </span>
                 <p aria-live="polite" id="save-status" role="status">
                     Checking filesystem status...
                 </p>
@@ -401,6 +404,7 @@
         let revision = null;
         let writable = false;
         let busy = false;
+        let needsCheck = false;
         let baseline = '';
         let issuedIds = new Set();
         const clone = x => JSON.parse(JSON.stringify(x));
@@ -1207,7 +1211,9 @@
 
         function controls() {
             $('editor').disabled = busy || !model || !revision;
-            $('save-config').disabled = busy || !revision || !writable;
+            $('save-config').disabled = busy || needsCheck || !revision || !writable;
+            $('verification').hidden = !needsCheck;
+            $('check-revision').disabled = busy;
         }
 
         function measure() {
@@ -1284,8 +1290,38 @@
             controls();
         }
 
+        // Compare only. Never rebase or replace the draft on a busy reply.
+        $('check-revision').onclick = async () => {
+            if (busy || !needsCheck)
+                return;
+            busy = true;
+            controls();
+            const status = $('save-status');
+            status.textContent = 'Checking active revision...';
+            try {
+                const [ok, current] = await exchange();
+                requireThat(ok && typeof current.revision === 'string',
+                    current.error || 'Revision unavailable');
+                if (current.revision !== revision) {
+                    status.textContent = 'Configuration changed. Export your edits and reload to compare.';
+                    return;
+                }
+                needsCheck = false;
+                writable = current.filesystem_writable === true;
+                status.textContent = writable ? 'Revision unchanged. Review your edits before saving.' :
+                    'Storage appears read-only. Export edits and check permissions.';
+            }
+            catch (e) {
+                status.textContent = 'Revision not verified. ' + e.message;
+            }
+            finally {
+                busy = false;
+                controls();
+            }
+        };
+
         async function save() {
-            if (busy || !revision || !writable)
+            if (busy || needsCheck || !revision || !writable)
                 return;
             busy = true;
             controls();
@@ -1305,6 +1341,7 @@
                     if (!['invalid', 'failed', 'busy', 'revision', 'conflict', 'uncertain',
                           'inactive'].includes(result.status))
                         throw new Error(result.error || 'Unexpected response');
+                    needsCheck = result.status === 'busy';
                     if (['revision', 'conflict', 'uncertain', 'inactive'].includes(result.status))
                         revision = null;
                     status.textContent = result.error;

@@ -303,6 +303,7 @@ class Administration(qualify_036.Loopback):
         request = asyncio.create_task(self.send())
         await until(entered.is_set)
         self.assertEqual((await self.send(503))["status"], "busy")
+        self.assertIn("in progress", (await self.call(code=503))["error"])
         self.assertFalse(request.done())
         release.set()
         self.assertEqual((await request)["status"], "unchanged")

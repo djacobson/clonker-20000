@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+from unittest.mock import patch
 
 from playwright.async_api import async_playwright, expect
 
@@ -14,10 +15,107 @@ from engineering.probes.qualify_033 import LG, MIXED
 from engineering.probes.qualify_046 import until
 
 
+async def delayed_refresh(page):
+    """Hold each real response until Chromium confirms the fieldset lock."""
+    waiting = asyncio.Queue()
+
+    async def hold(route):
+        response = await route.fetch()
+        release = asyncio.Event()
+        await waiting.put((route.request.method, release))
+        await release.wait()
+        await route.fulfill(response=response)
+
+    save = page.locator("#save-config")
+    await page.route("**/api/config", hold, times=2)
+    await save.click()
+    for expected in ("POST", "GET"):
+        method, release = await asyncio.wait_for(waiting.get(), 5)
+        try:
+            assert method == expected
+            await expect(save).to_be_disabled()
+            await expect(page.locator("#export")).to_be_enabled()
+            await expect(page.get_by_label("Room Name").first).to_have_value("Test α")
+            for selector in (".room input", ".device select", "div.action select",
+                             "details.action input:not([readonly])", "#import-recipe", "#recipe-file"):
+                await expect(page.locator(selector).first).to_be_disabled()
+            for label in ("Add step", "Pair", "Remove room"):
+                await expect(page.get_by_text(label, exact=True).first).to_be_disabled()
+            assert not await page.locator("#editor :is(input,select,textarea,button):enabled").count()
+        finally:
+            release.set()
+
+
+async def concurrent_save(page, url, changed):
+    """Pause a real application-owned save before it checks the disk."""
+    api = url + "api/config"
+    current = await (await page.request.get(api)).json()
+    form = {key: current[key] for key in ("version", "rooms", "revision")}
+    if changed:
+        form["rooms"]["room-1"]["name"] = "Another client"
+    entered, release = asyncio.Event(), asyncio.Event()
+    original = main.Requests._save
+
+    async def pause(owner, raw):
+        entered.set()
+        await release.wait()
+        return await original(owner, raw)
+
+    name = page.get_by_label("Room Name").first
+    save = page.locator("#save-config")
+    check = page.locator("#check-revision")
+    status = page.locator("#save-status")
+    await name.fill("Local draft")
+    methods = []
+
+    def record(request):
+        if request.url == api:
+            methods.append(request.method)
+
+    page.on("request", record)
+    with patch.object(main.Requests, "_save", pause):
+        other = asyncio.create_task(page.request.post(api, data=form, headers={"Origin": url[:-1]}))
+        try:
+            await asyncio.wait_for(entered.wait(), 5)
+            await save.click()
+            await expect(status).to_contain_text("Save in progress")
+            await expect(save).to_be_disabled()
+            await check.click()
+            await expect(status).to_contain_text("Revision not verified")
+            await expect(save).to_be_disabled()
+        finally:
+            release.set()
+            result = await (await other).json()
+    assert result["status"] == ("saved" if changed else "unchanged")
+    await expect(save).to_be_disabled()
+    await check.click()
+    if changed:
+        await expect(status).to_contain_text("Configuration changed")
+        await expect(save).to_be_disabled()
+        async with page.expect_download() as download:
+            await page.locator("#export").click()
+        draft = json.loads((await (await download.value).path()).read_bytes())
+        assert draft["rooms"]["room-1"]["name"] == "Local draft"
+    else:
+        await expect(status).to_contain_text("Revision unchanged")
+        await expect(save).to_be_enabled()
+    await expect(name).to_have_value("Local draft")
+    page.remove_listener("request", record)
+    assert methods == ["POST", "GET", "GET"]
+    await page.reload()
+    await expect(name).to_have_value(form["rooms"]["room-1"]["name"])
+
+
 async def exercise(browser, history):
     page = await browser.new_page(viewport={"width": 820, "height": 1180})
     page.set_default_timeout(5000)
-    page.on("dialog", lambda dialog: dialog.accept())
+    dialogs = []
+
+    async def accept(dialog):
+        dialogs.append(dialog.message)
+        await dialog.accept()
+
+    page.on("dialog", accept)
     url = "http://127.0.0.1:9090/"
     status = page.locator("#save-status")
     save = page.locator("#save-config")
@@ -44,14 +142,22 @@ async def exercise(browser, history):
     await page.locator("#pair-cancel").click()
     await save.click()
     await expect(status).to_contain_text("No changes")
+    await expect(page.locator("#export").locator("..")).to_contain_text("device credentials")
+    dialogs.clear()
+    await name.fill("")
+    async with page.expect_download():
+        await page.locator("#export").click()
+    assert len(dialogs) == 1 and "manual recovery" in dialogs[0]
+    dialogs.clear()
     await name.fill("Test α")
     await page.get_by_label("Client key").first.fill("synthetic-key")
     async with page.expect_download() as download:
         await page.locator("#export").click()
     exported = json.loads((await (await download.value).path()).read_bytes())
+    assert not dialogs
     assert set(exported) == {"version", "rooms"}
     assert exported["rooms"]["room-1"]["name"] == "Test α"
-    await save.click()
+    await delayed_refresh(page)
     await expect(status).to_contain_text("saved and activated")
     await expect(name).to_have_value("Test α")
     await page.locator("#recipe-file").set_input_files(MIXED)
@@ -63,6 +169,9 @@ async def exercise(browser, history):
     await expect(page.locator("#status")).to_contain_text("unavailable")
     await page.locator('a[href="/"]').click()
     await expect(save).to_be_enabled()
+
+    await concurrent_save(page, url, changed=False)
+    await concurrent_save(page, url, changed=True)
 
     # A definite failure leaves edits correctable. A stale revision,
     # unknown persistence or durable inactive document fences further POSTs.

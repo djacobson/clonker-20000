@@ -170,6 +170,11 @@ class Visit:
                     can_write = False
                 if self.requests.admin is not self:
                     return error(503, "Configuration unavailable")
+                # A competing save may still be checking disk before it
+                # closes admission. Don't verify its outgoing revision.
+                saving = self.requests.saving
+                if saving is not None and not saving.done():
+                    return error(503, "Save in progress. Check again after it finishes.")
                 active = self.requests.active.candidate
                 return web.json_response(dict(active.document, revision=active.revision,
                                               filesystem_writable=can_write, device_types=DEVICE_TYPES))

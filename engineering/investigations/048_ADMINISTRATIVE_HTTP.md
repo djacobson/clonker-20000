@@ -219,3 +219,46 @@ ordering and replacement with local peers. No LG commands.
 5. Repeat mode changes and immediate refreshes. Check latency, idle CPU,
    RSS, descriptors, slow readers and log privacy. Qualify Remote separately
    under the approved 049 contract before equipment interaction.
+
+## PR #54 review revision
+
+A busy reply can precede a change of revision. In particular, the owner
+checks disk before closing admission for replacement. During that check
+the outgoing graph was still readable. GET /api/config now returns 503
+while a claimed save remains pending, including that early interval.
+The check follows the writability await and precedes the synchronous
+snapshot. Ordinary POST admission and the authoritative revision check
+remain with Requests.
+
+After busy, Save stays disabled and **Check Revision** appears beside it.
+Each click makes one GET. An unavailable check or different revision keeps
+Save disabled. A match allows a new manual submission if storage appears
+writable. The check never adopts a new revision, renders another client's
+rooms or retries the POST. Edits and local export remain available. On a
+mismatch, export privately and reload to compare.
+
+The existing disabled fieldset already covers editing from submission
+through the awaited refresh, including controls created by render. Only
+the outer finally clears busy. Export remains outside the fieldset. Its
+existing note now explicitly warns about device credentials.
+
+The expanded Chromium probe paused another real application save before
+disk comparison. It exercised early verification, settlement with and
+without a revision change, and a second explicit check. Each run observed
+one browser POST and two requested GETs. The changed case downloaded the
+local draft and verified the other client's value after deliberate reload.
+Separate barriers held the completed POST reply and subsequent GET reply.
+Room, device, Fundamental and Custom Action, import, pairing and duplicate
+save controls were disabled at both barriers. Export stayed enabled.
+A valid export required no dialog and an invalid draft required confirmation.
+The historical first-room comparison remained 720×710 on both pages.
+
+The same Cloud commands and historical revision above were used again.
+Regression passed 297/297 (180.046 s), lifecycle 32/32 (2.767 s),
+persistence and identity 35/35 (7.266 s), HTTP 18/18 (8.539 s) and
+Chromium 156.0.8078.79 passed the expanded probe. The existing HTTP
+busy case now also checks GET refusal. One asyncio debug diagnostic
+reported 101 ms in qualify_022.test_unwind, which passed. No ResourceWarning
+appeared. The pre-header and socket limitations above remain accepted
+provisionally for a trusted household. Browser and server deadlines await
+Pi measurements. No Pi, iPad Safari or household LAN qualification.
