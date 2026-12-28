@@ -43,7 +43,7 @@ def resources():
     return len(fds), sockets, len(asyncio.all_tasks()), memory
 
 
-async def ticker(samples, stage):
+async def ticker(samples, stage, observer=None):
     last = now()
     due = last + 0.02
     while True:
@@ -53,6 +53,8 @@ async def ticker(samples, stage):
             print("long gap", stage, current - last, flush=True)
         samples["gap"].append(current - last)
         samples["late"].append(current - due)
+        if observer:
+            observer.tick(stage, current - last)
         last = current
         due += 0.02
 
@@ -81,7 +83,7 @@ def cancel_at(event):
     return asyncio.create_task(interrupt())
 
 
-async def trial(scheme, case, roots, sink, metrics, counts, launched):
+async def trial(scheme, case, roots, sink, metrics, counts, launched, observer=None):
     ws = scheme if scheme != "tls" else None
     secure = scheme != "ws"
     client, server, expired = roots[0]
@@ -107,6 +109,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
     start = now()
     deadline = start + 2
     phase = "tcp"
+    if observer:
+        observer.mark(case, phase)
     outcome = "ok"
     expected = {
         "refused": ConnectionRefusedError,
@@ -150,6 +154,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
             await loop.sock_connect(raw, address)
             counts["tcp"] += 1
             phase = "transfer"
+            if observer:
+                observer.mark(case, phase)
             if case == "cancel_transfer":
                 loop.call_soon(asyncio.current_task().cancel)
                 await asyncio.sleep(0)
@@ -159,6 +165,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
             if case in ("cancel_handshake", "cancel_upgrade"):
                 interrupt = cancel_at(peer.ready)
             phase = "open"
+            if observer:
+                observer.mark(case, phase)
             if case in ("handshake", "upgrade"):
                 deadline = now() + LIMIT
             options = (
@@ -192,6 +200,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
                     transport = writer.transport
                     transport.set_write_buffer_limits(high=8192)
             metrics["setup"].append(now() - start)
+            if observer:
+                observer.mark(case, "established")
             if secure:
                 tls = transport.get_extra_info("ssl_object")
                 counts[tls.version(), tls.cipher()[0]] += 1
@@ -200,6 +210,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
                 await asyncio.sleep(0)
             if case in BAD or case == "idle_drop":
                 phase = "receive"
+                if observer:
+                    observer.mark(case, phase)
                 if ws:
                     await channel.recv()
                 else:
@@ -208,6 +220,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
             if case in ("close", "cancel_close"):
                 await peer.ready.wait()
                 phase = "close"
+                if observer:
+                    observer.mark(case, phase)
                 if case == "cancel_close":
                     loop.call_later(0.02, asyncio.current_task().cancel)
                 deadline = now() + LIMIT
@@ -225,6 +239,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
                 assert await channel.recv() == DATA
                 await peer.ready.wait()
             phase = "send"
+            if observer:
+                observer.mark(case, phase)
             if case == "write_error":
                 raise OSError(errno.EINVAL, "injected")
             bulk = case in ("blocked", "cancel_send", "reset")
@@ -259,6 +275,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
             if case == "pair":
                 launched.set()
             phase = "receive"
+            if observer:
+                observer.mark(case, phase)
             if case == "cancel_read":
                 interrupt = cancel_at(peer.ready)
             if case in ("trickle", "flood"):
@@ -303,6 +321,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
             assert exc.partial == b"cl"
     finally:
         cleanup = now()
+        if observer:
+            observer.mark(case, "cleanup")
         listener.close()
         if interrupt:
             interrupt.cancel()
@@ -334,6 +354,8 @@ async def trial(scheme, case, roots, sink, metrics, counts, launched):
         counts["upgrades"] += peer.upgrades
         counts["messages"] += peer.messages
         counts["pongs"] += peer.pongs
+        if observer:
+            observer.mark(case, None)
     assert (outcome == "ok") == (case in ("pair", "fresh", "rotation"))
     assert peer.messages == int(
         case
@@ -379,7 +401,7 @@ def inspect_growth():
     print("growth", before, collected, live(), resources(), flush=True)
 
 
-async def run(scheme, n, pairs, roots, growth=False, light=False):
+async def run(scheme, n, pairs, roots, growth=False, light=False, observer=None, pairs_only=False):
     metrics, counts = defaultdict(list), Counter()
     diverted = []
 
@@ -390,7 +412,7 @@ async def run(scheme, n, pairs, roots, growth=False, light=False):
     sink = await asyncio.start_server(record, HOST, 0)
     port = sink.sockets[0].getsockname()[1]
     stage = {}
-    clock = asyncio.create_task(ticker(metrics, stage))
+    clock = asyncio.create_task(ticker(metrics, stage, observer))
     baseline = resources()
     print(scheme, baseline)
     cases = COMMON.split()
@@ -405,10 +427,10 @@ async def run(scheme, n, pairs, roots, growth=False, light=False):
 
     async def one(case, contexts=roots):
         async with asyncio.timeout(3):
-            await trial(scheme, case, contexts, port, metrics, counts, launched)
+            await trial(scheme, case, contexts, port, metrics, counts, launched, observer)
 
     started, cpu = now(), time.process_time()
-    for case in ["pair"] if growth else ["pair", *cases]:
+    for case in ["pair"] if growth or pairs_only else ["pair", *cases]:
         print(scheme, case, end=" ", flush=True)
         for i in range(pairs if case == "pair" else n):
             stage.update(case=case, iteration=i + 1)
@@ -422,7 +444,11 @@ async def run(scheme, n, pairs, roots, growth=False, light=False):
             await asyncio.sleep(0.002)
             if light and i + 1 < (pairs if case == "pair" else n):
                 continue
+            if observer:
+                sample_start = now()
             snapshot = resources()
+            if observer:
+                observer.sample_cost += now() - sample_start
             if case == "pair" and i in (9, 39, 69, 99):
                 print(i + 1, snapshot, end=" ")
                 if growth:
@@ -430,7 +456,10 @@ async def run(scheme, n, pairs, roots, growth=False, light=False):
             assert snapshot[:3] == baseline[:3] and not diverted, (snapshot, baseline, diverted)
         print(snapshot, round(now() - started, 3), round(time.process_time() - cpu, 3))
     clock.cancel()
-    await asyncio.gather(clock, return_exceptions=True)
+    try:
+        await clock
+    except asyncio.CancelledError:
+        pass
     sink.close()
     await sink.wait_closed()
     print(scheme, counts)
