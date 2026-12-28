@@ -166,6 +166,140 @@ failures before reset. No single root cause or Linux cure established.
   packed storage and proxy instrumentation with available Linux evidence.
   Test provider failure, overflow and redaction independently of rendering.
 
+## Shared TLS beyond WebSockets
+
+**Recommendation for review.** Use Python TLS facilities directly in 053.
+Include a standalone encrypted byte-stream comparison so that a future
+adapter need not speak HTTP or WebSocket to benefit from this work.
+Defer a production `clonker/net/tls.py` until the trial identifies a
+repeatable lifecycle or evidence gap. A useful, independently qualified
+optional capability can justify that file even without owned equipment.
+
+### Why the original boundary mattered
+
+In the pinned 10000 tree, [TLSStream](https://github.com/djacobson/clonker-10000/blob/c908b67f390159556c0a7476a84d5857f9ce0511/firmware/clonker/net/tls.py)
+solved a problem below framing. On CircuitPython 10.3.1, wrapping could
+leave handshake work for encrypted reads and writes. A retryable result
+needed cooperative servicing while the original operation retained its
+buffer. A native call could still occupy the interpreter. See
+`docs/DEVELOPMENT_HISTORY.md` §18H and `docs/DEVICE_ADAPTER_DESIGN.md`
+§16.2. Separating TLS made progress, timing and cleanup independently
+testable without moving equipment policy into TCP or duplicating those
+mechanisms in each encrypted protocol. Evidence of reuse potential is
+stronger than evidence of deployment across protocols.
+
+| Historical contract | Evidence and limits |
+|---|---|
+| Establish | `net/tcp.py` TCPConnector owns the incomplete connection. After take_socket(), TLSStream(raw, context, server_hostname, …) takes the connected socket, wraps inline, sets timeout zero and optionally registers a poller. Caller supplies trust and deadlines. Constructor has no handshake deadline argument. Wrap time alone cannot measure negotiation. |
+| Transfer | `begin_write(buffer, deadline)` retains an unchanged buffer through partial writes. `begin_read(buffer, deadline)` fills a writable buffer once, zero means EOF. One outstanding operation, no queue. Reject empty, expired or busy starts. `poll()` attempts at most one encrypted I/O call, returning false while pending and true with a count in `result`. Failure during polling poisons the stream. |
+| Observe | `operation_snapshot()` supplies stage, elapsed, calls, retryable returns, last/max native duration, offset and error type/code to `net/failure_diagnostics.py:319`. Separate counters cover wrap, partial writes, slow calls over 25 ms and readiness misses. Offset tracks writes only. A post-I/O deadline can fire before offset advances. Zero recorded progress cannot authorize replay. |
+| Retire | `close(on_error=None)` drops pending state, attempts unregister, TLS close and raw close independently, reports resource errors and caches aggregate success for repeated close. Initialization catches wrap/setup errors and closes. `net/websocket.py:851–922` defensively retains raw ownership through construction because allocation can fail before that guard. |
+
+History clarifies which machinery to retire. `a745546` introduced the
+stream and harness together. `9e47556` integrated it into WebSocket
+upgrade. That layer still owns HTTP and frames. Runtime deadline reads
+use TLSStream while opportunistic reads can call the wrapped socket
+directly (`net/websocket.py:462–473`). Snapshot coverage therefore varies.
+`bbafd69` labeled deadline sites and `5ade34c` added per-operation timing
+to distinguish one prolonged native call from many short attempts.
+
+`4793bdf` made native polling optional. The diagnostic TCPProxy could
+observe raw send/receive counts and stalls beneath SSL but lacked the
+native stream interface required for polling. Interval retries (default
+10 ms) let LG use the proxy. `a6eb9f0` added throttle admission and
+`22a7056` introduced timed writes via TCP's send_with_timeout. These
+experiments did not guarantee bounded calls. Retire numeric retry codes,
+manual poll masks, offset loops, proxy callbacks and temporary blocking
+mode on Linux. Preserve absolute budgets, terminal failure isolation,
+backpressure, explicit handoff and separate cleanup evidence.
+See `docs/FIRMWARE_NETWORK.md:4607–4728` and
+`docs/TCP_GREMLIN_INVESTIGATION.md` §19.
+
+### What standalone tests established
+
+- `firmware/tests/test_tls_transport.py` (18H.2) rotated blocking, timer,
+  raw and wrapped readiness variants including small chunks. §18H reports
+  15 successful upgrades plus cancellation and expiry passes.
+- `firmware/tests/test_tls_shared.py` (18H.3) drove TCPConnector and
+  TLSStream directly, sharing a context within each batch. Single and
+  interleaved pairs ran at baseline and two heap pressure levels. It
+  checked upgrade headers and accept value, cancellation on retry and
+  expiration before send. The historical report records 15/15 upgrades,
+  17/17 retirements, −32 bytes collected heap change and **1537.8 ms**
+  longest native TLS call. A retirement count alone cannot prove a
+  cancellation point was reached. The harness distinguishes WANT_NOT_OBSERVED.
+- `firmware/tests/e9b_lg_tls_polling.py` compared native polling, interval
+  retries and proxied interval retries. The network history records WSS
+  success in all three configurations. These tests used LG trust and a
+  WebSocket upgrade as the exchange, without pairing. They leave generic
+  application framing, independent trust domains and hard latency bounds
+  open. FR42 later recorded another roughly ten-second upgrade stall.
+
+### Linux alternatives and division of responsibility
+
+1. **Direct standard library first.** For an ordinary encrypted stream use
+   [asyncio.open_connection](https://docs.python.org/3.13/library/asyncio-stream.html)
+   with a prepared verifying SSLContext, explicit server_hostname and
+   handshake/shutdown timeouts. Include resolution, TCP and TLS in one
+   outer timeout_at deadline. Check remaining time before starting.
+   Python ssl/OpenSSL performs validation and negotiation. Asyncio drives
+   readiness, buffering and flow control. The protocol bounds reads,
+   serializes conflicting writes, awaits drain and closes the writer with
+   bounded wait_closed. Drain gives no peer acknowledgement. Abort the
+   owned transport if graceful close stalls and verify task settlement.
+   This keeps native APIs visible but repeated consumers could diverge
+   on timeout attribution, cancellation and disposal.
+2. **Thin shared module if justified.** Promote only demonstrated common
+   work. For example, a scoped context builder could consistently load
+   explicit trust roots and optional client credentials before serving
+   commands. Reuse unchanged contexts only within one trust and identity
+   policy. Replace on rotation, without a global mutable cache. A separate
+   raw-stream opener could accept a context, identity and absolute deadline,
+   clean up failed handoffs and return standard reader/writer objects with
+   documented caller close obligations. Share sanitized failure extraction
+   if useful independently. Balance fewer missed cleanup paths against an
+   extra supported API, tests and version maintenance. A pass-through
+   wrapper around create_default_context or open_connection adds little.
+3. **Avoid a replacement TLS engine.** Driving SSLObject/MemoryBIO over
+   Clonker TCP would reintroduce handshake, buffer, readiness and shutdown
+   coordination. Revisit only for a measured requirement standard streams
+   cannot satisfy. No such need established here.
+
+**WebSocket interaction.** WSS can consume the same prepared SSLContext,
+expected identity and error reporting conventions. Pass them through the
+library's supported connection options or inspect the resulting exception
+at the caller. The WebSocket library and asyncio own TLS negotiation,
+encrypted I/O and close. Never feed an already encrypted stream to a
+second TLS wrapper. The optional preconnected socket below is plain,
+used to test destination control. It requires neither Clonker TCP nor
+the proposed raw TLS opener. WS skips TLS entirely. LG selects endpoint,
+anchor, any approved identity exception, reuse, registration, pairing
+and recovery. Never propagate LG trust exceptions to another consumer.
+
+### Standalone TLS gate proposed for 053
+
+Add a controlled length-prefixed echo peer independent of LG and HTTP to
+stage A. Use direct streams as the reference. Compare a thin helper only
+if separately authorized and a gap emerges. Apply A's repetition, cleanup
+and overrun criteria and D's resource observations to both paths.
+
+- Test trusted identity, wrong name/issuer, expired and rotated chains,
+  distinct simultaneous trust contexts and rejected cross-trust. Record
+  negotiated version/cipher when available and verification code on failure.
+  Require no application data on validation failure.
+- Exercise stalled TCP and handshake, expired-before-open, cancellation
+  during setup and immediately after handoff, interleaved streams, split
+  reads, blocked drain, orderly EOF, truncated records, reset and stalled
+  shutdown. Verify exact payloads with independent peer counts. Reject
+  incomplete application messages even if EOF lacks a TLS-specific error.
+- Require one accountable owner, no leaked tasks or sockets, no replay,
+  preserved first error and successful independent recovery. Compare loop
+  gaps and resource costs with WSS under matched load. Report combined
+  establishment time when TCP and TLS cannot be separated through public
+  APIs. Never infer raw byte counts from drain or send completion.
+  Document any promoted default or supported optional API with validated
+  examples in the Networking Library API Guide at implementation time.
+
 ## Proposed Linux design
 
 **Library decision.** [aiohttp 3.14.5](https://docs.aiohttp.org/en/stable/client_reference.html)
@@ -406,7 +540,8 @@ with current PID at comparable age plus matched no-LG controls.
 
 1. **Recommend 053 only after approval** for standalone controlled-peer
    experiments in an isolated environment, including dependency/version
-   review and stage A. No production promotion or household traffic.
+   review, the standalone TLS gate and stage A. No production promotion
+   or household traffic.
 2. Review results before authorizing shared API, limits, abort guarantees,
    package pin and validated Networking API guide examples. Separately
    approve LG implementation with simulated peers, pairing route activation,
