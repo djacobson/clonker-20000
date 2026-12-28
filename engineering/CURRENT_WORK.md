@@ -7,7 +7,19 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 053 — pending owner review
+## 054 — Pi preparation pending owner review
+
+[Investigation and staged Termius runbook](investigations/054_PI_TRANSPORT.md)
+covers a disposable ARM64 environment, full matrices, timer controls,
+cold versus warm latency, idle heartbeats and equal-block drains.
+Cloud CPython 3.13.5 reproduced >100 ms gaps with and without TLS.
+Runnable wait contributed to one WS excursion. WSS cause remains open.
+The Linux loopback WSS median including fresh setup was 3.689 ms versus
+0.090 ms for a reused matched exchange. No retention decision.
+Existing regression 390/390. No Pi results, production changes,
+household traffic or deployment. Review before owner execution.
+
+## 052–053 — controlled transport
 
 [LG history and Linux qualification plan](investigations/052_LG_WEBOS.md)
 separates the Den native stalls, execution-context failures and TLS
@@ -19,8 +31,7 @@ covers raw TLS, WS and WSS with controlled peers. Deadline and cleanup
 limits held with independent close deadlines and forced abort. WSS timer
 gaps above 100 ms recurred with lighter sampling. Investigate responsiveness
 and drained RSS growth on Pi before promotion. Regression 390/390.
-No production changes, deployment or household communication. Await
-separate Pi authorization. Keep SSAP correlation in LG where practical.
+No production changes, deployment or household communication. Keep SSAP correlation in LG where practical.
 Trust, retention and completion contracts remain open. Preserve the
 [pairing decision](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
 and compare later workloads with the
