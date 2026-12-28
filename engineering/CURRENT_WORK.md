@@ -7,17 +7,25 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 055 — Controlled transport closeout pending review
+## 056 — Isolated LG qualification pending review
+
+[Simulation and inspection](investigations/056_LG.md) passed three cloud
+runs of 15 tests and application regression 390/390. No Pi execution,
+household access, key changes, production edits or deployment.
+Review the [Pi procedure](investigations/056_PI_RUNBOOK.md) before
+separately authorizing Sunroom WS inspection, then Den WSS inspection.
+Registration, pairing and control remain later gates.
+
+## 055 — Approved transport baseline
 
 [Pi regression references, WSS investigation and equipment gates](investigations/055_TRANSPORT_CLOSEOUT.md)
 reconcile the owner's 15/15 successful [054 runs](investigations/054_PI_TRANSPORT.md)
 with the [053 controlled tests](investigations/053_STANDALONE_TRANSPORT.md).
 No reported Pi timer alerts. Cloud excursions remain unexplained in part.
 Temporary tracked WSS objects cleared on diagnostic GC. Drained RSS
-continued rising. Check for a plateau before production promotion.
+continued rising. Owner is testing for a plateau. Review before production promotion.
 
-Recommend 056 cover isolated simulated LG and credential-free inspection
-tooling first. Require separate authorization for actual G1 WS and C6H WSS
+Require separate authorization for actual G1 WS and C6H WSS
 access, trust decisions, keys, pairing and commands. Follow [052 history](investigations/052_LG_WEBOS.md),
 [pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership)
 and the [roadmap](decisions/CHAPTER_ROADMAP.md). The Gremlin remains open
