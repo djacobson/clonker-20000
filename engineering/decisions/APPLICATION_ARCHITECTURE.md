@@ -224,7 +224,19 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
 4. **D4.** Qualify controlled discovery, production dual-socket lifecycle,
    physical equipment and integrated endurance separately. Combine each
    implementation with automated regressions where practical.
+5. **D5.** David authorized qualifying overlap to eliminate unnecessary
+   serialization while preserving command dependencies. Drain remains
+   temporary through engineering review.
+6. **D6.** Keep eight outstanding requests provisionally. Require evidence
+   before tuning capacity.
+7. **D7.** Expose read-only local cleanup evidence on Channel independently
+   of peer close and the original operation exception.
+8. **D8.** Require former operation termination and confirmed resource
+   retirement before replacement. Fencing alone cannot release ownership.
+9. **D9.** Prepare separately authorized discovery-only gates on both TVs.
+   Limit endpoint evidence to scheme, configured-host match and port.
+   Stop before connecting to any unreviewed child.
 
-[Controlled discovery](../investigations/063_LG_POINTER_DISCOVERY.md)
-uses eight slots provisionally. Production budgets, retention thresholds,
-physical ports and safe replacement after cleanup faults remain open.
+[Controlled lifecycle](../investigations/064_LG_POINTER_LIFECYCLE.md)
+implements standalone ownership. Review overlap, operational budgets,
+retention and actual ports separately.

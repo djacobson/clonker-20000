@@ -241,7 +241,8 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
                 release.set()
             with self.assertRaises(lg.SessionError):
                 await task
-            self.assertEqual(peer.targets, ["/", peer.target])
+            # The fenced upgrade can be cancelled before the server publishes it.
+            self.assertIn(peer.targets, (["/"], ["/", peer.target]))
             self.assertTrue(peer.buttons.empty())
 
     async def test_uncertain_send(self):

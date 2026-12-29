@@ -5,15 +5,13 @@
 """LG control registration and explicit, temporary CONFIG pairing.
 
 Bind one Adapter to one prepared device per configuration generation.
-Cancel and join its caller before replacement. No retries, button commands,
-credential persistence or pairing fallback. A registered socket belongs
-only to its context. The session scope transfers receive ownership to
-one SSAP reader. Nest controlled child use inside that scope and join all
-callers before replacement. Pairing returns a key only after socket retirement.
+A session owns one authenticated reader and at most one maintained pointer.
+Use absolute loop deadlines. Button completion is local only. Never retry.
+Pairing returns a key only after socket retirement.
 """
 
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from ipaddress import IPv4Address
 from itertools import count
 import json
@@ -21,8 +19,9 @@ import math
 from pathlib import Path
 import re
 import ssl
+import sys
 
-from clonker.net.websocket import Failure, open_channel
+from clonker.net.websocket import Cleanup, Failure, open_channel
 
 ANCHOR = Path(__file__).with_name("lg_ssg.pem")
 HOSTNAME = "LGE TV SSG"
@@ -185,7 +184,7 @@ async def _register(channel, rid, secure, key, deadline, waiting, progress):
 
 
 @asynccontextmanager
-async def _connection(endpoint, key, waiting=None, progress=None):
+async def _connection(endpoint, key, waiting=None, progress=None, owner=None):
     host, port = destination(endpoint)
     secure = port == WSS_PORT
     deadline = asyncio.get_running_loop().time() + SETUP
@@ -195,7 +194,7 @@ async def _connection(endpoint, key, waiting=None, progress=None):
             options.update(context=await asyncio.to_thread(_trust), server_hostname=HOSTNAME)
     uri = f"{'wss' if secure else 'ws'}://{host}:{port}/"
     rid = f"clonker-{next(_sequence)}"
-    async with open_channel(uri, deadline, **options) as channel:
+    async with _owned(owner, "parent", uri, deadline, options) as channel:
         if progress:
             progress("TLS verified. WSS connected." if secure else "WS connected.")
         acquired = await _register(channel, rid, secure, key, deadline, waiting, progress)
@@ -211,17 +210,57 @@ async def pair(endpoint, waiting, progress=None):
         return acquired
 
 
+@asynccontextmanager
+async def _owned(owner, role, uri, deadline, options):
+    channel = None
+    try:
+        async with open_channel(uri, deadline, **options) as channel:
+            if owner is not None:
+                owner.cleanup[role] = Cleanup.PENDING
+            yield channel
+    finally:
+        if channel is None:
+            channel = getattr(sys.exception(), "channel", None)
+        if owner is not None and channel is not None:
+            owner.cleanup[role] = channel.cleanup
+            if channel.cleanup not in (Cleanup.RETIRED, Cleanup.ABORTED):
+                owner._unresolved[role] = channel
+
+
+async def _join(task):
+    """Finish an owned task even across repeated caller cancellation."""
+    result = asyncio.gather(task, return_exceptions=True)
+    interrupted = False
+    while not result.done():
+        try:
+            await asyncio.shield(result)
+        except asyncio.CancelledError:
+            interrupted = True
+    if interrupted:
+        raise asyncio.CancelledError
+    return result.result()[0]
+
+
 class Adapter:
     def __init__(self, device):
         if device.type != "lg-webos":
             raise ValueError("Expected LG device")
         self._device = device
         self._busy = False
+        self.cleanup = {}
+        self._unresolved = {}
         self._rejected = False
         self.generation = None
 
+    @property
+    def unresolved(self):
+        """Fixed role names retained for recovery or shutdown review."""
+        return tuple(self._unresolved)
+
     @asynccontextmanager
     async def registered(self):
+        if self._unresolved:
+            raise SessionError("Retirement unresolved")
         if self._busy:
             raise RuntimeError("LG busy")
         if self._rejected:
@@ -229,7 +268,8 @@ class Adapter:
         self._busy = True
         try:
             device = self._device
-            async with _connection(device.endpoint, _key(device.client_key)) as (ws, rid, _):
+            key = _key(device.client_key)
+            async with _connection(device.endpoint, key, owner=self) as (ws, rid, _):
                 self.generation = rid
                 try:
                     yield ws
@@ -241,26 +281,55 @@ class Adapter:
         finally:
             self._busy = False
 
-    @asynccontextmanager
-    async def session(self, deadline):
-        """Transfer reads after registration until the caller's absolute limit."""
-        _check_time(deadline)
-        async with asyncio.timeout_at(deadline):
+    async def _serve(self, deadline, ready):
+        try:
             async with self.registered() as channel:
-                session = _Session(channel, self.generation, self._device.endpoint, deadline)
-                reader = asyncio.create_task(session.read())
+                session = _Session(self, channel, self.generation, self._device.endpoint, deadline)
+                ready.set_result(session)
                 try:
-                    yield session
+                    await session.read()
                 finally:
                     session.invalidate()
-                    reader.cancel()
-                    await asyncio.gather(reader, return_exceptions=True)
+                    await session.stop()
+        finally:
+            if not ready.done():
+                ready.set_result(None)
+
+    @asynccontextmanager
+    async def session(self, deadline):
+        """Keep both roles available until loss, scope exit or absolute limit."""
+        _check_time(deadline)
+        ready = asyncio.get_running_loop().create_future()
+        task = asyncio.create_task(self._serve(deadline, ready))
+        try:
+            async with asyncio.timeout_at(deadline):
+                session = await asyncio.shield(ready)
+                if session is None:
+                    await task
+                    raise SessionError("Registration stopped")
+                session.check(deadline)
+                yield session
+        finally:
+            primary = sys.exception()
+            if not ready.done():
+                task.cancel()
+            elif ready.result() is not None:
+                ready.result().invalidate()
+            error = await _join(task)
+            if primary is None and isinstance(error, Exception):
+                raise error
 
 
 _POINTER = "ssap://com.webos.service.networkinput/getPointerInputSocket"
 _CAPACITY = 8
+_JOIN_LIMIT = 2  # Includes the child transport close and protective abort.
 # No physical destination has a reviewed pointer port yet.
 _POINTER_PORTS = {}
+
+
+class Transmission:
+    """One button attempt. No physical acknowledgement exists."""
+    outcome = "not started"
 
 
 class SessionError(Exception):
@@ -297,7 +366,8 @@ def _invalid_constant(value):
 class _Session:
     """One registered generation. Only the reader consumes parent messages."""
 
-    def __init__(self, channel, generation, endpoint, deadline):
+    def __init__(self, owner, channel, generation, endpoint, deadline):
+        self.owner = owner
         self._channel = channel
         self.generation = generation
         self.deadline = deadline
@@ -309,9 +379,60 @@ class _Session:
         self.active = True
         self.attempt = None
 
+        # Wait for adapter work to finish, never for the surrounding caller
+        # (which may itself own the session scope).
+        self.operations = {}
+        self.fenced = {}
+        self.reader = asyncio.current_task()
+        self.pointer = None
+        self.maintenance = None
+        self.sending = None
+        self.last_use = self.parent_activity = self.pointer_activity = None
+        self.unsolicited = 0
+
+    @contextmanager
+    def _operation(self):
+        task = asyncio.current_task()
+        if task in self.operations:
+            raise SessionError("Nested operation")
+        done = asyncio.Event()
+        self.operations[task] = done
+        try:
+            yield
+        except asyncio.CancelledError:
+            if task in self.fenced and task.cancelling() == 1:
+                task.uncancel()
+                raise SessionError(self.fenced[task]) from None
+            raise
+        finally:
+            self.fenced.pop(task, None)
+            self.operations.pop(task)
+            done.set()
+
+    async def stop(self):
+        try:
+            async with asyncio.timeout(_JOIN_LIMIT):
+                for done in tuple(self.operations.values()):
+                    await done.wait()
+                if self.maintenance:
+                    self.maintenance.cancel()
+                    await asyncio.wait((self.maintenance,))
+        except TimeoutError:
+            # A non-cooperative operation cannot donate its ownership slot.
+            self.owner._unresolved["operations"] = self
+            raise SessionError("Operations unresolved") from None
+
     def invalidate(self):
+        if not self.active:
+            return
         self.active = False
-        self.attempt = None
+        current = asyncio.current_task()
+        if current is not self.reader:
+            self.reader.cancel()
+        for task in self.operations:
+            if task is not current and not task.cancelling():
+                self.fenced[task] = "Parent retired"
+                task.cancel()
         for ticket in self.pending.values():
             if not ticket.done():
                 ticket.set_result(None)
@@ -325,6 +446,7 @@ class _Session:
         try:
             while self.active:
                 raw = await self._channel.receive(self.deadline)
+                self.parent_activity = asyncio.get_running_loop().time()
                 if not isinstance(raw, str):
                     break
                 msg = json.loads(raw, object_pairs_hook=_unique, parse_constant=_invalid_constant)
@@ -342,6 +464,9 @@ class _Session:
                         or body.get("returnValue", True) is not True):
                     body = None
                 ticket.set_result(body)
+        except asyncio.CancelledError:
+            if self.active:
+                raise
         except (Failure, ValueError, RecursionError):
             pass
         finally:
@@ -350,9 +475,10 @@ class _Session:
     async def request(self, uri, deadline):
         if uri == _POINTER:
             raise ValueError("Use scoped discovery")
-        return await self._request(uri, deadline, drain=False)
+        with self._operation():
+            return await self._request(uri, deadline, drain=False)
 
-    async def _request(self, uri, deadline, *, drain):
+    async def _request(self, uri, deadline, *, drain, locked=False):
         """Reserve before sending. Only the requester retires its ticket."""
         _check_time(deadline)
         self.check(deadline)
@@ -362,7 +488,7 @@ class _Session:
         rid = f"{self.generation}-{next(_sequence)}"
         try:
             async with asyncio.timeout_at(deadline):
-                async with self.writer:
+                async with nullcontext() if locked else self.writer:
                     if drain and self.pending:
                         # asyncio.wait leaves earlier requests intact on cancellation.
                         await asyncio.wait(tuple(self.pending.values()))
@@ -372,6 +498,9 @@ class _Session:
                     message = json.dumps(dict(id=rid, type="request", uri=uri))
                     try:
                         await self._channel.send(message, deadline)
+                        self.parent_activity = asyncio.get_running_loop().time()
+                        if uri != _POINTER:
+                            self.last_use = self.parent_activity
                     except BaseException:
                         # Transmission uncertain. Fence this parent before unlocking.
                         self.invalidate()
@@ -388,21 +517,116 @@ class _Session:
     @asynccontextmanager
     async def child(self, deadline, *, _overlap=False):
         """Controlled discovery and one direct upgrade. No retained endpoint."""
+        with self._operation():
+            async with self._child(deadline, _overlap, False) as channel:
+                yield channel
+
+    @asynccontextmanager
+    async def _child(self, deadline, overlap, locked):
+        if self.owner._unresolved:
+            raise SessionError("Retirement unresolved")
         if self.attempt is not None:
             raise SessionError("Pointer busy")
         attempt = self.attempt = next(_sequence)
         try:
-            body = await self._request(_POINTER, deadline, drain=not _overlap)
+            body = await self._request(_POINTER, deadline, drain=not overlap, locked=locked)
             uri = _pointer_uri(body.get("socketPath"), self.host, self.secure)
             options = {}
             if self.secure:
                 async with asyncio.timeout_at(deadline):
                     options.update(context=await asyncio.to_thread(_trust), server_hostname=HOSTNAME)
             self.check(deadline)
-            async with open_channel(uri, deadline, **options) as child:
+            async with _owned(self.owner, "pointer", uri, deadline, options) as child:
                 self.check(deadline)
                 if self.attempt != attempt or not child.is_open:
                     raise SessionError("Pointer retired")
                 yield child
         finally:
             self.attempt = None
+
+    async def _maintain(self, ready, deadline, overlap):
+        """Own the child scope from discovery through the last local write."""
+        try:
+            async with self._child(deadline, overlap, True) as child:
+                self.pointer = child
+                ready.set_result(child)
+                try:
+                    while self.active:
+                        await child.receive(self.deadline)
+                        self.pointer_activity = asyncio.get_running_loop().time()
+                        self.unsolicited += 1
+                finally:
+                    self.pointer = None
+                    if self.sending:
+                        task, finished = self.sending
+                        if not task.cancelling():
+                            self.fenced[task] = "Pointer retired"
+                            task.cancel()
+                        await finished.wait()
+        except Failure:
+            if not ready.done():
+                raise
+        finally:
+            if not ready.done():
+                ready.set_result(None)
+
+    async def _prepare(self, deadline, overlap):
+        self.check(deadline)
+        if self.pointer is not None and self.pointer.is_open:
+            return self.pointer
+        if self.maintenance and not self.maintenance.done():
+            raise SessionError("Pointer retiring")
+        # The caller holds the fair writer through setup. The child task
+        # borrows that admission for discovery and owns all child reads.
+        ready = asyncio.get_running_loop().create_future()
+        worker = self.maintenance = asyncio.create_task(self._maintain(ready, deadline, overlap))
+        try:
+            child = await asyncio.shield(ready)
+            if child is None:
+                await worker
+                raise SessionError("Pointer unavailable")
+            self.check(deadline)
+            if child is not self.pointer or not child.is_open:
+                raise SessionError("Pointer retired")
+            return child
+        except BaseException:
+            worker.cancel()
+            await _join(worker)
+            raise
+
+    async def prepare(self, deadline, *, _overlap=False):
+        """Establish readiness only. No button is scheduled."""
+        _check_time(deadline)
+        with self._operation():
+            async with asyncio.timeout_at(deadline), self.writer:
+                await self._prepare(deadline, _overlap)
+
+    async def button(self, name, deadline, *, receipt=None, _overlap=False):
+        """Return local completion. Inspect the operation receipt on interruption."""
+        if receipt is None:
+            receipt = Transmission()
+        if type(receipt) is not Transmission or receipt.outcome != "not started":
+            raise ValueError("Expected fresh transmission")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", name):
+            raise ValueError("Invalid button")
+        _check_time(deadline)
+        with self._operation():
+            async with asyncio.timeout_at(deadline), self.writer:
+                child = await self._prepare(deadline, _overlap)
+                finished = asyncio.Event()
+                self.sending = asyncio.current_task(), finished
+                try:
+                    receipt.outcome = "uncertain"
+                    await child.send(f"type:button\nname:{name}\n\n", deadline)
+                    self.last_use = self.pointer_activity = asyncio.get_running_loop().time()
+                    receipt.outcome = "local"
+                    return receipt
+                except BaseException:
+                    finished.set()
+                    self.sending = None
+                    self.maintenance.cancel()
+                    await _join(self.maintenance)
+                    raise
+                finally:
+                    self.sending = None
+                    finished.set()

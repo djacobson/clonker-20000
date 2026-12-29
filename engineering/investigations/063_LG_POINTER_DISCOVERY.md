@@ -227,3 +227,30 @@ debug peer handshake resets separate from leaks. No automatic physical step.
   regressions. Preserve zero retries and uncertain-send classification.
   Review physical behavior separately. Defer command catalog, recipe
   semantics, application integration and mixed endurance to their gates.
+
+## Owner Pi closeout
+
+David qualified PR #68 on December 29, 2026 on Raspberry Pi Zero 2 W,
+reviewed `1afc7ace37b06b812eac5fd40326328bc61248bd`, isolated env060
+and fresh src063. Exit 0. Owner-supplied evidence supersedes pending status above.
+
+| Controlled suite | Passed | Seconds |
+|---|---:|---:|
+| Pointer discovery | 13/13 | 3.362 |
+| LG simulation | 16/16 | 3.090 |
+| TLS identity | 7/7 | 2.886 |
+| Fresh-process TLS replay | 1/1 | 0.475 |
+| Native TLS/WSS | 8/8 | 2.566 |
+| Registration and pairing | 26/26 | 8.533 |
+| Combined executions | 71/71 | 20.912 |
+
+Drain 92.56 ms, overlap 29.28 ms, reduction 63.28 ms (about 68.4%).
+Both advanced the independent timer 12 times. Cloud three-run means
+55.65 and approximately 6.50 ms. Displayed pointer drains restored
+seven descriptors, two sockets and zero background tasks. Visible TLS
+and registration baselines returned, with normal upgrades and closes.
+Expected negative diagnostics did not fail the suites. Screenshots did
+not independently capture initial version output or a separate process
+table after testing. No physical interaction, deployment, pairing or
+private configuration changes. See [064](064_LG_POINTER_LIFECYCLE.md)
+for approved D5–D9 and follow-up.

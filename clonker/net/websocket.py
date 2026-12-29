@@ -11,6 +11,7 @@ frames, peer reasons or exception text from the underlying protocol.
 
 import asyncio
 from contextlib import asynccontextmanager
+from enum import Enum
 import logging
 import math
 import ssl
@@ -62,9 +63,22 @@ async def _bounded(stage, deadline, operation, *args):
         raise Failure(stage, "protocol") from None
 
 
+class Cleanup(Enum):
+    PENDING = "pending"
+    RETIRED = "retired"
+    ABORTED = "aborted"
+    UNRESOLVED = "unresolved"
+
+
 class Channel:
     def __init__(self, connection):
         self._ws = connection
+        self._cleanup = Cleanup.PENDING
+
+    @property
+    def cleanup(self):
+        """Local retirement evidence, independent of the peer close code."""
+        return self._cleanup
 
     @property
     def is_open(self):
@@ -96,10 +110,36 @@ async def _close(ws):
             await ws.wait_closed()
     except Exception:
         ws.transport.abort()
-        async with asyncio.timeout(.25):
-            await ws.wait_closed()
-        return False
-    return True
+        return await _aborted(ws)
+    return Cleanup.RETIRED
+
+
+async def _aborted(ws):
+    async with asyncio.timeout(.25):
+        await ws.wait_closed()
+    return Cleanup.ABORTED
+
+
+async def _retire(channel, operation):
+    worker = asyncio.create_task(operation)
+    interrupted = False
+    while not worker.done():
+        try:
+            await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            if not worker.cancelled():
+                interrupted = True
+        except Exception:
+            break
+    if worker.cancelled() or worker.exception() is not None:
+        channel._cleanup = Cleanup.UNRESOLVED
+    else:
+        channel._cleanup = worker.result()
+    if channel.cleanup is Cleanup.UNRESOLVED or channel._ws.state is not State.CLOSED:
+        channel._cleanup = Cleanup.UNRESOLVED
+        logging.getLogger(__name__).warning("WebSocket close unresolved")
+    if interrupted:
+        raise asyncio.CancelledError
 
 
 @asynccontextmanager
@@ -121,30 +161,31 @@ async def open_channel(uri, deadline, *, context=None, server_hostname=None):
     elif context is not None or server_hostname is not None:
         raise ValueError("TLS requires WSS")
 
-    def opening():
-        return _Direct(uri, proxy=None, compression=None, ping_interval=None,
-                       logger=_silent, open_timeout=None, close_timeout=.4,
-                       max_size=8192, max_queue=4, write_limit=8192, **options)
-
-    ws = await _bounded("open", deadline, opening)
+    opening = _Direct(uri, proxy=None, compression=None, ping_interval=None,
+                      logger=_silent, open_timeout=None, close_timeout=.4,
+                      max_size=8192, max_queue=4, write_limit=8192, **options)
     try:
-        yield Channel(ws)
+        ws = await _bounded("open", deadline, lambda: opening)
+    except BaseException as error:
+        # websockets 16 aborts failed HTTP handshakes without waiting for
+        # connection_lost. No protocol exists yet on a failed TCP/TLS dial.
+        if hasattr(opening, "connection"):
+            channel = Channel(opening.connection)
+            error.channel = channel
+            try:
+                await _retire(channel, _aborted(opening.connection))
+            except asyncio.CancelledError as interrupted:
+                interrupted.channel = channel
+                raise
+        raise
+
+    channel = Channel(ws)
+    try:
+        yield channel
     finally:
         primary = sys.exception()
-        worker = asyncio.create_task(_close(ws))
-        interrupted = False
-        while not worker.done():
-            try:
-                await asyncio.shield(worker)
-            except asyncio.CancelledError:
-                interrupted = True
-            except Exception:
-                break
-        failed = worker.exception() is not None
-        if failed or not worker.result():
-            kind = "unresolved" if failed else "aborted"
-            logging.getLogger(__name__).warning("WebSocket close %s", kind)
-            if not interrupted and primary is None:
-                raise Failure("close", kind, ws.close_code)
-        if interrupted:
-            raise asyncio.CancelledError
+        await _retire(channel, _close(ws))
+        if channel.cleanup is Cleanup.ABORTED:
+            logging.getLogger(__name__).warning("WebSocket close aborted")
+        if channel.cleanup is not Cleanup.RETIRED and primary is None:
+            raise Failure("close", channel.cleanup.value, ws.close_code)
