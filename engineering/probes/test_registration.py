@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from websockets.asyncio.server import serve
 
-from clonker import device_config, main
+from clonker import admin_web, device_config, main
 from clonker.devices import lg_webos as lg
 from clonker.net.websocket import Failure, open_channel
 from .den_tls import owners
@@ -104,6 +104,114 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
                         with self.assertRaises(Failure) as error:
                             await second.receive(asyncio.get_running_loop().time() + 1)
                         self.assertEqual(error.exception.code, 1011)
+
+    async def pairing_status(self, endpoint):
+        visit = admin_web.Pairing(endpoint)
+        try:
+            await visit.task
+            status = visit.report()
+            self.assertNotIn(KEY, json.dumps(status))
+            return status
+        finally:
+            await visit.close()
+
+    async def test_progress(self):
+        for tls in (None, self.servers["legacy"]):
+            async with Peer().run(tls) as peer:
+                with patch.object(lg, "ANCHOR", self.anchor):
+                    status = await self.pairing_status(address(peer))
+                self.assertTrue(status["key_available"])
+                self.assertEqual(status["responses"], [
+                    "TLS verified. WSS connected." if tls else "WS connected.",
+                    "Pairing request sent.", "Registration successful.",
+                    "Client key received.", "Temporary connection retired.",
+                ])
+
+    async def test_local_failures(self):
+        async with Peer().run(self.servers["wrong"]) as peer:
+            with patch.object(lg, "ANCHOR", self.anchor):
+                status = await self.pairing_status(address(peer))
+            self.assertEqual(status["responses"], [])
+            self.assertIn("TLS verification failed", status["error"])
+            self.assertIn("62", status["error"])
+        async with Peer("timeout").run() as peer:
+            with patch.object(lg, "APPROVAL", .1):
+                status = await self.pairing_status(address(peer))
+            self.assertEqual(status["state"], "timed_out")
+            self.assertEqual(status["responses"], ["WS connected.", "Pairing request sent."])
+            endpoint = address(peer)
+        with patch.object(lg, "WS_PORT", peer.endpoint.port):
+            status = await self.pairing_status(endpoint)
+        self.assertEqual(status["responses"], [])
+        self.assertIn("Connection failed", status["error"])
+
+    async def test_server_diagnostics(self):
+        async def handler(ws):
+            await ws.recv()
+            await ws.send(json.dumps(frame))
+            await ws.wait_closed()
+
+        literal = "401 Not Allowed! <script>alert('x')</script> & ‘TV’"
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            self.enterContext(patch.object(lg, "WS_PORT", port))
+            endpoint = f"127.0.0.1:{port}"
+            for description, expected in (
+                ("403 Invalid client-key", "403 Invalid client-key"),
+                (literal, literal), ("Denied. (APP: 42)", "Denied. (APP: 42)"),
+                (None, None), ({"error": KEY}, None), ("  ", None),
+                ("oops\nblocked\u202e!", "oops blocked !"),
+                ("Bad " * 200, "Bad " * 63 + "Bad…"),
+                ("client-key=" + KEY, "[redacted]"),
+                ("Bearer " + KEY, "[redacted]"),
+                (json.dumps({"type": "registered"}), "[redacted]"),
+            ):
+                frame = dict(type="error", error=description)
+                status = await self.pairing_status(endpoint)
+                self.assertEqual(status["error"], "LG reported a registration error.")
+                lines = ["WS connected.", "Pairing request sent."]
+                if expected:
+                    lines.append("LG response: " + expected)
+                self.assertEqual(status["responses"], lines)
+                self.assertFalse(status["key_available"])
+
+            for payload, expected in (
+                (dict(errorCode=-42, errorText="No access!"), "-42 No access!"),
+                (dict(errorCode="403", errorMessage="403 No permission"), "403 No permission"),
+                (dict(errorCode=401), "401"),
+                ({"errorCode": -42, "errorText": "Denied: " + KEY, "client-key": KEY},
+                 "-42 [redacted]"),
+            ):
+                frame = dict(type="response", payload=dict(payload, returnValue=False))
+                status = await self.pairing_status(endpoint)
+                self.assertEqual(status["error"], "Registration rejected by LG.")
+                self.assertEqual(status["responses"][-1], "LG response: " + expected)
+
+            for label in ("clientKey", "API_KEY", "passphrase", "Secret", "accessToken",
+                          "Authorization", "Basic", "Bearer", "credential", "cookie", "key"):
+                with self.subTest(label=label):
+                    frame = {"type": "error", label: "x7", "error": "Denied x7"}
+                    status = await self.pairing_status(endpoint)
+                    self.assertEqual(status["responses"][-1], "LG response: [redacted]")
+                    frame = dict(type="error", error="Denied x7", payload={label: "x7"})
+                    status = await self.pairing_status(endpoint)
+                    self.assertEqual(status["responses"][-1], "LG response: [redacted]")
+
+            frame = dict(type="error", error="Denied x7", payload={"reason": "x7"})
+            status = await self.pairing_status(endpoint)
+            self.assertEqual(status["responses"][-1], "LG response: Denied x7")
+
+            frame = dict(id="unrelated", type="error", error="Ignore this")
+            status = await self.pairing_status(endpoint)
+            self.assertEqual(status["error"], "Unexpected registration")
+            self.assertEqual(status["responses"], ["WS connected.", "Pairing request sent."])
+
+            for payload in ({}, {"client-key": " "}):
+                frame = dict(type="registered", payload=payload)
+                status = await self.pairing_status(endpoint)
+                self.assertEqual(status["responses"][-1], "Registration successful.")
+                self.assertEqual(status["error"], "Invalid client key")
+                self.assertFalse(status["key_available"])
 
     async def test_wrong_identity(self):
         async with Peer().run(self.servers["wrong"]) as peer:
@@ -356,7 +464,10 @@ class Editor(SiteFixture):
         async with Peer("refuse").run() as peer:
             await self.begin(peer)
             await until(lambda: self.r.admin.pair.task.done())
-            self.assertEqual((await self.operation("status"))["state"], "failed")
+            status = await self.operation("status")
+            self.assertEqual(status["state"], "failed")
+            self.assertIn("LG reported", status["error"])
+            self.assertNotIn("LG response:", str(status))
             await self.operation("take", 409)
             await self.operation("cancel")
             self.assertIn(b"previous", self.path.read_bytes())
@@ -388,7 +499,7 @@ class Editor(SiteFixture):
             await self.begin(peer)
             pair = self.r.admin.pair
             await until(lambda: pair.deadline)
-            await self.operation("cancel")
+            self.assertEqual(await self.operation("cancel"), {"state": "cancelled"})
             self.assertTrue(pair.task.done())
             await self.operation("status", 409)
             self.assertIn(b"previous", self.path.read_bytes())

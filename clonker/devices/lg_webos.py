@@ -16,6 +16,7 @@ from ipaddress import IPv4Address
 from itertools import count
 import json
 from pathlib import Path
+import re
 import ssl
 
 from clonker.net.websocket import open_channel
@@ -87,7 +88,50 @@ def _unique(items):
     return result
 
 
-async def _register(channel, rid, secure, key, deadline, waiting):
+# Pairing sends no stored credential. Never forward whole messages, exception
+# text, structured dumps or descriptions containing credential material.
+_SPACE_LABEL = r"(?:client[\s_-]*key|password|passphrase|secret|token|authorization|api[ _-]?key)"
+_CREDENTIAL_LABEL = rf"(?:{_SPACE_LABEL}|basic|bearer|credential|cookie|\bkey)"
+_CREDENTIAL_FIELD = re.compile(_CREDENTIAL_LABEL + r"$", re.I)
+_SENSITIVE = re.compile(
+    rf"""{_CREDENTIAL_LABEL}["'\s]*[:=]"""
+    rf"|{_SPACE_LABEL}\s+\S"
+    r"|basic\s+[A-Za-z0-9+/]{8,}|bearer\s|cookie|://|[A-Za-z0-9_+/=-]{32,}", re.I
+)
+
+
+def _description(msg, body):
+    fields = (msg, body) if isinstance(body, dict) else (msg,)
+    code = next((d["errorCode"] for d in fields if "errorCode" in d), None)
+    if type(code) not in (str, int) or not re.fullmatch(r"-?[0-9]{1,10}", str(code)):
+        code = None
+    detail = next((d[k] for d in fields for k in ("error", "errorText", "errorMessage")
+                   if isinstance(d.get(k), str) and d[k].strip()), "")
+    if any(isinstance(value, str) and value and value in detail
+           for d in fields for name, value in d.items()
+           if _CREDENTIAL_FIELD.search(name.strip())):
+        detail = "[redacted]"
+    detail = "".join(c if c.isprintable() else " " for c in detail).strip()
+    if "{" in detail or "}" in detail or _SENSITIVE.search(detail):
+        detail = "[redacted]"
+    if code is not None and not re.match(rf"{code}(?![0-9])", detail):
+        detail = f"{code} {detail}".rstrip()
+    return detail if len(detail) <= 256 else detail[:255] + "…"
+
+
+def _reject(msg, body, progress):
+    if not progress:
+        raise Rejected("Registration rejected")
+    reason = "Registration rejected by LG."
+    if msg.get("type") == "error":
+        reason = "LG reported a registration error."
+    detail = _description(msg, body)
+    if detail:
+        progress("LG response: " + detail)
+    raise Rejected(reason)
+
+
+async def _register(channel, rid, secure, key, deadline, waiting, progress):
     pairing = key is None
     payload = {
         "forcePairing": pairing, "pairingType": "PROMPT",
@@ -114,14 +158,19 @@ async def _register(channel, rid, secure, key, deadline, waiting):
         kind = msg.get("type")
         body = msg.get("payload", {})
         if kind == "error":
-            raise Rejected("Registration rejected")
+            _reject(msg, body, progress)
         if not isinstance(body, dict):
             raise RegistrationError("Malformed payload")
         if body.get("returnValue", True) is not True:
-            raise Rejected("Registration rejected")
+            _reject(msg, body, progress)
         if kind == "registered":
             if pairing:
-                return _key(body.get("client-key"))
+                if progress:
+                    progress("Registration successful.")
+                acquired = _key(body.get("client-key"))
+                if progress:
+                    progress("Client key received.")
+                return acquired
             if body.get("client-key", key) != key:
                 raise Rejected("Changed client key")
             return
@@ -133,7 +182,7 @@ async def _register(channel, rid, secure, key, deadline, waiting):
 
 
 @asynccontextmanager
-async def _connection(endpoint, key, waiting=None):
+async def _connection(endpoint, key, waiting=None, progress=None):
     host, port = destination(endpoint)
     secure = port == WSS_PORT
     deadline = asyncio.get_running_loop().time() + SETUP
@@ -144,16 +193,18 @@ async def _connection(endpoint, key, waiting=None):
     uri = f"{'wss' if secure else 'ws'}://{host}:{port}/"
     rid = f"clonker-{next(_sequence)}"
     async with open_channel(uri, deadline, **options) as channel:
-        acquired = await _register(channel, rid, secure, key, deadline, waiting)
+        if progress:
+            progress("TLS verified. WSS connected." if secure else "WS connected.")
+        acquired = await _register(channel, rid, secure, key, deadline, waiting, progress)
         yield channel, rid, acquired
     # A pairing key is provisional until both the peer and TCP close cleanly.
     if key is None and not channel.closed_normally:
         raise RegistrationError(f"Pairing retirement failed (peer code {channel.close_code})")
 
 
-async def pair(endpoint, waiting):
-    """Explicit operator request only. Report the absolute approval deadline."""
-    async with _connection(endpoint, None, waiting) as (_, _, acquired):
+async def pair(endpoint, waiting, progress=None):
+    """Explicit operator request only. Report approval deadline and optional safe progress."""
+    async with _connection(endpoint, None, waiting, progress) as (_, _, acquired):
         return acquired
 
 

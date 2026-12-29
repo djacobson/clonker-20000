@@ -12,6 +12,7 @@ from unittest.mock import patch
 from playwright.async_api import async_playwright, expect
 
 from clonker import admin_web, main
+from clonker.net.websocket import Failure
 from engineering.probes.qualify_033 import LG, MIXED
 from engineering.probes.qualify_046 import until
 from engineering.probes.simulated_lg import Peer, KEY
@@ -108,7 +109,7 @@ async def concurrent_save(page, url, changed):
     await expect(name).to_have_value(form["rooms"]["room-1"]["name"])
 
 
-async def exercise(browser, history):
+async def exercise(browser, history, peer):
     page = await browser.new_page(viewport={"width": 820, "height": 1180})
     page.set_default_timeout(5000)
     dialogs = []
@@ -139,9 +140,66 @@ async def exercise(browser, history):
         for key in ("width", "height"):
             assert original[key] == current[key]
         await page.locator(".room").first.screenshot(path=output / "ported-room.png")
-    await page.get_by_role("button", name="Pair", exact=True).first.click()
-    await expect(page.locator("#pair-status")).to_contain_text("successful")
-    await page.locator("#pair-cancel").click()
+    pair = page.get_by_role("button", name="Pair", exact=True).first
+    output = page.locator("#pair-output")
+    progress = page.locator("#pair-status")
+    cancel = page.locator("#pair-cancel")
+    use = page.locator("#pair-use")
+    original_key = await page.get_by_label("Client key").first.input_value()
+    detail = "401 </textarea><script>window.injected=true</script> & TV"
+
+    async def reject(rid, kind, **payload):
+        await peer.parent.send(json.dumps(dict(id=rid, type="error", error=detail)))
+
+    peer.decision = "refuse"
+    with patch.object(peer, "reply", reject):
+        await pair.click()
+        await expect(progress).to_contain_text("failed")
+        await expect(output).to_have_value(
+            "WS connected.\nPairing request sent.\nLG response: " + detail
+            + "\nLG reported a registration error.")
+        assert not await page.evaluate("window.injected")
+        await expect(use).to_be_disabled()
+        await cancel.click()
+
+    # Inject boundary failures without changing any channel deadlines.
+    for failure, expected in (
+        (Failure("open", "timeout"), "Connection failed (open timeout)"),
+        (Failure("close", "timeout"), "Pairing retirement failed (close timeout)"),
+        (TimeoutError(), ""),
+    ):
+        with patch.object(admin_web.lg_webos, "pair", side_effect=failure):
+            await pair.click()
+            await expect(progress).to_contain_text("timed out")
+            await expect(output).to_have_value(("Pairing timed out.\n" + expected).rstrip())
+            await expect(use).to_be_disabled()
+            await cancel.click()
+
+    peer.decision = "timeout"
+    with patch.object(admin_web.lg_webos, "APPROVAL", .2):
+        await pair.click()
+        await expect(progress).to_contain_text("timed out")
+        await expect(output).to_have_value(
+            "WS connected.\nPairing request sent.\nPairing timed out.\n"
+            "Transport failed (receive timeout)")
+        await expect(use).to_be_disabled()
+        await cancel.click()
+
+    await pair.click()
+    await expect(progress).to_contain_text("Waiting for approval")
+    await cancel.click()
+    await expect(progress).to_have_text("Cancelling pairing...")
+    await expect(page.locator("#pair-dialog")).not_to_be_visible()
+    await expect(page.get_by_label("Client key").first).to_have_value(original_key)
+
+    peer.decision = "approve"
+    await pair.click()
+    await expect(progress).to_contain_text("successful")
+    assert (await output.input_value()).splitlines() == [
+        "WS connected.", "Pairing request sent.", "Registration successful.",
+        "Client key received.", "Temporary connection retired.",
+    ]
+    await cancel.click()
     await save.click()
     await expect(status).to_contain_text("No changes")
     await expect(page.locator("#export").locator("..")).to_contain_text("device credentials")
@@ -152,8 +210,8 @@ async def exercise(browser, history):
     assert len(dialogs) == 1 and "manual recovery" in dialogs[0]
     dialogs.clear()
     await name.fill("Test α")
-    await page.get_by_role("button", name="Pair", exact=True).first.click()
-    await page.locator("#pair-use").click()
+    await pair.click()
+    await use.click()
     await expect(page.get_by_label("Client key").first).to_have_value(KEY)
     async with page.expect_download() as download:
         await page.locator("#export").click()
@@ -245,7 +303,7 @@ async def run():
             async with async_playwright() as playwright:
                 browser = await playwright.chromium.launch(executable_path=shutil.which("chromium"))
                 print("Chromium", browser.version)
-                await exercise(browser, Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+                await exercise(browser, Path(sys.argv[1]) if len(sys.argv) > 1 else None, peer)
                 await browser.close()
         finally:
             requests.shutdown()

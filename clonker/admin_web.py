@@ -107,19 +107,31 @@ class Pairing:
 
     def waiting(self, deadline):
         self.deadline = deadline
-        self.status["responses"].append("Connected. Pairing request sent.")
+        self.status["responses"].append("Pairing request sent.")
         self.status.update(state="waiting")
 
     async def run(self, endpoint):
         try:
-            self.key = await lg_webos.pair(endpoint, self.waiting)
-            self.status["responses"].append("Registered. Temporary connection retired.")
+            report = self.status["responses"].append
+            self.key = await lg_webos.pair(endpoint, self.waiting, report)
+            report("Temporary connection retired.")
             self.status.update(state="approved")
         except lg_webos.RegistrationError as exc:
             self.status.update(state="failed", error=str(exc))
         except Failure as exc:
             state = "timed_out" if exc.kind == "timeout" else "failed"
-            self.status.update(state=state, error=f"{exc.stage} {exc.kind} {exc.code}")
+            if exc.stage == "close":
+                reason = "Pairing retirement failed"
+            elif exc.kind == "certificate":
+                reason = "TLS verification failed"
+            elif exc.kind == "tls":
+                reason = "TLS handshake failed"
+            elif exc.stage == "open":
+                reason = "Connection failed"
+            else:
+                reason = "Transport failed"
+            code = "" if exc.code is None else f" {exc.code}"
+            self.status.update(state=state, error=f"{reason} ({exc.stage} {exc.kind}{code})")
         except TimeoutError:
             self.status.update(state="timed_out")
         except Exception:
