@@ -20,8 +20,8 @@ def end(seconds=3):
     return asyncio.get_running_loop().time() + seconds
 
 
-async def acquire(session, deadline=None, overlap=False):
-    async with session.child(deadline or end(), _overlap=overlap) as child:
+async def acquire(session, deadline=None):
+    async with session.child(deadline or end()) as child:
         return child
 
 
@@ -66,55 +66,46 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(peer.uris, [POINTER])
 
     async def test_routing(self):
-        for overlap in (False, True):
-            async with self.setup_peer() as (peer, session):
-                earlier = [asyncio.create_task(session.request(STATUS, end())) for _ in range(2)]
-                first, second = [await peer.requests.get() for _ in earlier]
-                start = end(0)
-                opening = asyncio.create_task(acquire(session, overlap=overlap))
-                await until(lambda: session.attempt is not None)
-                later = asyncio.create_task(session.request(STATUS, end()))
-                await peer.reply(None)
-                await peer.reply("old")
-                await peer.reply(second, "error")
-                await peer.reply(second, value=9)
-                with self.assertRaises(lg.SessionError):
-                    await earlier[1]
-                await until(lambda: session.ignored == 3)
-                if overlap:
-                    discovery = await peer.discoveries.get()
-                    latency = (end(0) - start) * 1000
-                    await peer.reply(discovery, socketPath=peer.pointer_url)
-                    await opening
-                    self.assertFalse(earlier[0].done())
-                else:
-                    self.assertTrue(peer.discoveries.empty() and peer.requests.empty())
-                ticks = 0
-                release = end(.050)
-                while end(0) < release:
-                    await asyncio.sleep(.002)
-                    ticks += 1
-                await peer.reply(first, value=1)
-                if not overlap:
-                    discovery = await peer.discoveries.get()
-                    latency = (end(0) - start) * 1000
-                    await peer.reply(discovery, socketPath=peer.pointer_url)
-                    await opening
-                await peer.reply(discovery, socketPath="invalid")
-                await peer.reply(await peer.requests.get(), value=3)
-                self.assertEqual(await earlier[0], {"value": 1})
-                self.assertEqual(await later, {"value": 3})
-                self.assertEqual(session.ignored, 4)
-                self.assertGreater(ticks, 0)
-                self.assertEqual(peer.uris, [STATUS, STATUS, POINTER, STATUS])
-                print("overlap", overlap, "ticks", ticks, "discovery ms", round(latency, 2))
+        async with self.setup_peer() as (peer, session):
+            earlier = [asyncio.create_task(session.request(STATUS, end())) for _ in range(2)]
+            first, second = [await peer.requests.get() for _ in earlier]
+            start = end(0)
+            opening = asyncio.create_task(acquire(session))
+            await until(lambda: session.attempt is not None)
+            later = asyncio.create_task(session.request(STATUS, end()))
+            await peer.reply(None)
+            await peer.reply("old")
+            await peer.reply(second, "error")
+            await peer.reply(second, value=9)
+            with self.assertRaises(lg.SessionError):
+                await earlier[1]
+            await until(lambda: session.ignored == 3)
+            discovery = await peer.discoveries.get()
+            latency = (end(0) - start) * 1000
+            await peer.reply(discovery, socketPath=peer.pointer_url)
+            await opening
+            self.assertFalse(earlier[0].done())
+            ticks = 0
+            release = end(.050)
+            while end(0) < release:
+                await asyncio.sleep(.002)
+                ticks += 1
+            await peer.reply(first, value=1)
+            await peer.reply(discovery, socketPath="invalid")
+            await peer.reply(await peer.requests.get(), value=3)
+            self.assertEqual(await earlier[0], {"value": 1})
+            self.assertEqual(await later, {"value": 3})
+            self.assertEqual(session.ignored, 4)
+            self.assertGreater(ticks, 0)
+            self.assertEqual(peer.uris, [STATUS, STATUS, POINTER, STATUS])
+            print("ticks", ticks, "discovery ms", round(latency, 2))
 
     async def test_capacity(self):
         async with self.setup_peer() as (peer, session):
             tasks = [asyncio.create_task(session.request(STATUS, end())) for _ in range(8)]
             ids = [await peer.requests.get() for _ in tasks]
             with self.assertRaises(lg.SessionError):
-                await acquire(session, overlap=True)
+                await acquire(session)
             self.assertTrue(peer.discoveries.empty())
             for rid in reversed(ids):
                 await peer.reply(rid, result=rid)
@@ -125,17 +116,21 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
         async with self.setup_peer() as (peer, session):
             prior = asyncio.create_task(session.request(STATUS, end()))
             first = await peer.requests.get()
-            for overlap in (False, True):
+            for blocked in (False, True):
                 for cancel in (True, False):
-                    task = asyncio.create_task(acquire(session, end(2 if cancel else .1), overlap))
+                    if blocked:
+                        await session.writer.acquire()
+                    task = asyncio.create_task(acquire(session, end(2 if cancel else .1)))
                     await until(lambda: session.attempt is not None)
-                    if overlap:
+                    if not blocked:
                         rid = await peer.discoveries.get()
                     if cancel:
                         task.cancel()
                     with self.assertRaises(asyncio.CancelledError if cancel else TimeoutError):
                         await task
-                    if overlap:
+                    if blocked:
+                        session.writer.release()
+                    else:
                         await peer.reply(rid, socketPath=peer.pointer_url)
                     self.assertTrue(peer.discoveries.empty())
                     self.assertEqual(session.admitted, 1)

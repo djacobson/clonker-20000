@@ -1,17 +1,13 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 068 — Peaceful Coexistence
+## 069 — Cutting the Vines
 
-Main [#72](https://github.com/djacobson/clonker-20000/pull/72) at
-`e2ca46d19d50e7484551ade22385ca134a71cd19`.
-[067 owner closeout](investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout)
-records Pi 106/106 and visible warm reuse on both TVs. Den READY timeout
-preceded transmission. The separately authorized run passed.
-[068 investigation and Pi gates](investigations/068_COEXISTENCE.md)
-are controlled cloud only. Keep drain pending physical evidence and owner
-review under D10. Require independent authorization by TV and stage.
-Retain D19–D23. Defer anticipatory preparation. Classic Gremlin, recipes
-and integrated workloads remain open. No deployment.
+Main PR #73 at `49ada209dc6d4bb97b79d6b5514fb85406f8d80a`.
+[068 owner closeout](investigations/068_COEXISTENCE.md#owner-closeout) confirms
+cold and warm TCP overlap on both TVs. [069](investigations/069_VINES.md)
+removes the independent reply drain under D10. Cloud only for 069. Targeted
+Pi and separate physical confirmations pending. D11 deferred. D24 governs
+qualification. Next propose controlled Picture Cycle execution. No deployment.
 
 ## 064 — Retained LG parent and pointer
 
@@ -23,9 +19,7 @@ application regressions. [David’s Pi closeout](investigations/064_LG_POINTER_L
 passed 92/92 (91 unique) at `2f6339a`. Cloud and Pi controlled qualification complete.
 [063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
 passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
-from 92.56 to 29.28 ms with overlap. Keep drain pending physical coexistence under
-[D1–D15](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-Authorize discovery, connection and overlap separately per TV.
+from 92.56 to 29.28 ms with overlap. See current [ownership decisions](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
 Standalone dual sockets only. Application dispatch, recipes and integrated
 endurance remain [later gates](decisions/CHAPTER_ROADMAP.md).
 

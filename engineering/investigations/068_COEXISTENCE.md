@@ -1,10 +1,10 @@
 # 068 — Peaceful Coexistence
 
-**Keep production drain.** The [historical direct reader](062_LG_POINTER.md)
+**Historical 068 protocol, superseded by [069](069_VINES.md).** The [historical direct reader](062_LG_POINTER.md)
 could steal another response. [Linux](../../clonker/devices/lg_webos.py)
 routes by generation-scoped ID through a single parent reader. Neither
 that historical hazard nor [simulated speedups](064_LG_POINTER_LIFECYCLE.md)
-establishes LG equipment behavior. No 068 Pi or physical runs here.
+establishes LG equipment behavior. See owner closeout below for subsequent runs.
 
 ## Two independent comparisons
 
@@ -308,3 +308,47 @@ echo "den BASELINE exit $?"
 trial068 --coexist den
 echo "den COEXIST exit $?"
 ```
+
+## Owner closeout
+
+December 29, 2026, Raspberry Pi Zero 2 W. Qualified
+`b5f4b9db8005875e7c0a4b7b2f5548a0c4147256`, merged via
+[#73](https://github.com/djacobson/clonker-20000/pull/73) at
+`49ada209dc6d4bb97b79d6b5514fb85406f8d80a`. Controlled 109/109
+(108 unique plus fresh-process replay), exit 0, visible baselines restored,
+no residual processes reported. Discovery drain/overlap 92.45/34.01 ms,
+12 independent ticks each. WS cold 59.46 ms, warm 6.90/6.99/6.89 ms.
+WSS cold 79.36 ms, warm 7.48/7.46/7.53 ms.
+
+All four separately authorized physical trials passed first attempt.
+Single observations in ms. Combined time moved in opposite directions
+across models. These samples establish coexistence, with no statistical
+performance conclusion.
+
+| Cold | Sunroom baseline | Sunroom overlap | Den baseline | Den overlap |
+|---|---:|---:|---:|---:|
+| Registration |68.02|63.52|110.69|122.11|
+| Volume sent |1.666|1.471|1.231|1.547|
+| Volume complete |21.285|18.834|16.684|14.091|
+| Discovery sent |22.330|3.050|17.593|3.238|
+| Discovery phase |32.29|20.22|25.86|18.77|
+| Child connection |50.58|52.83|58.30|72.67|
+| Combined |82.833|73.018|84.146|91.409|
+
+| Warm overlap | Sunroom | Den |
+|---|---:|---:|
+| Volume sent |1.622|2.127|
+| Pointer complete |4.707|5.534|
+| Volume complete |13.612|11.319|
+| Preparation 1 |1.36|1.18|
+| Local send 1 |0.83|1.21|
+| Preparation 2 |0.55|0.77|
+| Local send 2 |0.82|1.08|
+
+Both undisturbed baselines reported tcp_overlap=false. Both cold and
+both warm overlap observations had status_tx=true, operation_tx=true,
+tcp_overlap=true, parent_rx_segments=0 and parent_rx_bytes=0. David
+confirmed Sunroom MENU/MENU and Den DOWN/BACK visibly. Each retained
+both generations without extra registration, discovery or child connect.
+Den verified both TLS sockets. All four confirmed child-first retirement,
+resource restoration and exit 0. D10 condition satisfied.

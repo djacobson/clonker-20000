@@ -506,9 +506,9 @@ class _Session:
         if uri == _POINTER:
             raise ValueError("Use scoped discovery")
         with self._operation():
-            return await self._request(uri, deadline, drain=False)
+            return await self._request(uri, deadline)
 
-    async def _request(self, uri, deadline, *, drain, locked=False):
+    async def _request(self, uri, deadline, *, locked=False):
         """Reserve before sending. Only the requester retires its ticket."""
         _check_time(deadline)
         self.check(deadline)
@@ -519,9 +519,6 @@ class _Session:
         try:
             async with asyncio.timeout_at(deadline):
                 async with nullcontext() if locked else self.writer:
-                    if drain and self.pending:
-                        # asyncio.wait leaves earlier requests intact on cancellation.
-                        await asyncio.wait(tuple(self.pending.values()))
                     self.check(deadline)
                     ticket = asyncio.get_running_loop().create_future()
                     self.pending[rid] = ticket
@@ -545,22 +542,21 @@ class _Session:
             self.admitted -= 1
 
     @asynccontextmanager
-    async def child(self, deadline, *, _overlap=False):
+    async def child(self, deadline):
         """Controlled discovery and one direct upgrade. No retained endpoint."""
         with self._operation():
-            async with self._child(deadline, _overlap) as channel:
+            async with self._child(deadline) as channel:
                 yield channel
 
     @asynccontextmanager
-    async def _child(self, deadline, overlap, ready=None):
+    async def _child(self, deadline, ready=None):
         if self.owner._unresolved:
             raise SessionError("Retirement unresolved")
         if self.attempt is not None:
             raise SessionError("Pointer busy")
         attempt = self.attempt = next(_sequence)
         try:
-            body = await self._request(_POINTER, deadline, drain=not overlap,
-                                       locked=ready is not None)
+            body = await self._request(_POINTER, deadline, locked=ready is not None)
             uri = _pointer_uri(body.get("socketPath"), self.host, self.secure)
             options = {}
             if self.secure:
@@ -577,10 +573,10 @@ class _Session:
         finally:
             self.attempt = None
 
-    async def _maintain(self, ready, deadline, overlap):
+    async def _maintain(self, ready, deadline):
         """Own the child scope from discovery through the last local write."""
         try:
-            async with self._child(deadline, overlap, ready) as child:
+            async with self._child(deadline, ready) as child:
                 if ready.cancelled():
                     return
                 self.pointer = child
@@ -609,7 +605,7 @@ class _Session:
         if not worker.cancelled() and worker.exception() is not None:
             self.maintenance_failures += 1
 
-    async def _prepare(self, deadline, overlap):
+    async def _prepare(self, deadline):
         self.check(deadline)
         if self.pointer is not None and self.pointer.is_open:
             return self.pointer
@@ -618,7 +614,7 @@ class _Session:
         # The caller holds the fair writer through setup. The child task
         # borrows that admission for discovery and owns all child reads.
         ready = asyncio.get_running_loop().create_future()
-        worker = self.maintenance = asyncio.create_task(self._maintain(ready, deadline, overlap))
+        worker = self.maintenance = asyncio.create_task(self._maintain(ready, deadline))
         worker.add_done_callback(self._collected)
         try:
             child = await asyncio.shield(ready)
@@ -634,14 +630,14 @@ class _Session:
             await self._stop_child()
             raise
 
-    async def prepare(self, deadline, *, _overlap=False):
+    async def prepare(self, deadline):
         """Establish readiness only. No button is scheduled."""
         _check_time(deadline)
         with self._operation():
             async with asyncio.timeout_at(deadline), self.writer:
-                await self._prepare(deadline, _overlap)
+                await self._prepare(deadline)
 
-    async def button(self, name, deadline, *, receipt=None, _overlap=False):
+    async def button(self, name, deadline, *, receipt=None):
         """Return local completion. Inspect the operation receipt on interruption."""
         if receipt is None:
             receipt = Transmission()
@@ -652,7 +648,7 @@ class _Session:
         _check_time(deadline)
         with self._operation():
             async with asyncio.timeout_at(deadline), self.writer:
-                child = await self._prepare(deadline, _overlap)
+                child = await self._prepare(deadline)
                 finished = asyncio.Event()
                 self.sending = asyncio.current_task(), finished
                 try:

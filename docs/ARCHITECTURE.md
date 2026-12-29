@@ -386,8 +386,9 @@ Use one adapter per immutable device generation. A registered context
 owns a fresh connection until exit. Retire and join before replacement.
 A standalone session transfers reads to one SSAP reader and retains
 a supervised pointer child. It joins affected operations and blocks
-replacement on unresolved cleanup. No physical child
-ports are enabled. Application LG commands remain disabled. There is no application runtime LG socket
+replacement on unresolved cleanup. Independent replies need not complete
+before discovery. Child ports are WS 3000 and WSS 3001 on the configured host.
+Application LG commands remain disabled. There is no application runtime LG socket
 to race CONFIG today. Future dispatch must drain runtime LG and exclude
 new LG work for the whole pairing visit session, including Test Remote.
 
