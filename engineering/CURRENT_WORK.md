@@ -1,14 +1,19 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 063 — Controlled pointer discovery
+## 064 — Retained LG parent and pointer
 
-[Cloud results and isolated Pi procedure](investigations/063_LG_POINTER_DISCOVERY.md)
-await review. David approved [D1–D4](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership)
-from [062](investigations/062_LG_POINTER.md). Keep cold drain pending
-review. No physical child ports approved. Resolve close evidence before
-automatic replacement. Next consider scoped dual-socket lifecycle with
-fault regression. Equipment, commands, recipes and integrated endurance
-remain separate gates. See the [roadmap](decisions/CHAPTER_ROADMAP.md).
+[Controlled lifecycle, evidence and Pi runbook](investigations/064_LG_POINTER_LIFECYCLE.md)
+include the [bounded-join correction](investigations/064_LG_POINTER_LIFECYCLE.md#engineering-review-follow-up)
+and [aiowebostv comparison](investigations/064_LG_POINTER_LIFECYCLE.md#aiowebostv-comparative-investigation)
+for PR #69. Cloud passed 92 controlled executions and 93 affected
+application regressions. Repeat the seven controlled suites on Pi after review.
+[063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
+passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
+from 92.56 to 29.28 ms with overlap. Keep drain pending physical coexistence under
+[D1–D15](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
+No physical child port approved. Authorize discovery, connection and overlap separately per TV.
+Standalone dual sockets only. Application dispatch, recipes and integrated
+endurance remain [later gates](decisions/CHAPTER_ROADMAP.md).
 
 [061 owner Pi closeout](investigations/061_LG.md#owner-pi-closeout)
 at merged `9678fbd` passed 58/58 controlled executions (57 unique).

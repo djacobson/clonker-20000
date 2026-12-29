@@ -426,8 +426,41 @@ Local send completion cannot establish delivery. Exit on failure or
 cancellation. Do not replay uncertain sends. `Failure` exposes `stage`,
 `kind` and optional numeric `code` (verification, HTTP, socket or close).
 Handle invalid arguments separately. Cancellation propagates through
-shielded retirement. Close uses an independent 650 ms budget including
+protected retirement. Close uses an independent 650 ms budget including
 the library's 400 ms timer, then abort with up to 250 ms for drain.
-Preserve primary failures. Investigate unresolved cleanup before reuse.
-See [loopback examples](../engineering/probes/test_registration.py)
+A one-second outer wait covers both phases if the worker ignores its
+deadline. Repeated cancellation cannot restart this wait. A surviving
+worker remains attached to the channel with sticky `Cleanup.UNRESOLVED`,
+even if it finishes later. Keep that channel for ownership review and
+block replacement. Cleanup failure alone preserves the operation error.
+
+Read-only `channel.cleanup` starts at `Cleanup.PENDING`. After the protected
+worker finishes, `RETIRED` means local closure confirmed on the ordinary
+path, including abnormal peer closure. `ABORTED` confirms local closure
+after the protective abort path. `UNRESOLVED` blocks replacement. A failed
+or cancelled HTTP upgrade can expose the allocated channel as
+`error.channel` for cleanup inspection only. TCP/TLS dial failures before
+allocation have no such channel. Check the outcome even on exceptions.
+Operation owners must also finish before reuse.
+
+```python
+from clonker.net.websocket import Cleanup, open_channel
+
+async def bounded_send(uri, message, deadline, report):
+    channel = None
+    try:
+        async with open_channel(uri, deadline) as channel:
+            await channel.send(message, deadline)
+    except BaseException as error:
+        channel = channel or getattr(error, "channel", None)
+        raise
+    finally:
+        if channel is not None:
+            report(channel.cleanup, channel.closed_normally)
+```
+
+Supply a non-raising reporter. For example, block replacement on
+`cleanup in (Cleanup.PENDING, Cleanup.UNRESOLVED)`. See
+[retirement cases](../engineering/probes/test_lifecycle.py) and
+[loopback examples](../engineering/probes/test_registration.py)
 for echo, redirect refusal and private service identity.
