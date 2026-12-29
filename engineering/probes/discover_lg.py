@@ -1,7 +1,6 @@
 """Separately authorized existing-key discovery only. Never dial the result."""
 
 import asyncio
-from ipaddress import IPv4Address
 import logging
 from pathlib import Path
 import re
@@ -14,30 +13,48 @@ from .qualify_lg import TARGETS, profile, record
 from .register_lg import select_device
 
 
-def metadata(value, host):
-    # No authority or target text escapes this boundary.
-    match = isinstance(value, str) and re.fullmatch(
-        r"(wss?)://([0-9.]+):([1-9][0-9]{0,4})/[^\s#]*", value)
-    if not match or int(match[3]) > 65535:
-        raise ValueError
-    return dict(scheme=match[1], host_match=str(IPv4Address(match[2])) == host,
-                port=int(match[3]))
+def metadata(value, host, expected):
+    # Evidence only. Mirror _pointer_uri syntax without returning a dial target.
+    value = value if isinstance(value, str) else ""
+    scheme, separator, rest = value.partition("://")
+    authority = re.split(r"[/#?]", rest, 1)[0]
+    target = rest[len(authority):]
+    address, colon, digits = authority.partition(":")
+    port = "invalid"
+    if separator and address and not colon and re.fullmatch(r"[0-9.]+", address):
+        port = "omitted"
+    elif separator and re.fullmatch(r"[1-9][0-9]{0,4}", digits) and int(digits) <= 65535:
+        port = int(digits)
+    scheme = scheme if separator and scheme in ("ws", "wss") else "invalid"
+    host_match = bool(separator and address == host)
+    path_ok = bool(target.startswith("/") and target.partition("?")[1:] != ("?", "")
+                   and re.fullmatch(r"[a-zA-Z0-9._~!$&'()*+,;=:@%/?-]+", target)
+                   and not re.search(r"%(?![0-9a-fA-F]{2})", target))
+    return dict(expected_scheme=expected, scheme=scheme, host_match=host_match,
+                port=port, path_ok=path_ok, query_present="?" in value.split("#", 1)[0],
+                policy_except_allowlist=(scheme == expected and host_match
+                                         and isinstance(port, int) and path_ok))
 
 
 async def discover(owner):
     clock = asyncio.get_running_loop().time
-    start = clock()
     baseline = owners()
+    start = clock()
     try:
         async with owner.session(start + 15) as session:
             request = clock()
             body = await session._request(lg._POINTER, request + 5, drain=True)
-            result = metadata(body.get("socketPath"), session.host)
             elapsed = clock() - request
+            result = metadata(body.get("socketPath"), session.host,
+                              "wss" if session.secure else "ws")
+            del body
+            record("endpoint", **result, registration_ms=round((request-start)*1000, 2),
+                   discovery_ms=round(elapsed*1000, 2))
+            if not result["policy_except_allowlist"]:
+                raise ValueError
         if (owner.cleanup.get("parent") is not Cleanup.RETIRED
                 or not session._channel.closed_normally or owners() != baseline):
             raise RuntimeError
-        record("success", **result, discovery_ms=round(elapsed*1000, 2))
     finally:
         record("retirement", cleanup=owner.cleanup.get("parent", Cleanup.PENDING).value,
                restored=owners() == baseline, elapsed_ms=round((clock()-start)*1000, 2))
