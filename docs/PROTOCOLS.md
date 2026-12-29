@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. David also completed [integrated Linux Denon and Roku qualification](../engineering/investigations/040_INTEGRATED.md#owner-qualification) with synthetic input in both rooms. Linux LG registration and CONFIG pairing have controlled-peer coverage. LG command execution remains planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. David also completed [integrated Linux Denon and Roku qualification](../engineering/investigations/040_INTEGRATED.md#owner-qualification) with synthetic input in both rooms. Linux LG registration and CONFIG pairing passed [owner-supervised Pi qualification on both TVs](../engineering/investigations/060_LG.md#owner-supervised-pi-closeout). LG command execution remains planned. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ The table summarizes Clonker 10000 behavior. Project owner David Jacobson report
 
 Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H launches Quick Settings explicitly. Check focus and actual picture mode before retrying an interrupted sequence.
 
-**Linux validation priority** is standalone LG WSS with plain WS comparison. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
+**Next LG validation priority** is pointer operation over WSS and WS. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
 
 ## Linux routing
 

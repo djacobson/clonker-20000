@@ -372,7 +372,11 @@ LG pairing uses the same trusted CONFIG visit and origin checks.
 One visit owns one expiring session. Begin binds the current editor revision
 and unsaved endpoint. Status exposes progress, take transfers the key once,
 and cancel or exit discards it. Pairing excludes saves until handoff or
-release. The browser checks device identity before filling the field.
+release. The temporary plain-text console distinguishes registration,
+usable key receipt and clean retirement. A received key remains provisional
+until retirement succeeds. Only bounded, screened LG error descriptions
+accompany local classifications. The browser checks device identity before
+filling the field.
 Only normal Save persists and activates the document. Protect the browser,
 network, exports and backups as credentials.
 

@@ -7,24 +7,23 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 060 — Registration and CONFIG pairing pending review
+## 061 — Pairing feedback ready for review
 
-[059 accepted on Pi](investigations/059_NATIVE.md#owner-reviewed-pi-closeout)
-includes native Den TLS and WSS gates. No registration in those gates.
-[060 transfer and cloud evidence](investigations/060_LG.md) covers
-production direct WebSockets, LG registration and permanent editor pairing.
-[Owner procedure](investigations/060_PI.md) requires separate authorization
-for each target and gate. Use normal v5 keys. Never force pairing to test.
-Review follow-up restricts LG ports and requires clean pairing retirement.
-Controlled suites passed 55/55 and full regression passed 390/390. Retain the earlier
-Roku timing miss in the investigation. No 060 household access, real key
-changes or deployment.
+[060 qualified on Pi](investigations/060_LG.md#owner-supervised-pi-closeout)
+at merged PR #65 (`af023d5`). Both Sunroom G1 WS and Den C6H WSS passed
+permanent editor pairing, Save, cleanup, REGISTER and REOPEN. Keep keys private.
+[059 native verification](investigations/059_NATIVE.md#owner-reviewed-pi-closeout)
+and [056 results](investigations/056_LG.md#owner-reviewed-pi-results) remain references.
 
-Keep the [SSG decision](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
+[061 evidence, Pi instructions and Chapter 12 handoff](investigations/061_LG.md)
+cover revised progress and bounded LG error text. Owner Pi verification
+pending. No deployment or live interaction in 061. No need to pair again.
+Retain [SSG verification](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
 and [pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership).
-Future LG dispatch must coordinate runtime and CONFIG retirement.
-Commands, pointer, Picture Cycle, integrated RUN/CONFIG and endurance
-remain open. Preserve [056 results](investigations/056_LG.md#owner-reviewed-pi-results).
+
+Next investigate pointer discovery, association, transmission, lifetime
+and recovery before command migration and integrated Picture Cycles.
+No pointer design approved here. The Gremlin remains open.
 
 ## 055 — Approved transport baseline
 

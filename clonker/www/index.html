@@ -549,7 +549,12 @@
                 $('pair-instructions').textContent =
                     result.instructions;
 
-            const output = (result.responses || []).join('\n\n');
+            const lines = [...(result.responses || [])];
+            if (result.state === 'timed_out')
+                lines.push('Pairing timed out.');
+            else if (result.error)
+                lines.push(result.error);
+            const output = lines.join('\n');
 
             $('pair-output').value = output;
             $('pair-output').scrollTop =
@@ -573,8 +578,7 @@
             }
             else if (state === 'failed') {
                 $('pair-status').textContent =
-                    'Pairing failed: ' +
-                    (result.error || 'Unknown error');
+                    'Pairing failed. Review the progress above.';
             }
             else {
                 $('pair-status').textContent = state;
@@ -748,7 +752,7 @@
 
             p.closing = true;
             $('pair-use').disabled = true;
-            $('pair-status').textContent = 'Closing pairing...';
+            $('pair-status').textContent = 'Cancelling pairing...';
 
             finishPairing(p);
         }
