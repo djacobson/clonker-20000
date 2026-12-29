@@ -328,10 +328,10 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 | Native Roku key holds | Operational | Qualified with synthetic input |
 | Denon persistent TCP | Operational | [Qualified with synthetic input](engineering/investigations/040_INTEGRATED.md#owner-qualification) |
 | Adaptive volume behavior | Operational | Denon pacing qualified standalone |
-| LG webOS SSAP | Implemented | Planned |
-| LG pointer control over WS | Operational | Planned |
-| LG pointer control over WSS | Implemented; intermittent failure | Priority investigation |
-| Integrated LG pairing | Operational | Planned |
+| LG webOS SSAP | Implemented | Controlled application dispatch |
+| LG pointer control over WS | Operational | Controlled application dispatch |
+| LG pointer control over WSS | Implemented; intermittent failure | Controlled application dispatch, endurance pending |
+| Integrated LG pairing | Operational | [Qualified on both TVs](engineering/investigations/060_LG.md#owner-supervised-pi-closeout) |
 | Generic HTTP | Operational | Planned |
 | Wake-on-LAN | Operational | Planned |
 | Browser configuration editor | Operational | Planned |

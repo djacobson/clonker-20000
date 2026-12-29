@@ -1,6 +1,6 @@
 # Device protocols
 
-The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. David also completed [integrated Linux Denon and Roku qualification](../engineering/investigations/040_INTEGRATED.md#owner-qualification) with synthetic input in both rooms. Linux LG registration and CONFIG pairing passed [owner-supervised Pi qualification on both TVs](../engineering/investigations/060_LG.md#owner-supervised-pi-closeout). Linux LG dispatch is qualified on cloud loopback only. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
+The table summarizes Clonker 10000 behavior. Project owner David Jacobson reported the historical equipment results. The standalone Linux Denon adapter passed controlled tests and, with pacing enabled, owner Wi-Fi qualification on the AVR-X1800H and AVR-X3700H. David also qualified [default unpaced operation](../engineering/investigations/031_DENON.md#owner-equipment-qualification) on the Sunroom AVR-X1800H, including short volume bursts and implicit unmute. David also completed [integrated Linux Denon and Roku qualification](../engineering/investigations/040_INTEGRATED.md#owner-qualification) with synthetic input in both rooms. Linux LG registration and CONFIG pairing passed [owner-supervised Pi qualification on both TVs](../engineering/investigations/060_LG.md#owner-supervised-pi-closeout). Controlled dispatch passed on cloud and Pi. [Complete application qualification](../engineering/investigations/071_APPLICATION.md) uses simulated TVs. The [device protocol investigation](../engineering/investigations/003_DEVICE_PROTOCOLS.md) gives pinned sources, wire formats, timings, Picture Cycle recipes and proposed experiments.
 
 | Device or transport | First-generation behavior | What success means |
 | --- | --- | --- |
@@ -17,21 +17,21 @@ Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H l
 [Controlled Picture Cycle](../engineering/investigations/070_PICTURE.md)
 uses the published v5 commands unchanged. Linux starts waits after local
 pointer send or correlated SSAP acceptance. Neither proves menu focus.
-The next priority is application lifecycle and pairing exclusion. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
+The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
 
 ## Linux routing
 
 The [router](ARCHITECTURE.md#device-router) checks Wake-on-LAN first for
 every enabled type. It sends one magic packet even without a control
 endpoint. An empty MAC is unconfigured. LG SSAP and pointer
-operations fail explicitly in application dispatch. [Controlled Linux
+operations share one lazy owner per saved destination. [Controlled Linux
 discovery](../engineering/investigations/063_LG_POINTER_DISCOVERY.md)
 uses registered SSAP getPointerInputSocket and a direct WS or verified
 WSS upgrade without registering again. [Standalone reuse](../engineering/investigations/064_LG_POINTER_LIFECYCLE.md)
 keeps both roles warm. Button transmission reports local completion only.
 [Physical discovery](../engineering/investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
 returned explicit WS 3000 on G1 and WSS 3001 on C6H once each.
-The standalone adapter requires those respective ports and the configured
+The adapter requires those respective ports and the configured
 host. [Physical child connections and warm buttons](../engineering/investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout) passed on both TVs. [Cold discovery and warm buttons](../engineering/investigations/068_COEXISTENCE.md#owner-closeout) can coexist with independent SSAP replies outstanding. Keep dependent steps ordered.
 
 Generic HTTP and unmatched Denon and Roku HTTP send the configured GET or POST,

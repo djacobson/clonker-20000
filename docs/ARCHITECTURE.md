@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon and Roku adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon, Roku and LG adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition remains planned.
 
 ## From input to equipment
 
@@ -245,7 +245,7 @@ from clonker.actions import Dispatcher
 from clonker.device_router import DeviceRouter
 
 async def run(config, controls):
-    router = DeviceRouter(config)
+    router = DeviceRouter(config, lg_control=True)
     dispatcher = Dispatcher(config, router)
     router.wake = dispatcher.wake
     try:
@@ -257,7 +257,9 @@ async def run(config, controls):
             await router.close()
 ```
 
-The router prepares a route per configured command identity, including
+As in main, this example enables equipment control. Standalone callers
+that omit `lg_control` leave LG WebSocket routing disabled. The router
+prepares a route per configured command identity, including
 both toggle alternatives and each recipe step. The dispatcher picks the
 branch. The captured Device determines destination across room changes.
 [Device types](../clonker/devices/device_types.py) supply editor order,
@@ -388,12 +390,23 @@ A standalone session transfers reads to one SSAP reader and retains
 a supervised pointer child. It joins affected operations and blocks
 replacement on unresolved cleanup. Independent replies need not complete
 before discovery. Child ports are WS 3000 and WSS 3001 on the configured host.
-The router's explicit `lg_loopback=True` option groups matching LG
-endpoints, rejects conflicting keys and limits LG WebSocket control to
-127.0.0.1. The normal application leaves LG WebSocket commands disabled.
-There is no application runtime LG socket
-to race CONFIG today. Future dispatch must drain runtime LG and exclude
-new LG work for the whole pairing visit session, including Test Remote.
+Main enables saved LG routing on each DeviceRouter. One lazy Commands
+owner serves aliases with the same canonical IPv4, port and exact valid
+key. Omitted port means WS 3000. Explicit 3001 requires verified WSS.
+Conflicting ports, conflicting keys or an invalid alias disable SSAP and
+pointer commands on that host. Padded IPv4 identifies collisions only.
+A missing endpoint leaves network commands unconfigured. Wake-on-LAN
+retains its independent MAC and broadcast contract.
+
+Pairing fences the requested host synchronously in the Dispatcher.
+New actions reaching it are refused, pending recipes touching it are
+removed, and active target tasks are cancelled and joined. An independent
+active step can finish but loses a suffix reaching the host. Only after
+retiring its owner may the temporary connection start. Keep the fence
+through handoff or discard and confirmed cleanup. Unresolved ownership
+blocks replacement. After handoff only saved credentials can run until
+Save publishes a new graph. Room selection, mode changes and unchanged
+Save retain healthy owners. A changed Save retires the entire old graph.
 
 On the application loop call `requests.request_mode(CONFIG)` or
 `requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively

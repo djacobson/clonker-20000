@@ -1,17 +1,20 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 070 — The Monster Learns to Dance
+## 071 — Bringing the Monster to Life
 
-[069 owner closeout](investigations/069_VINES.md#owner-closeout) on
-December 29, 2026 closes drain removal and consolidated reporting.
-PR #74 merged at `262eea66bb6bbfbcec0586253dea343946024c9a`.
+[070 owner closeout](investigations/070_PICTURE.md#owner-pi-closeout)
+records the ARM64 pass and PR #75 merge at
+`d827b54d82c63b70225da619b1ce87a60f4f0bff`.
+Retain [D25–D29](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
 
-[070 controlled integration, command matrix and Pi procedure](investigations/070_PICTURE.md)
-uses both published Picture Cycles through the Dispatcher. Cloud only.
-Next run targeted Pi loopback qualification, then review live lifecycle,
-pairing exclusion and failure semantics. Keep D11 deferred. No application
-enablement, deployment or TV authorization. The next physical milestone
-is separately authorized integrated Picture Cycle on each set.
+[071 application integration and qualification](investigations/071_APPLICATION.md)
+enables saved LG control in main, including Test Remote. Do not start
+this build on a live configuration without authorization. Cloud loopback
+only. Next review the alias and handoff policy and run the consolidated
+Pi application check. Then seek separate authorization per TV for
+one observed private Picture Cycle through the complete application.
+No deployment, physical access or credentials changed in 071.
+Keep the Gremlin open through integrated endurance.
 
 ## 064 — Retained LG parent and pointer
 
@@ -24,7 +27,7 @@ passed 92/92 (91 unique) at `2f6339a`. Cloud and Pi controlled qualification com
 [063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
 passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
 from 92.56 to 29.28 ms with overlap. See current [ownership decisions](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-Live application dispatch, physical recipes and integrated
+Physical recipes and integrated
 endurance remain [later gates](decisions/CHAPTER_ROADMAP.md).
 
 [061 owner Pi closeout](investigations/061_LG.md#owner-pi-closeout)

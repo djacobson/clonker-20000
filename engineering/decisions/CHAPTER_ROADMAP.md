@@ -61,7 +61,10 @@ passed controlled Pi and both quiet physical dual-socket gates. David approved
 [067 button and warm reuse](../investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout)
 passed on both models. [068](../investigations/068_COEXISTENCE.md#owner-closeout)
 confirmed independent cold and warm overlap. [069](../investigations/069_VINES.md)
-retires the drain. Classic Gremlin transmission, recipes and integrated endurance remain open.
+retires the drain. [070](../investigations/070_PICTURE.md#owner-pi-closeout)
+qualified both published cycles on Pi loopback. [071](../investigations/071_APPLICATION.md)
+integrates the full application. Physical cycles and integrated endurance
+remain open, including historical Gremlin workloads.
 Equipment work requires separate authorization.
 
 ### Qualification evidence
