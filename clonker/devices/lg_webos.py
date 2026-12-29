@@ -2,7 +2,7 @@
 # clonker/devices/lg_webos.py
 # Clonker Designed by David Jacobson
 
-"""LG control registration and explicit, temporary CONFIG pairing.
+"""LG commands, control registration and explicit, temporary CONFIG pairing.
 
 Bind one Adapter to one prepared device per configuration generation.
 A session owns one authenticated reader and at most one maintained pointer.
@@ -11,7 +11,8 @@ Pairing returns a key only after socket retirement.
 """
 
 import asyncio
-from contextlib import asynccontextmanager, contextmanager, nullcontext
+from collections.abc import Mapping
+from contextlib import AsyncExitStack, asynccontextmanager, contextmanager, nullcontext
 from ipaddress import IPv4Address
 from itertools import count
 import json
@@ -303,12 +304,17 @@ class Adapter:
     async def session(self, deadline):
         """Keep both roles available until loss, scope exit or absolute limit."""
         _check_time(deadline)
+        async with self._scope(deadline) as session:
+            yield session
+
+    @asynccontextmanager
+    async def _scope(self, deadline, *, retained=False):
         ready = asyncio.get_running_loop().create_future()
         task = asyncio.create_task(self._serve(deadline, ready))
         # Also retrieve a late failure if the session exits before this task.
         task.add_done_callback(_collect)
         try:
-            async with asyncio.timeout_at(deadline):
+            async with nullcontext() if retained else asyncio.timeout_at(deadline):
                 session = await asyncio.shield(ready)
                 if session is None:
                     await task
@@ -337,7 +343,7 @@ _POINTER_PORTS = {"ws": 3000, "wss": 3001}
 
 
 class Transmission:
-    """One button attempt. No physical acknowledgement exists."""
+    """Delivery evidence for a single command. Never implies visible state."""
     outcome = "not started"
 
 
@@ -502,13 +508,17 @@ class _Session:
         finally:
             self.invalidate()
 
-    async def request(self, uri, deadline):
+    async def request(self, uri, deadline, *, payload=None, receipt=None):
+        if payload is not None and not isinstance(payload, Mapping):
+            raise ValueError("Expected SSAP object")
+        if receipt is not None and (type(receipt) is not Transmission or receipt.outcome != "not started"):
+            raise ValueError("Expected fresh transmission")
         if uri == _POINTER:
             raise ValueError("Use scoped discovery")
         with self._operation():
-            return await self._request(uri, deadline)
+            return await self._request(uri, deadline, payload=payload, receipt=receipt)
 
-    async def _request(self, uri, deadline, *, locked=False):
+    async def _request(self, uri, deadline, *, locked=False, payload=None, receipt=None):
         """Reserve before sending. Only the requester retires its ticket."""
         _check_time(deadline)
         self.check(deadline)
@@ -522,7 +532,13 @@ class _Session:
                     self.check(deadline)
                     ticket = asyncio.get_running_loop().create_future()
                     self.pending[rid] = ticket
-                    message = json.dumps(dict(id=rid, type="request", uri=uri))
+                    request = dict(id=rid, type="request", uri=uri)
+                    if payload is not None:
+                        # Validated v5 snapshots freeze nested objects as mapping proxies.
+                        request["payload"] = dict(payload)
+                    message = json.dumps(request, default=dict, allow_nan=False)
+                    if receipt is not None:
+                        receipt.outcome = "uncertain"
                     try:
                         await self._channel.send(message, deadline)
                         self.parent_activity = asyncio.get_running_loop().time()
@@ -535,7 +551,11 @@ class _Session:
                 body = await ticket
                 self.check(deadline)
                 if body is None:
+                    if receipt is not None:
+                        receipt.outcome = "failed"
                     raise SessionError("SSAP request failed")
+                if receipt is not None:
+                    receipt.outcome = "accepted"
                 return body
         finally:
             self.pending.pop(rid, None)
@@ -643,7 +663,7 @@ class _Session:
             receipt = Transmission()
         if type(receipt) is not Transmission or receipt.outcome != "not started":
             raise ValueError("Expected fresh transmission")
-        if not isinstance(name, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", name):
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Z0-9_-]{1,64}", name):
             raise ValueError("Invalid button")
         _check_time(deadline)
         with self._operation():
@@ -665,3 +685,36 @@ class _Session:
                 finally:
                     self.sending = None
                     finished.set()
+
+
+class Commands:
+    """One dispatcher group. The dispatcher serializes calls and drains before close."""
+
+    def __init__(self, device):
+        self.adapter = Adapter(device)
+        self._stack = AsyncExitStack()
+        self._session = None
+
+    async def execute(self, data, receipt):
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + SETUP
+        async with asyncio.timeout_at(deadline):
+            if self._session is None or not self._session.active:
+                await self.close()
+                # No idle expiry. Only the passive readers use the finite transport
+                # ceiling. Setup and every command have their own absolute limits.
+                self._session = await self._stack.enter_async_context(
+                    self.adapter._scope(sys.float_info.max, retained=True))
+            if self.adapter.unresolved:
+                raise SessionError("Retirement unresolved")
+            if data["kind"] == "pointer":
+                await self._session.button(data["button"], deadline, receipt=receipt)
+            else:
+                await self._session.request(data["uri"], deadline,
+                                            payload=data.get("payload"), receipt=receipt)
+
+    async def close(self):
+        self._session = None
+        await self._stack.aclose()
+        if self.adapter.unresolved:
+            raise SessionError("Retirement unresolved")

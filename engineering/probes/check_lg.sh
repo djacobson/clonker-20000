@@ -10,7 +10,12 @@ print("Python",platform.python_version(),ssl.OPENSSL_VERSION,"WS",websockets.__v
 status=0
 total=0
 passed=0
-for suite in test_pointer test_lifecycle; do
+case ${2:-transport} in
+    transport) suites="test_pointer test_lifecycle" ;;
+    picture) suites=test_picture ;;
+    *) exit 2 ;;
+esac
+for suite in $suites; do
     file=$log/$suite
     rc=0
     timeout -k 5 60 "$1" -EsBu -W error::ResourceWarning -W error::DeprecationWarning \
@@ -25,9 +30,13 @@ for suite in test_pointer test_lifecycle; do
     if (( rc || !count || count != ok || restored != count )) ||
         grep -Eq 'ResourceWarning|DeprecationWarning|Task exception|never awaited' "$file"; then
         status=1
-        cat "$file" >&2
+        echo "Inspect $file privately" >&2
     fi
 done
+if [[ $suites == test_picture ]]; then
+    grep -E '^wss? preparation ms' "$log/test_picture.out" || status=1
+    (( total == 13 )) || status=1
+else
 grep -hE '^ticks |^wss? cold ms' "$log"/test_*.out || status=1
 awk '/"event": "correlation"/ && /"tcp_overlap": true/ {
     if (/"phase": "cold"/) cold++
@@ -35,6 +44,7 @@ awk '/"event": "correlation"/ && /"tcp_overlap": true/ {
 }
 END {print "TCP overlap cold",cold,"warm",warm
      if (cold != 4 || warm != 4) exit 1}' "$log/test_lifecycle" || status=1
+fi
 residual=none
 if pgrep -f '^[^ ]*python[0-9.]* .*engineering\.probes\.(test_|discover_lg|register_lg|qualify_lg|den_native)' >"$log/pids"; then
     residual=found

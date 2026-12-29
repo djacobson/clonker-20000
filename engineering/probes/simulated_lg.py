@@ -79,6 +79,7 @@ class Peer:
         self.target = "/pointer?opaque=private"
         self.registrations = 0
         self.uris = []
+        self.messages = []
         self.discoveries = asyncio.Queue()
         self.targets = []
         self.registered = False
@@ -116,6 +117,7 @@ class Peer:
                 rid = msg["id"]
                 if msg["type"] == "request":
                     self.uris.append(msg["uri"])
+                    self.messages.append(msg)
                 if msg["type"] == "register":
                     self.registrations += 1
                     p = msg["payload"]

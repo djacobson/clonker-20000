@@ -7,6 +7,7 @@
 Construct on the running loop, bind wake to Dispatcher.wake before admission
 and close after draining the dispatcher. Only the dispatcher orders work.
 Each HTTP endpoint and each receiver has one owner across all rooms.
+LG WebSocket routing is opt-in for loopback qualification only.
 """
 
 import asyncio
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 
 from clonker.actions import Outcome, Policy, Result
 from clonker.device_config import Toggle
-from clonker.devices import denon, roku
+from clonker.devices import denon, lg_webos, roku
 from clonker.devices.denon_async import Receiver
 from clonker.net import http, wake_on_lan
 
@@ -22,6 +23,7 @@ from clonker.net import http, wake_on_lan
 @dataclass(frozen=True, slots=True)
 class _Route:
     policy: Policy
+    lg: lg_webos.Commands | None = None
     receiver: Receiver | None = None
     native: str | None = None
     session: http.Session | None = None
@@ -68,9 +70,11 @@ def _response(status):
 
 class DeviceRouter:
     def __init__(self, config, *, denon_port=23, adaptive_pacing=False, mode="EVENT",
-                 roku_adaptive=False, roku_discrete=False):
+                 roku_adaptive=False, roku_discrete=False, lg_loopback=False):
         self._config = config  # Keep command identities alive for the route table.
         self._closed = False
+        self._lg = {}
+        keys = {}
         self._http = {}
         self._roku = {}
         self._roku_options = dict(adaptive=roku_adaptive, discrete=roku_discrete)
@@ -81,6 +85,14 @@ class DeviceRouter:
         aliases = {}
         for room in config.rooms.values():
             for device in room.devices.values():
+                if lg_loopback and device.type == "lg-webos" and device.endpoint:
+                    endpoint = lg_webos.destination(device.endpoint)
+                    if endpoint[0] != "127.0.0.1":
+                        raise ValueError("LG control restricted to loopback")
+                    if keys.setdefault(endpoint, device.client_key) != device.client_key:
+                        raise ValueError("Conflicting LG credentials")
+                    if endpoint not in self._lg:
+                        self._lg[endpoint] = lg_webos.Commands(device)
                 if device.type == "roku" and device.endpoint:
                     self._roku[_endpoint(device.endpoint)] = None
                 if device.type == "denon" and device.endpoint:
@@ -102,6 +114,10 @@ class DeviceRouter:
         if data["kind"] == "wake-on-lan":
             destination = _host(data["broadcast"]), data["port"]
             return _Route(Policy(("wol", data["mac"])), destination=destination)
+        if device.type == "lg-webos" and self._lg:
+            endpoint = lg_webos.destination(device.endpoint)
+            volume = data.get("uri") in ("ssap://audio/volumeUp", "ssap://audio/volumeDown")
+            return _Route(Policy(("lg", endpoint), volume), lg=self._lg[endpoint])
         if device.type not in ("generic-http", "denon", "roku"):
             return _Route(Policy())
 
@@ -117,7 +133,7 @@ class DeviceRouter:
                     self._receivers[group] = Receiver(
                         host, port=port, adaptive_pacing=pacing, mode=mode)
                 policy = Policy(group, native in ("MVUP", "MVDOWN"))
-                return _Route(policy, self._receivers[group], native)
+                return _Route(policy, receiver=self._receivers[group], native=native)
 
         if endpoint not in self._http:
             if endpoint in self._roku:
@@ -165,6 +181,13 @@ class DeviceRouter:
             if not self.button_target(command):
                 raise ValueError("Unsupported promotion")
             return await route.owner.button_down(route.native, operation.ticket)
+        if route.lg:
+            receipt = lg_webos.Transmission()
+            try:
+                await route.lg.execute(command.data, receipt)
+            except (Exception, asyncio.CancelledError) as error:
+                return _interrupted(error, receipt.outcome == "uncertain")
+            return Result(Outcome.ACCEPTED)
         if route.receiver:
             try:
                 await route.receiver.send(route.native, int(operation.admitted_at * 1e9))
@@ -221,6 +244,7 @@ class DeviceRouter:
         """After dispatcher.close(), retire all owners even if one fails."""
         self._closed = True
         results = await asyncio.gather(
+            *(owner.close() for owner in self._lg.values()),
             *(r.close() for r in self._receivers.values()),
             *(owner.close() for owner in self._roku.values() if owner),
             *(s.aclose() for ep, s in self._http.items() if ep not in self._roku),
