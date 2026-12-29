@@ -19,10 +19,10 @@ ANCHOR = Path(__file__).with_name("lg_ssg.pem")
 PROMPTS = (("DEN-C6H", 30), ("TLS-ONLY", 30), ("START", 15))
 
 
-def confirm(fd):
+def confirm(fd, prompts=PROMPTS):
     if not os.isatty(fd):
         raise PermissionError
-    for token, seconds in PROMPTS:
+    for token, seconds in prompts:
         termios.tcflush(fd, termios.TCIFLUSH)
         end = time.monotonic() + seconds
         print(f"Enter {token} within {seconds}s", flush=True)

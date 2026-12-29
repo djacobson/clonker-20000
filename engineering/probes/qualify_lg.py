@@ -89,7 +89,7 @@ class Direct(connect):
         return exc
 
 
-async def open_ws(endpoint, context, url=None):
+async def open_ws(endpoint, context, url=None, *, server_hostname=None):
     uri = endpoint.validate(endpoint.origin + "/" if url is None else url)
     options = {}
     if endpoint.scheme == "wss":
@@ -100,6 +100,10 @@ async def open_ws(endpoint, context, url=None):
         ):
             raise PermissionError
         options["ssl"] = context
+        if server_hostname is not None:
+            if not server_hostname:
+                raise PermissionError
+            options["server_hostname"] = server_hostname
     elif endpoint.scheme != "ws" or context is not None:
         raise PermissionError
     return await Direct(
