@@ -426,9 +426,13 @@ Local send completion cannot establish delivery. Exit on failure or
 cancellation. Do not replay uncertain sends. `Failure` exposes `stage`,
 `kind` and optional numeric `code` (verification, HTTP, socket or close).
 Handle invalid arguments separately. Cancellation propagates through
-shielded retirement. Close uses an independent 650 ms budget including
+protected retirement. Close uses an independent 650 ms budget including
 the library's 400 ms timer, then abort with up to 250 ms for drain.
-Preserve primary failures. Investigate unresolved cleanup before reuse.
+A one-second outer wait covers both phases if the worker ignores its
+deadline. Repeated cancellation cannot restart this wait. A surviving
+worker remains attached to the channel with sticky `Cleanup.UNRESOLVED`,
+even if it finishes later. Keep that channel for ownership review and
+block replacement. Cleanup failure alone preserves the operation error.
 
 Read-only `channel.cleanup` starts at `Cleanup.PENDING`. After the protected
 worker finishes, `RETIRED` means local closure confirmed on the ordinary

@@ -3,11 +3,15 @@
 ## 064 — Retained LG parent and pointer
 
 [Controlled lifecycle, evidence and Pi runbook](investigations/064_LG_POINTER_LIFECYCLE.md)
-await engineering review. [063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
+include the [bounded-join correction](investigations/064_LG_POINTER_LIFECYCLE.md#engineering-review-follow-up)
+and [aiowebostv comparison](investigations/064_LG_POINTER_LIFECYCLE.md#aiowebostv-comparative-investigation)
+for PR #69. Cloud passed 92 controlled executions and 93 affected
+application regressions. Repeat the seven controlled suites on Pi after review.
+[063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
 passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
-from 92.56 to 29.28 ms with overlap. Keep drain pending review under
-[D1–D9](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-No physical child port approved. Authorize discovery separately per TV.
+from 92.56 to 29.28 ms with overlap. Keep drain pending physical coexistence under
+[D1–D15](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
+No physical child port approved. Authorize discovery, connection and overlap separately per TV.
 Standalone dual sockets only. Application dispatch, recipes and integrated
 endurance remain [later gates](decisions/CHAPTER_ROADMAP.md).
 

@@ -8,7 +8,7 @@ in 20.912 s combined, exit 0. Displayed pointer baselines returned
 to 7 descriptors, 2 sockets and zero background tasks. Initial versions
 and a separate process table are unconfirmed in the supplied screenshots.
 
-[D1–D9](../decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership)
+[D1–D15](../decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership)
 govern this work. David approved investigating overlap while retaining
 drain temporarily (D5), eight provisional requests (D6), structured
 Channel cleanup (D7), termination **and** retirement barriers (D8)
@@ -18,10 +18,10 @@ new pairing or private configuration changes.
 
 ## Which dependency does the drain protect?
 
-**Recommendation for review.** Remove the blanket drain for independent
+**Approved direction (D10).** Remove the blanket drain for independent
 requests once the targeted equipment comparison below confirms coexistence.
 There is no remaining Linux reply-routing justification. Keep the current
-default until review. Preserve actual command dependencies, including the
+default until physical qualification. Preserve actual command dependencies, including the
 minimum wait after launch. Do not start a second scheduler.
 
 * **Source inference.** The [first adapter c22b135](https://github.com/djacobson/clonker-10000/commit/c22b135)
@@ -44,7 +44,7 @@ minimum wait after launch. Do not start a second scheduler.
 * **External contracts and examples.** [Connect SDK MouseControl](https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/master/src/com/connectsdk/service/capability/MouseControl.java)
   separates connection from click/move. Its [WebOSTVService.connectMouse](https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/master/src/com/connectsdk/service/WebOSTVService.java#L1487)
   issues a service request and constructs a mouse socket from the callback.
-  [aiowebostv](https://github.com/home-assistant-libs/aiowebostv/blob/main/aiowebostv/webos_client.py#L486)
+  [aiowebostv](https://github.com/home-assistant-libs/aiowebostv/blob/0a31e797641370a5f19b9d9c2f30450847d2e57b/aiowebostv/webos_client.py#L486)
   requests INPUT_SOCKET using ordinary futures. Its connect handler starts
   the main reader, opens input and then subscribes. This example doesn't
   test pending-launch overlap. These are implementation references.
@@ -78,7 +78,7 @@ adapter readiness check. No dispatcher or recipe changes here.
 
 [Channel contract and example](../../docs/NETWORKING_API.md#direct-websockets)
 and [transport](../../clonker/net/websocket.py). Cleanup is read-only,
-PENDING until the shielded worker terminates. RETIRED and ABORTED require
+PENDING until the worker terminates or its outer wait expires. RETIRED and ABORTED require
 wait_closed and CLOSED. The latter identifies explicit protective abort.
 Peer code and closed_normally remain separate, including peer 1011 with
 confirmed local retirement. No inference about the peer's resources.
@@ -131,6 +131,171 @@ ticket, late IDs are ignored. An interrupted control send fences the pair.
   barrier across configuration changes, pairing and [shutdown](046_APPLICATION_LIFECYCLE.md).
   Creating a different adapter is no recovery procedure.
 
+## Engineering review follow-up
+
+Reviewed PR #69 at `843b811247f643510a533ec073e829446cf85c37`.
+David approved D10–D15. Remove independent discovery drain **after**
+physical coexistence qualification (D10). Investigate preparation during
+recipe waits without changing eligibility, ordering or minimum settling
+times (D11). Approve read-only Channel.cleanup (D12). Provisionally retain
+two seconds for operations and subordinate shutdown (D13). Retain healthy
+connections without arbitrary idle expiry or client heartbeat (D14).
+Require separate authorization for discovery, connection and overlap
+(D15). No physical port or drain change. No recipe integration.
+
+### Cancellation and ownership findings
+
+**A — confirmed direct wait gap.** Before correction, an injected child
+held after discovery swallowed cancellation. In a separate case a worker
+paused after real close during a failed button send. The caller was still
+waiting after 500 and 400 ms respectively with test join budgets of 80
+and 60 ms. Releasing the injection allowed progress. The previous gather
+loop kept shielding across cancellation. Neither the original operation
+timeout nor stop's separate event wait could terminate it. The same
+unbounded pattern existed on parent exit and around the protected close
+worker. No evidence of a production TV hang from these tests.
+
+**Correction.** One internal wait in [websocket.py](../../clonker/net/websocket.py)
+uses asyncio.wait with remaining absolute loop time. It forwards no
+cancellation, never extends the deadline and returns interruption to the
+owner. Account for pending tasks synchronously before propagating caller
+cancellation. Preserve primary failures when cleanup alone fails. The
+caller can spend extra time in cleanup after its operation deadline.
+A timed-out prepare now raises TimeoutError even with a stubborn child.
+
+* Failed preparation and interrupted transmission share _stop_child.
+  Two seconds maximum per direct join. On shutdown, operation completion
+  and child join **share** one two-second deadline. The parent session
+  joins its owner with at most three seconds for that work plus sequential
+  parent retirement. Concurrent paths may finish earlier. These are
+  event-loop wait limits, not real-time guarantees or thread termination.
+* Normal close and protective abort retain 650 and 250 ms. An independent
+  one-second outer limit covers both and scheduling margin if a worker
+  swallows cancellation. A survivor stays attached to its channel with
+  UNRESOLVED and a result collector. Late completion never clears the
+  latch. This also applies to the failed-upgrade drain. No retry, security
+  or destination changes.
+
+**B — concurrency.** No successful stale replacement was demonstrated
+before the fix. A preparation that ignored cancellation could, however,
+continue after its caller stopped wanting it. Revoke the readiness future
+before joining. Check it before dialing and before publishing. An abandoned
+registration cannot hand off a session. Revoke a warm handle immediately
+on interruption or parent invalidation. Cancel its receiver even if another
+operation blocks shutdown. The sender signals completion before joining
+the receiver, which in turn must finish its send barrier before closing.
+A child that outlives its join may still have borrowed writer admission.
+Fence the parent before releasing the lock. Waiting writers recheck the
+generation. Never admit a successor on the strength of a timeout.
+
+Parent loss interrupts operations and resolves pending tickets. A cancelled
+operation barrier retains the session, a missed task join retains the task,
+and unconfirmed channel cleanup retains the channel. Adapter.unresolved
+reports the affected roles. A clean descriptor sample cannot override
+those references. Sessions with confirmed retirement still permit a fresh
+independent intent. No replay. Directly awaited code that never yields
+cannot be preempted by asyncio. A task that deliberately ignores cancellation
+can outlive a bound and require operator review or process shutdown.
+
+**C — confirmed collection gap.** Injecting RuntimeError into an established
+child receiver and then replacing it produced “Task exception was never
+retrieved” on the reviewed head. Waiting for completion alone did not
+consume the exception. Register collectors on creation for parent and
+maintenance tasks, including late failures. The session's bounded-storage
+maintenance_failures counter records exceptional task exits without
+retaining error text. The initial requester can still observe its setup
+exception. Cleanup disposition remains independent.
+
+**D — deterministic coverage.** Six added lifecycle cases cover stalled
+preparation with cancellation or parent loss, actual operation expiry,
+repeated cancellation during blocked child cleanup, maintenance failure
+before reuse, stalled parent exit and a late close-worker exception.
+Shortened test limits keep survivors observable until explicit release.
+The close-worker injections finished real socket closure first. They
+reproduce reporting and wait failures, not descriptor leaks. Existing
+cases retain loss during a held send on both roles, repeated cancellation
+at session exit, stale IDs and generations, unresolved replacement refusal
+and confirmed protective-abort reuse.
+
+## aiowebostv comparative investigation
+
+Read-only review of [home-assistant-libs/aiowebostv](https://github.com/home-assistant-libs/aiowebostv/tree/0a31e797641370a5f19b9d9c2f30450847d2e57b)
+at `0a31e797641370a5f19b9d9c2f30450847d2e57b`.
+Reviewed the [README](https://github.com/home-assistant-libs/aiowebostv/blob/0a31e797641370a5f19b9d9c2f30450847d2e57b/README.md),
+[client](https://github.com/home-assistant-libs/aiowebostv/blob/0a31e797641370a5f19b9d9c2f30450847d2e57b/aiowebostv/webos_client.py),
+[tests](https://github.com/home-assistant-libs/aiowebostv/blob/0a31e797641370a5f19b9d9c2f30450847d2e57b/tests/test_webos_client.py)
+and selected history. Line ranges below refer to that client. No upstream
+code installed, executed or adopted. Upstream comments and commit reports
+are leads, not observations on David's sets.
+
+### Protocol and compatibility
+
+* Lines 288–299 and 364–484 send hello and fetch system information before
+  registration because some newer firmware reportedly requires that
+  ordering for metadata. Registration first tries a signed manifest,
+  then merges permissions and tries unsigned on error. A PROMPT gets
+  a separate 130 s wait. A registered frame can omit a replacement key.
+  Handshake parsing checks text, object and type and normalizes absent
+  or null payload. See [webOS 26 fix](https://github.com/home-assistant-libs/aiowebostv/commit/2eff739),
+  tests 205–527 including both manifests, null payload and denial.
+  Clonker's fixed manifests, explicit pairing, bounded prompt and stored
+  key checks remain appropriate. Do not generalize permissive responses
+  or initiate another registration.
+* [Boot report #798](https://github.com/home-assistant-libs/aiowebostv/commit/c23ef3e)
+  describes a 400 registration refusal during startup with a valid key.
+  Upstream distinguishes that from prompt rejection so its host can
+  reconnect. [#783](https://github.com/home-assistant-libs/aiowebostv/commit/1a2dc81)
+  reports TCP acceptance on 3000 without a completed upgrade after power-on.
+  These are useful additional diagnostic hypotheses beyond the historical
+  send stall, stack and TLS allocation signatures. Neither identifies
+  the cause of a Clonker failure or justifies clearing its key latch.
+* Lines 719–783 and 1078–1105 ignore malformed JSON, nonobjects and
+  unsuitable IDs, distinguish an explicit 404 service error and accept
+  returnValue, subscribed or subscription as success indicators.
+  Current-channel updates can themselves carry failure when a broadcast
+  ends (947–971). Clonker fences corrupt streams, rejects ambiguous
+  objects and accepts a correlated discovery without returnValue for
+  historical compatibility. Upstream's [fake TV](https://github.com/home-assistant-libs/aiowebostv/blob/0a31e797641370a5f19b9d9c2f30450847d2e57b/tests/conftest.py#L239)
+  returns true. That fixture cannot settle which forms physical sets send.
+
+### Ownership, discovery and delivery
+
+| Area | Upstream evidence | Clonker assessment |
+|---|---|---|
+| Receive and ordering | Lines 646–783, 1019–1076. A sole control reader resolves ID futures and fans subscriptions to callback queues. Reserve before send, delete in finally. A 20 s response timer starts after send. Initial subscriptions overlap. No equivalent eight-ticket admission or fair cross-role writer found. | Equivalent basic correlation. Keep eight and absolute admission-through-response deadlines. No callback queues needed. |
+| Preparation | Lines 485–531, 646–674. Start main reader, publish main handle, request INPUT_SOCKET through ordinary correlation, open returned socketPath, then collect initial state and subscriptions before reporting connected. [#423](https://github.com/home-assistant-libs/aiowebostv/commit/7af2bea) extracted the input helper. | No explicit pending drain. Normal startup implicitly sequences discovery ahead of the initial workload. No reviewed test or history isolated discovery or child open against an outstanding launch, competing status or menu focus. No evidence either way of physical interference. |
+| Input | Lines 773–783, 1201–1221. Warm second socket, receive loop for liveness, send_str with identical button text and blank terminator. | Equivalent framing and lack of acknowledgement. Keep validation and local/uncertain receipts. Upstream maps send errors to exceptions without a comparable delivery record. No automatic button replay found. |
+| Lifetime | Lines 177–253, 546–692. Shared connect result survives waiter cancellation. After setup FIRST_COMPLETED on either reader retires both. Pending requests fail on main loss. Disconnect cancellation leaves cleanup running. | Clonker owns a session explicitly and preserves healthy control on child loss. Dropping both simplifies recovery but disrupts outstanding work and adds registration latency. |
+| Shutdown | [#806](https://github.com/home-assistant-libs/aiowebostv/commit/c3a163d) closes before cancelling reads due to aiohttp behavior. [#811](https://github.com/home-assistant-libs/aiowebostv/commit/0c1a61b) limits close waits to 1 s and task closeout to 5 s, cancels survivors. Tests 1343–1378 cover slow callbacks. [#819](https://github.com/home-assistant-libs/aiowebostv/commit/6b83d5b) distinguishes caller cancellation. | Waiting on a task separately from its result is simple. A timeout plus cancel alone cannot meet D8. No equivalent sticky retirement evidence found. Keep transport-specific shutdown ordering. |
+| TLS and routing | Lines 301–362 and 485–494. aiohttp ssl=False, WSS first with remembered scheme and alternate-scheme fallback, direct use of returned URL. Debug logging includes URIs and messages. | No verified SSG service identity or equivalent configured-host and reviewed-port binding. Reject fallback, raw logs and unchecked URLs. Distinguish setup retries from command replay. No perpetual reconnect loop found in this client. |
+
+### Recommendations for review
+
+* **Useful protocol knowledge / potential reliability improvement.**
+  Add boot phase versus settled-TV context to future authorized observations
+  if registration fails. Low effort, could avoid mistaking a transient
+  refusal for a revoked key. Require independent evidence before any
+  error classification change. Keep explicit operator control.
+* **Potential simplification / already equivalent.** One correlated
+  discovery request and a separate input reader suffice. Keep the existing
+  split. No new machinery or cost. A dedicated subscription system or
+  sharing startup between unrelated callers adds ownership complexity
+  without a current consumer.
+* **Uncertain, requires qualification.** Measure preparation during a
+  real wait under D11 after D15 gates. Modest experiment cost. Potential
+  latency benefit without advancing eligibility. Compare cold and warm
+  controls, and include an intervening independent action. No current
+  reason to add hello, system metadata or a manifest negotiation path.
+* **Inappropriate for this remote.** Always-on state tracking and eager
+  dual open suit a continuously subscribed automation host. Clonker would
+  pay setup, battery and traffic costs even for control-only use.
+  [#834](https://github.com/home-assistant-libs/aiowebostv/commit/85ebd5b)
+  reports PONG delays over three seconds during launch or playback,
+  prompting an increase from 5 to 10 s heartbeat. This concerns liveness,
+  not discovery interference. Retain passive receive and native pong.
+  Investigate silent loss only if measured. No upstream-derived behavior
+  change is requested or implemented here.
+
 ## Controlled evidence
 
 [Lifecycle suite](../probes/test_lifecycle.py) reuses the simulated LG
@@ -164,7 +329,7 @@ CONFIG changes when integrated, subject to explicit quiescence. No 10/25 s
 timer or periodic polling. Measure longer idle, half-open paths, battery
 and memory under actual workloads before choosing any expiry.
 
-All 15 lifecycle and 13 discovery cases restored seven descriptors, the
+On the original PR head all 15 lifecycle and 13 discovery cases restored seven descriptors, the
 same two sockets and zero background tasks. Short-term restoration only.
 Keep [055 plateau evidence](055_TRANSPORT_CLOSEOUT.md) and investigate the
 105.47 ms Pi gap independently. One cloud qualify_025 connect callback
@@ -188,7 +353,7 @@ do
 done
 ```
 
-Passed 15, 13, 16, 7, 1, 8, 26 respectively (86 executions including
+Original PR head passed 15, 13, 16, 7, 1, 8, 26 respectively (86 executions including
 fresh replay) in 6.453, 0.851, 1.838, 2.367, 0.282, 1.909 and 3.589 s.
 Also ran the supported bounded_send example on local WS.
 
@@ -201,6 +366,32 @@ PYTHONPATH=.:engineering/probes timeout -k 5 480 python -B -W error::ResourceWar
 timeout -k 5 120 python -sB -m engineering.probes.browser_048
 PYTHONPATH=.:engineering/probes timeout -k 5 180 python -B -W error::ResourceWarning -m unittest -v engineering.probes.qualify_{046,047,048,049}
 ```
+
+### Follow-up cloud results
+
+Same isolated environment and commands above. Replayed affected application
+suites 046–049 and Chromium. The 390-case figure above belongs to the
+initial implementation.
+
+| Non-interactive process | Passes | Seconds |
+|---|---:|---:|
+| Lifecycle including six new cases | 21/21 | 7.266 |
+| Discovery | 13/13 | 0.802 |
+| LG simulation | 16/16 | 2.033 |
+| TLS identity | 7/7 | 2.741 |
+| Fresh-process TLS replay | 1/1 | 0.357 |
+| Native TLS/WSS | 8/8 | 1.969 |
+| Registration and pairing | 26/26 | 4.158 |
+| Affected application suites | 93/93 | 21.274 |
+
+Seven LG/transport suites passed 92/92 executions including the replay.
+Chromium 156.0.8078.79 exited 0. All 21 lifecycle, 13 discovery and 16
+displayed registration drains returned to seven descriptors, two socket
+identities and zero background tasks. Expected negative diagnostics only
+on corrected runs. No ResourceWarning or uncollected task diagnostic.
+Drain 57.35 ms versus overlap 3.79 ms with 19 ticks each. Ten TCP
+exchanges and reuse took 2.083 s WS and 2.094 s WSS. No endurance
+or physical inference. The historical Pi scheduling gap remains open.
 
 ## Proposed isolated Pi qualification
 
@@ -255,7 +446,7 @@ echo "controlled exit $?"
 pgrep -af '[e]ngineering.probes.test_' || true
 ```
 
-Capture versions, revision, exit 0, seven OK counts above, timing, ticks,
+Capture versions, revision, exit 0, seven OK counts (21, 13, 16, 7, 1, 8, 26), timing, ticks,
 restored identities, warnings and process check. Resolve deviations before
 any other gate. No automatic physical step.
 
@@ -321,8 +512,8 @@ requires review. No returned authority is dialed or added to the allowlist.
 
 ## Owner decisions and further experiments
 
-Review the barrier and budgets, pending drain removal, retained-session
-policy and separate discovery gates. Keep both physical child ports
+Review the bounded-join correction and the proposed physical procedures.
+D10–D15 establish the direction. No equipment execution is authorized here. Keep both physical child ports
 disabled pending evidence and explicit decisions. Later **interactive**
 equipment comparisons are design proposals only, with no executable
 command or confirmation gate yet. Require new review and authorization

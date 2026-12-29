@@ -21,7 +21,9 @@ import re
 import ssl
 import sys
 
-from clonker.net.websocket import Cleanup, Failure, open_channel
+from clonker.net.websocket import (
+    Cleanup, Failure, _RETIRE_LIMIT, _collect, _wait_retirement, open_channel,
+)
 
 ANCHOR = Path(__file__).with_name("lg_ssg.pem")
 HOSTNAME = "LGE TV SSG"
@@ -227,18 +229,18 @@ async def _owned(owner, role, uri, deadline, options):
                 owner._unresolved[role] = channel
 
 
-async def _join(task):
-    """Finish an owned task even across repeated caller cancellation."""
-    result = asyncio.gather(task, return_exceptions=True)
-    interrupted = False
-    while not result.done():
-        try:
-            await asyncio.shield(result)
-        except asyncio.CancelledError:
-            interrupted = True
+async def _join(owner, task, role, deadline):
+    """Latch ownership before returning an error or propagating cancellation."""
+    interrupted = await _wait_retirement(task, deadline)
+    error = None
+    if not task.done():
+        owner._unresolved[role] = task
+        error = SessionError("Owner unresolved")
+    elif not task.cancelled():
+        error = task.exception()
     if interrupted:
         raise asyncio.CancelledError
-    return result.result()[0]
+    return error
 
 
 class Adapter:
@@ -284,6 +286,8 @@ class Adapter:
     async def _serve(self, deadline, ready):
         try:
             async with self.registered() as channel:
+                if ready.cancelled():
+                    return
                 session = _Session(self, channel, self.generation, self._device.endpoint, deadline)
                 ready.set_result(session)
                 try:
@@ -301,6 +305,8 @@ class Adapter:
         _check_time(deadline)
         ready = asyncio.get_running_loop().create_future()
         task = asyncio.create_task(self._serve(deadline, ready))
+        # Also retrieve a late failure if the session exits before this task.
+        task.add_done_callback(_collect)
         try:
             async with asyncio.timeout_at(deadline):
                 session = await asyncio.shield(ready)
@@ -312,10 +318,13 @@ class Adapter:
         finally:
             primary = sys.exception()
             if not ready.done():
+                ready.cancel()
                 task.cancel()
             elif ready.result() is not None:
                 ready.result().invalidate()
-            error = await _join(task)
+            # Subordinate stop and parent transport retirement are sequential.
+            limit = asyncio.get_running_loop().time() + _JOIN_LIMIT + _RETIRE_LIMIT
+            error = await _join(self, task, "reader", limit)
             if primary is None and isinstance(error, Exception):
                 raise error
 
@@ -386,6 +395,7 @@ class _Session:
         self.reader = asyncio.current_task()
         self.pointer = None
         self.maintenance = None
+        self.maintenance_failures = 0
         self.sending = None
         self.last_use = self.parent_activity = self.pointer_activity = None
         self.unsolicited = 0
@@ -410,22 +420,43 @@ class _Session:
             done.set()
 
     async def stop(self):
+        deadline = asyncio.get_running_loop().time() + _JOIN_LIMIT
         try:
-            async with asyncio.timeout(_JOIN_LIMIT):
+            async with asyncio.timeout_at(deadline):
                 for done in tuple(self.operations.values()):
                     await done.wait()
-                if self.maintenance:
-                    self.maintenance.cancel()
-                    await asyncio.wait((self.maintenance,))
-        except TimeoutError:
-            # A non-cooperative operation cannot donate its ownership slot.
+            if self.maintenance:
+                await self._stop_child(deadline)
+                if not self.maintenance.done():
+                    raise SessionError("Maintenance unresolved")
+        except (TimeoutError, asyncio.CancelledError) as error:
             self.owner._unresolved["operations"] = self
+            if isinstance(error, asyncio.CancelledError):
+                raise
             raise SessionError("Operations unresolved") from None
+
+    async def _stop_child(self, deadline=None):
+        worker = self.maintenance
+        self.pointer = None
+        if not worker.done() and not worker.cancelling():
+            worker.cancel()
+        if deadline is None:
+            deadline = asyncio.get_running_loop().time() + _JOIN_LIMIT
+        try:
+            await _join(self.owner, worker, "maintenance", deadline)
+        finally:
+            # An unfinished discovery may still hold borrowed writer admission.
+            if not worker.done():
+                self.invalidate()
 
     def invalidate(self):
         if not self.active:
             return
         self.active = False
+        # Do not strand an idle receiver if another operation refuses to stop.
+        if self.pointer is not None:
+            self.pointer = None
+            self.maintenance.cancel()
         current = asyncio.current_task()
         if current is not self.reader:
             self.reader.cancel()
@@ -518,24 +549,27 @@ class _Session:
     async def child(self, deadline, *, _overlap=False):
         """Controlled discovery and one direct upgrade. No retained endpoint."""
         with self._operation():
-            async with self._child(deadline, _overlap, False) as channel:
+            async with self._child(deadline, _overlap) as channel:
                 yield channel
 
     @asynccontextmanager
-    async def _child(self, deadline, overlap, locked):
+    async def _child(self, deadline, overlap, ready=None):
         if self.owner._unresolved:
             raise SessionError("Retirement unresolved")
         if self.attempt is not None:
             raise SessionError("Pointer busy")
         attempt = self.attempt = next(_sequence)
         try:
-            body = await self._request(_POINTER, deadline, drain=not overlap, locked=locked)
+            body = await self._request(_POINTER, deadline, drain=not overlap,
+                                       locked=ready is not None)
             uri = _pointer_uri(body.get("socketPath"), self.host, self.secure)
             options = {}
             if self.secure:
                 async with asyncio.timeout_at(deadline):
                     options.update(context=await asyncio.to_thread(_trust), server_hostname=HOSTNAME)
             self.check(deadline)
+            if ready is not None and ready.cancelled():
+                raise SessionError("Pointer retired")
             async with _owned(self.owner, "pointer", uri, deadline, options) as child:
                 self.check(deadline)
                 if self.attempt != attempt or not child.is_open:
@@ -547,7 +581,9 @@ class _Session:
     async def _maintain(self, ready, deadline, overlap):
         """Own the child scope from discovery through the last local write."""
         try:
-            async with self._child(deadline, overlap, True) as child:
+            async with self._child(deadline, overlap, ready) as child:
+                if ready.cancelled():
+                    return
                 self.pointer = child
                 ready.set_result(child)
                 try:
@@ -570,6 +606,10 @@ class _Session:
             if not ready.done():
                 ready.set_result(None)
 
+    def _collected(self, worker):
+        if not worker.cancelled() and worker.exception() is not None:
+            self.maintenance_failures += 1
+
     async def _prepare(self, deadline, overlap):
         self.check(deadline)
         if self.pointer is not None and self.pointer.is_open:
@@ -580,6 +620,7 @@ class _Session:
         # borrows that admission for discovery and owns all child reads.
         ready = asyncio.get_running_loop().create_future()
         worker = self.maintenance = asyncio.create_task(self._maintain(ready, deadline, overlap))
+        worker.add_done_callback(self._collected)
         try:
             child = await asyncio.shield(ready)
             if child is None:
@@ -590,8 +631,8 @@ class _Session:
                 raise SessionError("Pointer retired")
             return child
         except BaseException:
-            worker.cancel()
-            await _join(worker)
+            ready.cancel()
+            await self._stop_child()
             raise
 
     async def prepare(self, deadline, *, _overlap=False):
@@ -624,8 +665,7 @@ class _Session:
                 except BaseException:
                     finished.set()
                     self.sending = None
-                    self.maintenance.cancel()
-                    await _join(self.maintenance)
+                    await self._stop_child()
                     raise
                 finally:
                     self.sending = None

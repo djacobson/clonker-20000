@@ -210,7 +210,7 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
 
 1. **D1.** One LG owner per destination, one registered parent reader
    and ordered writes. Correlate requests within a generation. Drain
-   earlier requests before cold discovery pending review of overlap.
+   earlier requests before cold discovery pending physical qualification (D10).
    A reply proves neither equipment state nor menu readiness.
 2. **D2.** Bind the child to the configured IPv4 address, matching scheme
    and explicitly reviewed ports independent of the parent port. Apply
@@ -226,7 +226,7 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
    implementation with automated regressions where practical.
 5. **D5.** David authorized qualifying overlap to eliminate unnecessary
    serialization while preserving command dependencies. Drain remains
-   temporary through engineering review.
+   temporary under D10.
 6. **D6.** Keep eight outstanding requests provisionally. Require evidence
    before tuning capacity.
 7. **D7.** Expose read-only local cleanup evidence on Channel independently
@@ -236,7 +236,20 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
 9. **D9.** Prepare separately authorized discovery-only gates on both TVs.
    Limit endpoint evidence to scheme, configured-host match and port.
    Stop before connecting to any unreviewed child.
+10. **D10.** David approved removing blanket drain for independent
+    discovery once physical coexistence is qualified. Keep it until then.
+    Retain actual command dependencies.
+11. **D11.** Investigate preparing the pointer during an existing recipe
+    wait. Preserve eligibility, ordering and minimum settling times.
+12. **D12.** Approve the structured, read-only
+    [Channel.cleanup contract](../../docs/NETWORKING_API.md#direct-websockets).
+13. **D13.** Provisionally allow two seconds for operations and subordinate
+    shutdown together. Record unresolved ownership before returning from
+    a bounded join. Parent transport retirement follows separately.
+14. **D14.** Retain healthy sessions without arbitrary idle expiry or client
+    heartbeat. Require measurements before adding policy.
+15. **D15.** Require separate authorization per television and stage for
+    discovery, connection and overlap qualification. No port approval here.
 
-[Controlled lifecycle](../investigations/064_LG_POINTER_LIFECYCLE.md)
-implements standalone ownership. Review overlap, operational budgets,
-retention and actual ports separately.
+[Controlled lifecycle and cancellation review](../investigations/064_LG_POINTER_LIFECYCLE.md#engineering-review-follow-up)
+covers standalone ownership. Application integration remains separate.

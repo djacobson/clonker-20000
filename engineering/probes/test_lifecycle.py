@@ -397,3 +397,179 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(receipt.outcome, "uncertain")
                 self.assertTrue(peer.buttons.empty())
                 self.assertEqual(peer.uris, [POINTER])
+
+    async def test_stubborn_prepare(self):
+        for loss in (False, True):
+            entered, release = asyncio.Event(), asyncio.Event()
+            original = lg._Session._request
+
+            async def stalled(session, *args, **kwargs):
+                result = await original(session, *args, **kwargs)
+                entered.set()
+                while not release.is_set():
+                    try:
+                        await release.wait()
+                    except asyncio.CancelledError:
+                        pass
+                return result
+
+            async with self.pair() as (peer, owner):
+                with patch.object(lg, "_JOIN_LIMIT", .08), patch.object(lg._Session, "_request", stalled):
+                    try:
+                        async with owner.session(end()) as session:
+                            task = asyncio.create_task(session.prepare(end()))
+                            await entered.wait()
+                            if loss:
+                                await peer.parent.close(1011)
+                            else:
+                                task.cancel()
+                            try:
+                                done, _ = await asyncio.wait({task}, timeout=.5)
+                                self.assertIn(task, done)
+                                with self.assertRaises(lg.SessionError if loss else asyncio.CancelledError):
+                                    await task
+                                self.assertTrue(owner.unresolved)
+                                self.assertFalse(session.maintenance.done())
+                            finally:
+                                release.set()
+                                await asyncio.gather(task, session.maintenance, return_exceptions=True)
+                    except lg.SessionError:
+                        self.assertIn("operations", owner.unresolved)
+                    self.assertIsNone(session.pointer)
+                    self.assertEqual(peer.targets, ["/"])
+                    with self.assertRaises(lg.SessionError):
+                        async with owner.session(end()):
+                            self.fail()
+
+    async def test_failed_maintenance(self):
+        async with self.pair() as (peer, owner), owner.session(end()) as session:
+            await session.prepare(end())
+            old = session.maintenance
+            with patch.object(session.pointer, "receive", side_effect=RuntimeError("injected")):
+                await peer.child.send("next")
+                await until(old.done)
+            await session.prepare(end())
+            self.assertEqual(session.maintenance_failures, 1)
+            self.assertIsNot(old, session.maintenance)
+            self.assertEqual(peer.uris, [POINTER, POINTER])
+            self.assertIs(owner.cleanup["pointer"], Cleanup.PENDING)
+
+    async def test_stubborn_child_retirement(self):
+        release, retiring = asyncio.Event(), asyncio.Event()
+        original = websocket._close
+
+        async def stalled(ws):
+            outcome = await original(ws)
+            retiring.set()
+            await release.wait()
+            return outcome
+
+        async def send(message, deadline):
+            raise RuntimeError("primary")
+
+        async with self.pair() as (peer, owner), owner.session(end()) as session:
+            await session.prepare(end())
+            with patch.object(session.pointer, "send", send), patch.object(websocket, "_close", stalled), \
+                    patch.object(lg, "_JOIN_LIMIT", .06):
+                operation = asyncio.create_task(session.button("UP", end()))
+                await retiring.wait()
+                try:
+                    for _ in range(3):
+                        operation.cancel()
+                        await asyncio.sleep(0)
+                    done, _ = await asyncio.wait({operation}, timeout=.4)
+                    self.assertIn(operation, done)
+                    with self.assertRaises(asyncio.CancelledError):
+                        await operation
+                    self.assertTrue(owner.unresolved)
+                    self.assertFalse(session.maintenance.done())
+                    with self.assertRaises(lg.SessionError):
+                        await session.prepare(end())
+                finally:
+                    release.set()
+                    await asyncio.gather(operation, session.maintenance, return_exceptions=True)
+
+    async def test_stalled_parent(self):
+        release = asyncio.Event()
+
+        async def stuck(session):
+            try:
+                await asyncio.Future()
+            except asyncio.CancelledError:
+                await release.wait()
+
+        async with self.pair() as (peer, owner):
+            with patch.object(lg._Session, "read", stuck), patch.object(lg, "_JOIN_LIMIT", .05), \
+                    patch.object(lg, "_RETIRE_LIMIT", .05):
+                try:
+                    with self.assertRaisesRegex(lg.SessionError, "Owner unresolved"):
+                        async with owner.session(end()) as session:
+                            pass
+                    self.assertIn("reader", owner.unresolved)
+                    self.assertFalse(session.reader.done())
+                    with self.assertRaises(lg.SessionError):
+                        await session.button("UP", end())
+                finally:
+                    release.set()
+                    await session.reader
+            with self.assertRaises(lg.SessionError):
+                async with owner.session(end()):
+                    self.fail()
+            self.assertEqual(peer.registrations, 1)
+
+    async def test_late_close_worker(self):
+        original = websocket._close
+        release = asyncio.Event()
+
+        async def stalled(ws):
+            await original(ws)
+            await release.wait()
+            raise RuntimeError("late")
+
+        async with self.pair() as (peer, owner):
+            with patch.object(websocket, "_close", stalled), patch.object(websocket, "_RETIRE_LIMIT", .2):
+                try:
+                    with self.assertLogs(websocket.__name__), self.assertRaisesRegex(ValueError, "primary"):
+                        async with owner.registered() as channel:
+                            raise ValueError("primary")
+                    self.assertIs(channel.cleanup, Cleanup.UNRESOLVED)
+                    self.assertIn("parent", owner.unresolved)
+                    self.assertFalse(channel._unresolved_worker.done())
+                finally:
+                    release.set()
+                    await until(channel._unresolved_worker.done)
+            self.assertIs(channel.cleanup, Cleanup.UNRESOLVED)
+            with self.assertRaises(lg.SessionError):
+                async with owner.session(end()):
+                    self.fail()
+            self.assertEqual(peer.registrations, 1)
+
+    async def test_prepare_deadline(self):
+        release = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        async def stalled(*args, **kwargs):
+            try:
+                await asyncio.Future()
+            except asyncio.CancelledError:
+                cancelled.set()
+                await release.wait()
+                raise RuntimeError("late failure")
+
+        async with self.pair() as (peer, owner), owner.session(end()) as session:
+            with patch.object(session, "_request", stalled), patch.object(lg, "_JOIN_LIMIT", .08):
+                operation = asyncio.create_task(session.prepare(end(.1)))
+                try:
+                    await asyncio.wait_for(cancelled.wait(), 1)
+                    done, _ = await asyncio.wait({operation}, timeout=.5)
+                    self.assertIn(operation, done)
+                    with self.assertRaises(TimeoutError):
+                        await operation
+                    self.assertIn("maintenance", owner.unresolved)
+                    self.assertFalse(session.active)
+                    self.assertFalse(peer.uris)
+                finally:
+                    release.set()
+                    await until(session.maintenance.done)
+                await until(lambda: session.maintenance_failures == 1)
+                self.assertIn("maintenance", owner.unresolved)

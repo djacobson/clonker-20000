@@ -120,18 +120,40 @@ async def _aborted(ws):
     return Cleanup.ABORTED
 
 
+# Independent outer bound if a close operation suppresses its own timeout.
+_RETIRE_LIMIT = 1.0
+
+
+async def _wait_retirement(task, deadline):
+    """Wait without forwarding cancellation or resetting the absolute limit.
+
+    The owner checks task.done(), accounts for survivors and only then
+    propagates caller cancellation. asyncio.wait never joins on timeout.
+    """
+    interrupted = False
+    clock = asyncio.get_running_loop().time
+    while not task.done() and (remaining := deadline - clock()) > 0:
+        try:
+            await asyncio.wait((task,), timeout=remaining)
+        except asyncio.CancelledError:
+            interrupted = True
+    return interrupted
+
+
+def _collect(task):
+    if not task.cancelled():
+        task.exception()
+
+
 async def _retire(channel, operation):
     worker = asyncio.create_task(operation)
-    interrupted = False
-    while not worker.done():
-        try:
-            await asyncio.shield(worker)
-        except asyncio.CancelledError:
-            if not worker.cancelled():
-                interrupted = True
-        except Exception:
-            break
-    if worker.cancelled() or worker.exception() is not None:
+    deadline = asyncio.get_running_loop().time() + _RETIRE_LIMIT
+    interrupted = await _wait_retirement(worker, deadline)
+    if not worker.done():
+        channel._unresolved_worker = worker
+        worker.add_done_callback(_collect)
+        channel._cleanup = Cleanup.UNRESOLVED
+    elif worker.cancelled() or worker.exception() is not None:
         channel._cleanup = Cleanup.UNRESOLVED
     else:
         channel._cleanup = worker.result()
