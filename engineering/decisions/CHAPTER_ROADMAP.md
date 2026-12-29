@@ -62,12 +62,14 @@ passed controlled Pi and both quiet physical dual-socket gates. David approved
 passed on both models. [068](../investigations/068_COEXISTENCE.md#owner-closeout)
 confirmed independent cold and warm overlap. [069](../investigations/069_VINES.md)
 retires the drain. [070](../investigations/070_PICTURE.md#owner-pi-closeout)
-qualified both published cycles on Pi loopback. [071](../investigations/071_APPLICATION.md)
-integrates the full application. Physical cycles and integrated endurance
-remain open, including historical Gremlin workloads.
+qualified both published cycles on Pi loopback. [071](../investigations/071_APPLICATION.md#owner-pi-closeout)
+qualified the full application on Pi loopback. [Physical cycles and integrated endurance](../investigations/072_DANCE.md)
+passed on both TVs, closing Chapter 12 with 072. No historical Gremlin
+signature appeared in this workload. Earlier scheduling excursions remain
+open and nonblocking.
 Equipment work requires separate authorization.
 
-### Qualification evidence
+### Qualification strategy and continuing reliability work
 
 Keep results and failures separate at each level for each target.
 
@@ -96,3 +98,30 @@ controls and Flight Recorder enabled when available.
 Standalone success is necessary but insufficient. Neither transport nor
 adapter passes establish resolution. Report the exposure and limits of
 even a clean integrated run given the intermittent history.
+
+## Production observability and physical controls
+
+Begin the next chapter by reviewing migrated diagnostics and the Clonker
+10000 Flight Recorder and Failure Fingerprinter against the
+[diagnostics decision](APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics).
+Preserve useful capabilities. Identify gaps before proposing infrastructure.
+Prefer simple solutions using Linux facilities and mature libraries.
+
+Production diagnostic readiness is an owner prerequisite for integrated
+Picture Cycle qualification through physical GPIO and the Custom Action
+rotary encoder. Individual GPIO and display bring-up may proceed independently.
+Evaluate the following during the review.
+
+* Check permanent numeric diagnostic IDs and module catalogs. Assess bounded,
+  low-overhead Flight Recorder history and automatic failure snapshots that
+  preserve preceding activity. Limit persistence and SD card writes.
+* Trace physical input through Custom Action execution, dispatcher, Dumb Queue,
+  recipe steps and transport. Separate command timing from programmed waits.
+  Correlate Linux resource and scheduling evidence with the same activity.
+* Capture LG registration, parent and pointer ownership, reuse, retirement
+  and recovery. Distinguish local pointer transmission from observed TV
+  behavior. Classify failures precisely, including uncertain delivery and
+  the abandoned recipe suffix.
+* Evaluate OLED indication for incomplete Custom Actions and secure diagnostic
+  download through the existing configuration interface, preferably without
+  reboot. Qualify the diagnostics with controlled fault injection.

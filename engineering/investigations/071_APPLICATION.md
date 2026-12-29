@@ -2,11 +2,11 @@
 
 [070 owner closeout](070_PICTURE.md#owner-pi-closeout) and
 [D25–D29](../decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership)
-establish the starting point. **Cloud controlled only.** Main can now send
+establish the starting point. **Controlled cloud and Pi.** Main can now send
 LG commands. No deployment, household configuration, actual TV access,
 pairing or credential changes in this assignment.
 
-## Ownership and choices for review
+## Approved ownership policies
 
 The [application contract](../../docs/ARCHITECTURE.md#device-router)
 extends the single graph from [045](045_APPLICATION_ASSEMBLY.md) through
@@ -18,7 +18,7 @@ Replace the historical actions.fail_async queue-wide cancellation with
 D28. Keep [052's distinct failure signatures](052_LG_WEBOS.md), existing
 numeric identifiers and the qualified native networking policy.
 
-* Recommend failing closed by saved IPv4 host. Blank mixed with populated
+* Fail closed by saved IPv4 host. Blank mixed with populated
   keys blocks both. So do differing keys, invalid keys, ambiguous spelling
   or competing ports. A blank endpoint has no WebSocket identity.
   Invalid v5 documents still fail validation before publication. A
@@ -33,7 +33,7 @@ numeric identifiers and the qualified native networking policy.
   work continues. Expiry during retirement waits for cleanup and skips
   opening. A lost HTTP handler cannot cancel that join. Keep exclusion
   until take, discard, expiry or visit exit and confirmed retirement.
-  After Use Client Key, recommend allowing only the previous saved
+  After Use Client Key, allow only the previous saved
   identity until Save. A TV may invalidate it. Rejection latches on
   that owner. The browser draft never authorizes control.
 * Continue [047](047_CONFIGURATION_PERSISTENCE.md) whole-graph replacement.
@@ -46,7 +46,7 @@ numeric identifiers and the qualified native networking policy.
   before restart. Unconfirmed pairing retirement triggers the same
   protective stop. An ordinary inactive session can reopen on independent
   demand only after retirement. No replay, periodic pings or idle eviction.
-* Review the above scope, whole-graph cost and stop policy before live use.
+* David approved [D30–D35](../decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
   Retain the provisional eight-second limit. A queued HTTP response only
   confirms admission. DEBUG router records give room ID, normalized
   destination, process-local ticket, zero-based step, stage, generation,
@@ -197,3 +197,21 @@ experiments. Escalate unexplained failures before proceeding.
   RSS, CPU, tasks, sockets, outstanding work, latency and 20 ms ticks.
   Investigate growth after drain, gaps over 100 ms, late sends and release
   delays. Stop on uncertain ownership or delivery. The Gremlin remains open.
+
+## Owner Pi closeout
+
+PR #76 merged at `d83622b04f13a36aec52fd2ab10ab4cf0374be57`.
+David qualified `94ab6d9b95e601463a30460608ce65c5924880ca` on Pi
+2026-12-29 18:54:37 UTC. Revision, environment and anchor verified.
+Picture Cycle 13/13 in 10.262 s, application 16/16 in 12.365 s.
+29/29 passed and restored resources in 31 s consolidated. Zero failed
+or incomplete, no residual probes, setup and controlled exits 0.
+
+Internal pointer preparation (ms, controlled peers)
+
+* WSS 30.562, 0.034, 0.032, 0.031, 0.028, 0.027, 0.038, 0.036, 0.037, 0.037, 0.037, 0.036
+* WS 7.847, 0.034, 0.035, 0.033, 0.035, 0.030, 0.034, 0.033, 0.032, 0.033
+
+439 application ticks at 20 ms, max gap 50.157 ms, max lateness
+30.528 ms, zero gaps over 100 ms. Earlier excursions remain unexplained
+and nonblocking. [072](072_DANCE.md) supersedes the proposed physical plan.
