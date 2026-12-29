@@ -90,10 +90,13 @@ def _unique(items):
 
 # Pairing sends no stored credential. Never forward whole messages, exception
 # text, structured dumps or descriptions containing credential material.
+_SPACE_LABEL = r"(?:client[\s_-]*key|password|passphrase|secret|token|authorization|api[ _-]?key)"
+_CREDENTIAL_LABEL = rf"(?:{_SPACE_LABEL}|basic|bearer|credential|cookie|\bkey)"
+_CREDENTIAL_FIELD = re.compile(_CREDENTIAL_LABEL + r"$", re.I)
 _SENSITIVE = re.compile(
-    r"(?:client[\s_-]*key|password|passphrase|secret|token|authorization|api[ _-]?key)"
-    r"""(?=["'\s]*[:=]|\s+\S)|basic\s+[A-Za-z0-9+/]{8,}"""
-    r"|bearer\s|credential\s*[:=]|cookie|\bkey\s*[:=]|://|[A-Za-z0-9_+/=-]{32,}", re.I
+    rf"""{_CREDENTIAL_LABEL}["'\s]*[:=]"""
+    rf"|{_SPACE_LABEL}\s+\S"
+    r"|basic\s+[A-Za-z0-9+/]{8,}|bearer\s|cookie|://|[A-Za-z0-9_+/=-]{32,}", re.I
 )
 
 
@@ -104,9 +107,9 @@ def _description(msg, body):
         code = None
     detail = next((d[k] for d in fields for k in ("error", "errorText", "errorMessage")
                    if isinstance(d.get(k), str) and d[k].strip()), "")
-    names = ("client-key", "clientKey", "client_key", "password", "token")
-    secrets = [d.get(name) for d in fields for name in names]
-    if any(isinstance(v, str) and v and v in detail for v in secrets):
+    if any(isinstance(value, str) and value and value in detail
+           for d in fields for name, value in d.items()
+           if _CREDENTIAL_FIELD.search(name.strip())):
         detail = "[redacted]"
     detail = "".join(c if c.isprintable() else " " for c in detail).strip()
     if "{" in detail or "}" in detail or _SENSITIVE.search(detail):

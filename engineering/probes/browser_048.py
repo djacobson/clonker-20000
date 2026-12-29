@@ -12,6 +12,7 @@ from unittest.mock import patch
 from playwright.async_api import async_playwright, expect
 
 from clonker import admin_web, main
+from clonker.net.websocket import Failure
 from engineering.probes.qualify_033 import LG, MIXED
 from engineering.probes.qualify_046 import until
 from engineering.probes.simulated_lg import Peer, KEY
@@ -161,11 +162,26 @@ async def exercise(browser, history, peer):
         await expect(use).to_be_disabled()
         await cancel.click()
 
+    # Inject boundary failures without changing any channel deadlines.
+    for failure, expected in (
+        (Failure("open", "timeout"), "Connection failed (open timeout)"),
+        (Failure("close", "timeout"), "Pairing retirement failed (close timeout)"),
+        (TimeoutError(), ""),
+    ):
+        with patch.object(admin_web.lg_webos, "pair", side_effect=failure):
+            await pair.click()
+            await expect(progress).to_contain_text("timed out")
+            await expect(output).to_have_value(("Pairing timed out.\n" + expected).rstrip())
+            await expect(use).to_be_disabled()
+            await cancel.click()
+
     peer.decision = "timeout"
     with patch.object(admin_web.lg_webos, "APPROVAL", .2):
         await pair.click()
         await expect(progress).to_contain_text("timed out")
-        await expect(output).to_have_value("WS connected.\nPairing request sent.\nPairing timed out.")
+        await expect(output).to_have_value(
+            "WS connected.\nPairing request sent.\nPairing timed out.\n"
+            "Transport failed (receive timeout)")
         await expect(use).to_be_disabled()
         await cancel.click()
 

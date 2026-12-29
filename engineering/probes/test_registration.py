@@ -187,6 +187,20 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(status["error"], "Registration rejected by LG.")
                 self.assertEqual(status["responses"][-1], "LG response: " + expected)
 
+            for label in ("clientKey", "API_KEY", "passphrase", "Secret", "accessToken",
+                          "Authorization", "Basic", "Bearer", "credential", "cookie", "key"):
+                with self.subTest(label=label):
+                    frame = {"type": "error", label: "x7", "error": "Denied x7"}
+                    status = await self.pairing_status(endpoint)
+                    self.assertEqual(status["responses"][-1], "LG response: [redacted]")
+                    frame = dict(type="error", error="Denied x7", payload={label: "x7"})
+                    status = await self.pairing_status(endpoint)
+                    self.assertEqual(status["responses"][-1], "LG response: [redacted]")
+
+            frame = dict(type="error", error="Denied x7", payload={"reason": "x7"})
+            status = await self.pairing_status(endpoint)
+            self.assertEqual(status["responses"][-1], "LG response: Denied x7")
+
             frame = dict(id="unrelated", type="error", error="Ignore this")
             status = await self.pairing_status(endpoint)
             self.assertEqual(status["error"], "Unexpected registration")

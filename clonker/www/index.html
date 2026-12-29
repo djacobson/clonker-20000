@@ -552,7 +552,7 @@
             const lines = [...(result.responses || [])];
             if (result.state === 'timed_out')
                 lines.push('Pairing timed out.');
-            else if (result.error)
+            if (result.error)
                 lines.push(result.error);
             const output = lines.join('\n');
 
