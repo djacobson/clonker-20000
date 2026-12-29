@@ -31,7 +31,7 @@ class Pictures(Certificates, unittest.IsolatedAsyncioTestCase):
         enter = self.stack.enter_async_context
         self.stack.enter_context(patch.object(lg, "ANCHOR", self.anchor))
         self.den = await enter(Peer().run(self.servers["legacy"]))
-        self.sun = await enter(Peer().run())
+        self.sun = await enter(Peer().run(host="127.0.0.2"))
         self.stack.enter_context(patch.dict(lg._POINTER_PORTS, {
             "ws": self.sun.endpoint.port, "wss": self.den.endpoint.port}))
         self.raw = recipe()

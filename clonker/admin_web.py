@@ -96,13 +96,20 @@ def writable(path):
 class Pairing:
     """One visit-local, expiring handoff. Only take returns a credential."""
 
-    def __init__(self, endpoint):
+    def __init__(self, endpoint, requests=None):
+        self.requests = requests
+        self.graph = requests.active if requests else None
+        self.owner = lg_webos.Ownership()
+        self.retiring = self.graph is not None
         self.token = secrets.token_urlsafe()
         self.status = dict(state="connecting", session=self.token, responses=[],
                            instructions="Approve the request using your LG remote.")
         self.key = None
         self.deadline = None
+        if self.graph:
+            self.tasks = self.graph.router.begin_pairing(self.graph.dispatcher, endpoint)
         self.task = asyncio.create_task(self.run(endpoint))
+        self.task.add_done_callback(self._release)
         self.timer = asyncio.get_running_loop().call_later(60, self.cancel)
 
     def waiting(self, deadline):
@@ -112,8 +119,18 @@ class Pairing:
 
     async def run(self, endpoint):
         try:
+            if self.graph:
+                try:
+                    await self.graph.router.retire_target(self.tasks)
+                except BaseException:
+                    self.requests._fatal()
+                    raise
+                finally:
+                    self.retiring = False
+                if not self.token:
+                    return
             report = self.status["responses"].append
-            self.key = await lg_webos.pair(endpoint, self.waiting, report)
+            self.key = await lg_webos.pair(endpoint, self.waiting, report, owner=self.owner)
             report("Temporary connection retired.")
             self.status.update(state="approved")
         except lg_webos.RegistrationError as exc:
@@ -137,14 +154,31 @@ class Pairing:
         except Exception:
             self.status.update(state="failed", error="Pairing unavailable")
 
+    def _release(self, task):
+        if self.graph and task.done():
+            if self.owner.unresolved:
+                logging.getLogger(__name__).error("LG pairing cleanup unresolved: %s",
+                                                  self.owner.unresolved)
+                self.requests._fatal()
+                self.graph = None  # Keep the dispatcher fenced through shutdown.
+            elif not self.token:
+                self.graph.router.end_pairing(self.graph.dispatcher)
+                self.graph = None
+
     def cancel(self):
+        if not self.token:
+            return
         self.timer.cancel()
         self.token = self.key = None
-        self.task.cancel()
+        if not self.retiring:
+            self.task.cancel()
+        self._release(self.task)
 
     async def close(self):
         self.cancel()
-        await asyncio.gather(self.task, return_exceptions=True)
+        # A disconnected HTTP handler must not interrupt protected retirement.
+        await asyncio.wait((self.task,))
+        self._release(self.task)
 
     def report(self):
         remaining = (self.deadline or 0) - asyncio.get_running_loop().time()
@@ -198,7 +232,7 @@ class Visit:
                 return error(409, "Check configuration revision")
             if pair or (self.requests.saving and not self.requests.saving.done()):
                 return error(409, "Pairing or save in progress")
-            self.pair = Pairing(data["endpoint"])
+            self.pair = Pairing(data["endpoint"], self.requests)
             return web.json_response(self.pair.report())
 
         if data.keys() != {"session"} or not isinstance(data["session"], str):
@@ -322,6 +356,8 @@ class Visit:
         except OverflowError:
             return error(429, "Queue full. Action rejected.")
         except RuntimeError:
+            if self.pair:
+                return error(503, "Destination unavailable during LG pairing")
             return error(503, "Dispatcher unavailable")
 
         # Custom Actions must be configured to reach this point. A toggle

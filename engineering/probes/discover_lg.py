@@ -270,7 +270,7 @@ def main():
             _, target, path = sys.argv
             gate, run = "DISCOVER", discover
         device = select_device(Path(path), profile(target))
-        lg._key(device.client_key)
+        lg.valid_key(device.client_key)
         confirm(sys.stdin.fileno(), ((TARGETS[target][0], 30), (gate, 30), ("START", 15)))
         asyncio.run(run(lg.Adapter(device)))
     except Failure as exc:

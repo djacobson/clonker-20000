@@ -183,7 +183,7 @@ class Requests:
         if (visit is None or self.site is not visit or self.actual != CONFIG
                 or self.invalidated or self.conflict):
             return SaveResult("conflict")
-        if self.saving is not None and not self.saving.done():
+        if getattr(visit, "pair", None) or (self.saving is not None and not self.saving.done()):
             return SaveResult("busy")
         if not isinstance(revision, str) or revision != self.active.candidate.revision:
             return SaveResult("revision")
@@ -417,7 +417,7 @@ async def _discard(requests, dispatcher, router):
 async def _build(requests, candidate):
     router = dispatcher = None
     try:
-        router = DeviceRouter(candidate.config)
+        router = DeviceRouter(candidate.config, lg_control=True)
         dispatcher = Dispatcher(candidate.config, router)
         router.wake = dispatcher.wake
         controls = Controls(dispatcher, _feedback)
@@ -559,6 +559,7 @@ def main():
         parser.error("--config requires an absolute file path")
     logging.basicConfig(level=logging.INFO)
     _log.setLevel(settings.log_level)
+    logging.getLogger("clonker.device_router").setLevel(settings.log_level)
     return asyncio.run(_serve(settings, lan))
 
 

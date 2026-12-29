@@ -7,10 +7,11 @@
 Construct on the running loop, bind wake to Dispatcher.wake before admission
 and close after draining the dispatcher. Only the dispatcher orders work.
 Each HTTP endpoint and each receiver has one owner across all rooms.
-LG WebSocket routing is opt-in for loopback qualification only.
+Main enables saved LG destinations. Standalone probes can restrict them to loopback.
 """
 
 import asyncio
+import logging
 from dataclasses import dataclass
 
 from clonker.actions import Outcome, Policy, Result
@@ -19,11 +20,14 @@ from clonker.devices import denon, lg_webos, roku
 from clonker.devices.denon_async import Receiver
 from clonker.net import http, wake_on_lan
 
+_log = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True, slots=True)
 class _Route:
     policy: Policy
     lg: lg_webos.Commands | None = None
+    disabled: str | None = None
     receiver: Receiver | None = None
     native: str | None = None
     session: http.Session | None = None
@@ -40,6 +44,36 @@ def _host(address):
 def _endpoint(value):
     address, _, port = value.partition(":")
     return _host(address), int(port or 80)
+
+
+def _lg_owners(config, loopback):
+    """Fail closed by host before constructing any command owners."""
+    devices = {}
+    blocked = {}
+    for room in config.rooms.values():
+        for device in room.devices.values():
+            if device.type != "lg-webos" or not device.endpoint:
+                continue
+            # Normalize only to detect collisions. Never dial a repaired address.
+            host = _host(device.endpoint.partition(":")[0])
+            if loopback and host not in ("127.0.0.1", "127.0.0.2"):
+                raise ValueError("LG control restricted to loopback")
+            try:
+                endpoint = lg_webos.destination(device.endpoint)
+                lg_webos.valid_key(device.client_key)
+            except ValueError:
+                blocked[host] = "Invalid LG endpoint"
+                continue
+            except lg_webos.RegistrationError:
+                blocked[host] = "Invalid LG credential"
+                continue
+            previous, alias = devices.setdefault(host, (endpoint, device))
+            if previous != endpoint or alias.client_key != device.client_key:
+                if loopback:
+                    raise ValueError("Conflicting LG destinations")
+                blocked[host] = "Conflicting LG aliases"
+    return {endpoint: lg_webos.Commands(device)
+            for host, (endpoint, device) in devices.items() if host not in blocked}, blocked
 
 
 def _commands(room):
@@ -70,11 +104,13 @@ def _response(status):
 
 class DeviceRouter:
     def __init__(self, config, *, denon_port=23, adaptive_pacing=False, mode="EVENT",
-                 roku_adaptive=False, roku_discrete=False, lg_loopback=False):
+                 roku_adaptive=False, roku_discrete=False, lg_loopback=False, lg_control=False):
         self._config = config  # Keep command identities alive for the route table.
         self._closed = False
-        self._lg = {}
-        keys = {}
+        self._lg, self._blocked = {}, {}
+        if lg_control or lg_loopback:
+            self._lg, self._blocked = _lg_owners(config, lg_loopback)
+        self._pairing = None
         self._http = {}
         self._roku = {}
         self._roku_options = dict(adaptive=roku_adaptive, discrete=roku_discrete)
@@ -85,14 +121,6 @@ class DeviceRouter:
         aliases = {}
         for room in config.rooms.values():
             for device in room.devices.values():
-                if lg_loopback and device.type == "lg-webos" and device.endpoint:
-                    endpoint = lg_webos.destination(device.endpoint)
-                    if endpoint[0] != "127.0.0.1":
-                        raise ValueError("LG control restricted to loopback")
-                    if keys.setdefault(endpoint, device.client_key) != device.client_key:
-                        raise ValueError("Conflicting LG credentials")
-                    if endpoint not in self._lg:
-                        self._lg[endpoint] = lg_webos.Commands(device)
                 if device.type == "roku" and device.endpoint:
                     self._roku[_endpoint(device.endpoint)] = None
                 if device.type == "denon" and device.endpoint:
@@ -105,6 +133,30 @@ class DeviceRouter:
             for key, command in _commands(room) if command.configured
         }
 
+    def begin_pairing(self, dispatcher, endpoint):
+        host, _ = lg_webos.destination(endpoint)
+        if self._closed or self._pairing is not None:
+            raise RuntimeError("Router unavailable")
+
+        def matches(command):
+            device = command.device
+            return (device.type == "lg-webos" and device.endpoint
+                    and _host(device.endpoint.partition(":")[0]) == host)
+
+        tasks = dispatcher.exclude(matches)
+        self._pairing = host
+        return tasks
+
+    async def retire_target(self, tasks):
+        await asyncio.gather(*tasks, return_exceptions=True)
+        for endpoint, owner in self._lg.items():
+            if endpoint[0] == self._pairing:
+                await self._close_lg(endpoint, owner)
+
+    def end_pairing(self, dispatcher):
+        dispatcher.release_exclusion()
+        self._pairing = None
+
     def _retired(self):
         if self.wake is not None and not self._closed:
             self.wake()
@@ -114,7 +166,10 @@ class DeviceRouter:
         if data["kind"] == "wake-on-lan":
             destination = _host(data["broadcast"]), data["port"]
             return _Route(Policy(("wol", data["mac"])), destination=destination)
-        if device.type == "lg-webos" and self._lg:
+        if device.type == "lg-webos" and (self._lg or self._blocked):
+            host = _host(device.endpoint.partition(":")[0])
+            if host in self._blocked:
+                return _Route(Policy(("lg", host)), disabled=self._blocked[host])
             endpoint = lg_webos.destination(device.endpoint)
             volume = data.get("uri") in ("ssap://audio/volumeUp", "ssap://audio/volumeDown")
             return _Route(Policy(("lg", endpoint), volume), lg=self._lg[endpoint])
@@ -181,13 +236,8 @@ class DeviceRouter:
             if not self.button_target(command):
                 raise ValueError("Unsupported promotion")
             return await route.owner.button_down(route.native, operation.ticket)
-        if route.lg:
-            receipt = lg_webos.Transmission()
-            try:
-                await route.lg.execute(command.data, receipt)
-            except (Exception, asyncio.CancelledError) as error:
-                return _interrupted(error, receipt.outcome == "uncertain")
-            return Result(Outcome.ACCEPTED)
+        if route.lg or route.disabled:
+            return await self._execute_lg(operation, route)
         if route.receiver:
             try:
                 await route.receiver.send(route.native, int(operation.admitted_at * 1e9))
@@ -208,6 +258,30 @@ class DeviceRouter:
         else:
             raise NotImplementedError(f"No runtime adapter for {command.device.type}")
         return Result(Outcome.ACCEPTED)
+
+    async def _execute_lg(self, operation, route):
+        receipt = lg_webos.Transmission()
+        try:
+            if route.disabled:
+                receipt.stage = "configuration"
+                result = Result(Outcome.FAILED, ValueError(route.disabled))
+            else:
+                await route.lg.execute(operation.command.data, receipt)
+                result = Result(Outcome.ACCEPTED)
+        except (Exception, asyncio.CancelledError) as error:
+            # Never retain an arbitrary exception or its traceback in dispatcher feedback.
+            safe = (asyncio.CancelledError() if isinstance(error, asyncio.CancelledError)
+                    else lg_webos.SessionError(type(error).__name__))
+            result = _interrupted(safe, receipt.outcome == "uncertain")
+        level = logging.DEBUG if result.outcome is Outcome.ACCEPTED else logging.WARNING
+        if _log.isEnabledFor(level):
+            room = next(k for k, room in self._config.rooms.items() if room is operation.room)
+            _log.log(level, "LG room=%s destination=%s ticket=%x step=%s stage=%s generation=%s "
+                     "request=%s delivery=%s result=%s cause=%s cleanup=%s",
+                     room, route.policy.group[1], id(operation.ticket), operation.step,
+                     receipt.stage, receipt.generation, receipt.request_id, receipt.outcome,
+                     result.outcome.name, result.error, route.lg.adapter.cleanup if route.lg else None)
+        return result
 
     @staticmethod
     async def _request(session, method, target):
@@ -240,11 +314,22 @@ class DeviceRouter:
             if owner:
                 owner.cancel_holds()
 
+    @staticmethod
+    async def _close_lg(endpoint, owner):
+        try:
+            await owner.close()
+        except BaseException:
+            _log.error("LG retirement failed destination=%s cleanup=%s unresolved=%s",
+                       endpoint, owner.adapter.cleanup, owner.adapter.unresolved)
+            raise
+        if owner.adapter.cleanup:
+            _log.debug("LG retired destination=%s cleanup=%s", endpoint, owner.adapter.cleanup)
+
     async def close(self):
         """After dispatcher.close(), retire all owners even if one fails."""
         self._closed = True
         results = await asyncio.gather(
-            *(owner.close() for owner in self._lg.values()),
+            *(self._close_lg(ep, owner) for ep, owner in self._lg.items()),
             *(r.close() for r in self._receivers.values()),
             *(owner.close() for owner in self._roku.values() if owner),
             *(s.aclose() for ep, s in self._http.items() if ep not in self._roku),

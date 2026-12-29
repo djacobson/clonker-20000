@@ -1,6 +1,6 @@
 # 070 — The Monster Learns to Dance
 
-**Cloud loopback only.** [069 closed on Pi and both TVs](069_VINES.md#owner-closeout).
+**Cloud and Pi loopback only.** [069 closed on Pi and both TVs](069_VINES.md#owner-closeout).
 The new [integration suite](../probes/test_picture.py) runs ordinary
 configuration through Dispatcher, Dumb Queue, DeviceRouter, the production
 LG adapter and native WebSockets. No production application switch, new
@@ -176,7 +176,7 @@ retain the printed private diagnostics directory locally. Investigate any
 warning, mismatch or timeout (60 s plus 5 s grace) before proceeding.
 This exercises new execution, cancellation, retirement and application
 routing on ARM. Keep unchanged isolated transports and unrelated editor
-regression in cloud unless evidence calls for expansion. No Pi results yet.
+regression in cloud unless evidence calls for expansion. See [owner closeout](#owner-pi-closeout).
 
 ## Recommended 071 — application lifecycle
 
@@ -209,3 +209,27 @@ After lifecycle review and separate authorization per set, the next TV
 milestone is integrated Picture Cycle with observed focus, one mode change
 and dismissal. Stop and inspect any partial result. Then measure long idle,
 mixed traffic, CONFIG activity and endurance against the pre-LG baseline.
+
+## Owner Pi closeout
+
+David supervised ARM64 qualification on December 29, 2026 at 18:28:48 UTC.
+[PR #75](https://github.com/djacobson/clonker-20000/pull/75) merged
+`59999f3537001a5841e8c142ce05cdfdd5e1b3c5` (qualified revision) at
+`d827b54d82c63b70225da619b1ce87a60f4f0bff`. Reviewed revision,
+environment and trust anchor checks passed. Python 3.13.5, OpenSSL
+3.5.10, websockets 16.0 and cryptography 50.0.0. All 13 passed in
+10.274 s (14 s consolidated), all 13 resource baselines restored,
+zero failed or incomplete, no residual probes. Setup, suite and
+controlled exits 0. Cloud passed 392/392 plus quick transport.
+
+Internal pointer preparation in ms excluding registration and button send
+
+| Scheme | Successive measurements |
+|---|---|
+| WSS | 30.404, 0.031, 0.032, 0.028, 0.028, 0.032, 0.038, 0.038, 0.037, 0.037, 0.111, 0.035 |
+| WS | 7.885, 0.035, 0.033, 0.033, 0.033, 0.030, 0.034, 0.030, 0.033, 0.034 |
+
+Both published v5 cycles passed through Dispatcher, Dumb Queue,
+DeviceRouter and production LG on Linux ARM64 loopback. These timings
+describe controlled peers only. No physical TV access, deployment or
+live application enablement occurred. See [D25–D29](../decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).

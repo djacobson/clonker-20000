@@ -273,3 +273,16 @@ Earlier approvals and separate equipment gates remain in force.
   Pi runs for architecture changes, integration milestones or unexplained
   failures. Consolidate controlled reporting and minimize physical stages
   with separate authorization per TV. Keep security and cleanup gates.
+
+David approved all five [070 recommendations](../investigations/070_PICTURE.md#completion-and-owner-review).
+
+* **D25.** Advance recipes and applicable simulated toggle history only on
+  correlated successful SSAP response acceptance. Pointer buttons complete
+  locally on transmission. Neither confirms visible equipment state.
+* **D26.** Power-off sent without correlated success remains uncertain.
+  Observe the equipment before considering an exception.
+* **D27.** Provisionally allow eight seconds absolute per operation,
+  including cold setup. Revisit with measured handheld responsiveness.
+* **D28.** Abandon the failed or uncertain recipe suffix. Never replay
+  commands. Preserve independent device work.
+* **D29.** Continue to defer anticipatory pointer preparation under D11.

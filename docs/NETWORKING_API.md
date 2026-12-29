@@ -325,8 +325,14 @@ A successful registration establishes no command permissions.
 
 For a trusted same-origin client use JSON POSTs up to 512 bytes.
 Begin with `/api/pair/begin` and exactly `type` (`lg-webos`), `endpoint`
-(IPv4 with optional port) and `revision` from the editor. This contacts
-the unsaved destination immediately. Omitted port or explicit 3000
+(IPv4 with optional port) and `revision` from the editor. This excludes
+control of that host across rooms, cancels
+affected recipes and retires the saved owner before contacting the
+requested destination. Test Remote returns HTTP 503 for affected
+submissions through handoff or discard. Other destinations remain usable.
+After take the browser holds a draft. Commands still use the saved
+snapshot until a changed Save activates the replacement.
+Omitted port or explicit 3000
 selects plaintext WS. Explicit 3001 requires verified WSS. Other LG
 ports fail before connection. The key becomes available only after
 registration supplies it and the channel closes normally. Keep
