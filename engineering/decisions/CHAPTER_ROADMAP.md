@@ -1,4 +1,4 @@
-# Chapter 10 and 11 roadmap
+# Chapters 10–12 roadmap
 
 The owner approved application infrastructure before LG in Assignment 044.
 This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
@@ -43,6 +43,18 @@ are strong suspects. No single cause was established. The two sets also
 differ in equipment, so the comparison cannot isolate TLS. Linux removes
 many CircuitPython constraints and changes networking, TLS and WebSocket
 implementations. The historical Gremlin remains unresolved.
+
+[060](../investigations/060_LG.md#owner-supervised-pi-closeout) established
+pairing and registration on both sets. [061](../investigations/061_LG.md#owner-pi-closeout)
+completed controlled Pi qualification of the pairing feedback revision.
+Cloud Chromium passed. Optional Pi Chromium and iPad Safari checks remain deferred.
+
+## Chapter 12 — The Gremlin’s Natural Habitat
+
+Review [062](../investigations/062_LG_POINTER.md) before implementation.
+Proposed next gate is controlled discovery. Production dual sockets,
+commands, recipes and integrated endurance remain open and may span chapters.
+Equipment work requires separate authorization.
 
 ### Qualification evidence
 

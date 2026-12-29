@@ -1,13 +1,16 @@
-# Chapter 11 — The Gremlin’s Last Stand
+# Chapter 12 — The Gremlin’s Natural Habitat
 
-**051 closes Chapter 10 — Assembling the Monster, pending owner review.**
-[050 Pi and Safari results](investigations/050_PI_SAFARI.md) cover changed
-saves, recipe import, restart recovery, live Denon/Roku control during
-recipe waits, mode changes and orderly shutdown. No reported blocker to
-planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
-LG and Picture Cycle execution were excluded.
+## 062 — Pointer proposal for owner review
 
-## 061 — Pairing feedback ready for review
+[Investigation and proposed gates](investigations/062_LG_POINTER.md)
+start with controlled discovery. No pointer implementation or equipment
+work authorized. Production dual sockets, Picture Cycles and mixed LG
+workloads remain unqualified. See the [roadmap](decisions/CHAPTER_ROADMAP.md).
+
+[061 owner Pi closeout](investigations/061_LG.md#owner-pi-closeout)
+at merged `9678fbd` passed 58/58 controlled executions (57 unique).
+Cloud Chromium passed. Optional Pi Chromium and iPad Safari visual
+checks remain deferred. No live work or deployment in 061.
 
 [060 qualified on Pi](investigations/060_LG.md#owner-supervised-pi-closeout)
 at merged PR #65 (`af023d5`). Both Sunroom G1 WS and Den C6H WSS passed
@@ -15,15 +18,8 @@ permanent editor pairing, Save, cleanup, REGISTER and REOPEN. Keep keys private.
 [059 native verification](investigations/059_NATIVE.md#owner-reviewed-pi-closeout)
 and [056 results](investigations/056_LG.md#owner-reviewed-pi-results) remain references.
 
-[061 evidence, Pi instructions and Chapter 12 handoff](investigations/061_LG.md)
-cover revised progress and bounded LG error text. Owner Pi verification
-pending. No deployment or live interaction in 061. No need to pair again.
 Retain [SSG verification](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
 and [pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership).
-
-Next investigate pointer discovery, association, transmission, lifetime
-and recovery before command migration and integrated Picture Cycles.
-No pointer design approved here. The Gremlin remains open.
 
 ## 055 — Approved transport baseline
 
