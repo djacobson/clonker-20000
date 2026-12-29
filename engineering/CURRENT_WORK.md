@@ -1,16 +1,16 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 066 — Physical LG dual-socket connection review
+## 067 — Physical pointer review
 
-David merged [#70](https://github.com/djacobson/clonker-20000/pull/70)
-at `32d9d9adc7bc840712ac2f2ea9cddacbf2ce834d`.
-[065 physical discovery](investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
-passed once per set on December 29, 2026. G1 returned WS 3000 and C6H WSS 3001.
-[066 proposal and operator procedure](investigations/066_LG_PHYSICAL_CONNECTION.md)
-limits child ports to those scheme-specific values. Controlled Linux only.
-Await engineering and owner policy review, then separate David authorization
-per TV for one quiet connection attempt. No physical child, button,
-overlap, deployment or application work in 066.
+Verified main at David’s [#71 merge](https://github.com/djacobson/clonker-20000/pull/71)
+`f46a1f3551cd85cbfb728a8e88b4aaba0c528702`.
+[066 closeout](investigations/066_LG_PHYSICAL_CONNECTION.md#owner-closeout)
+records Pi 100/100 and both first-attempt quiet dual connections.
+David approved D19–D23, including explicit WS 3000 and WSS 3001.
+[067](investigations/067_LG_PHYSICAL_POINTER.md) is controlled cloud only.
+Await engineering review, David’s exact sequence approval and separate
+authorization per TV. Physical button reuse, classic Gremlin transmission
+and integrated workload qualification remain open. No deployment.
 
 ## 064 — Retained LG parent and pointer
 
@@ -24,7 +24,7 @@ passed 92/92 (91 unique) at `2f6339a`. Cloud and Pi controlled qualification com
 passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
 from 92.56 to 29.28 ms with overlap. Keep drain pending physical coexistence under
 [D1–D15](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-No physical child port approved. Authorize discovery, connection and overlap separately per TV.
+Authorize discovery, connection and overlap separately per TV.
 Standalone dual sockets only. Application dispatch, recipes and integrated
 endurance remain [later gates](decisions/CHAPTER_ROADMAP.md).
 

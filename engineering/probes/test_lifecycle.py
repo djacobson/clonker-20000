@@ -332,6 +332,117 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             self.assertTrue(report.call_args.kwargs["restored"])
             self.assertTrue(peer.buttons.empty())
 
+    async def test_buttons(self):
+        from . import discover_lg as probe
+
+        for secure, target, names, tokens in (
+            (False, "sunroom", ("MENU", "MENU"), ("OPEN", "CLOSED")),
+            (True, "den", ("DOWN", "BACK"), ("MOVED", "CLOSED")),
+        ):
+            async with self.pair(secure) as (peer, owner):
+                with (patch.object(probe, "record") as log,
+                      patch.object(probe, "observe") as observe):
+                    await probe.connect(owner, buttons=target)
+                self.assertEqual([c.args[0] for c in observe.await_args_list],
+                                 ["READY", *tokens])
+                self.assertEqual(peer.targets, ["/", peer.target])
+                self.assertEqual(peer.registrations, 1)
+                self.assertEqual(peer.uris, [POINTER])
+                for name in names:
+                    self.assertEqual(peer.buttons.get_nowait(), f"type:button\nname:{name}\n\n")
+                self.assertTrue(peer.buttons.empty())
+                events = {c.args[0]: c.kwargs for c in log.call_args_list}
+                self.assertTrue(events["child_first"]["confirmed"])
+                self.assertTrue(events["retirement"]["restored"])
+                self.assertGreaterEqual(events["quiet"]["duration_ms"], 1000)
+                self.assertEqual(events["button"]["outcome"], "local")
+                self.assertNotIn("private", str(log.call_args_list))
+
+    async def test_observation_tty(self):
+        import os
+        import pty
+        from . import discover_lg as probe
+
+        master, slave = pty.openpty()
+        with os.fdopen(master), os.fdopen(slave) as tty, patch.object(probe.sys, "stdin", tty):
+            loop = asyncio.get_running_loop()
+            os.write(master, b"OPEN\n")
+            with self.assertRaises(TimeoutError):
+                await probe.observe("OPEN", loop.time() + .05)
+            for answer in (b"STOP\n", b"UNEXPECTED\n"):
+                loop.call_soon(os.write, master, answer)
+                with self.assertRaises(PermissionError):
+                    await probe.observe("OPEN", loop.time() + 1)
+            loop.call_soon(os.write, master, b"OPEN\n")
+            await probe.observe("OPEN", loop.time() + 1)
+
+    async def test_buttons_not_ready(self):
+        from . import discover_lg as probe
+
+        async with self.pair(True) as (peer, owner):
+            with (patch.object(probe, "record") as log,
+                  patch.object(probe, "observe", side_effect=PermissionError),
+                  self.assertRaises(PermissionError)):
+                await probe.connect(owner, buttons="den")
+            self.assertTrue(peer.buttons.empty())
+            self.assertTrue(log.call_args.kwargs["restored"])
+
+    async def test_buttons_stop(self):
+        from . import discover_lg as probe
+
+        for failure in (PermissionError, TimeoutError, asyncio.CancelledError, ConnectionError):
+            async with self.pair(failure is ConnectionError) as (peer, owner):
+                async def stop(token, deadline):
+                    if token == "READY":
+                        return
+                    if failure is ConnectionError:
+                        await peer.child.close()
+                        await asyncio.sleep(.05)
+                        return
+                    raise failure
+
+                with (patch.object(probe, "record") as log,
+                      patch.object(probe, "observe", stop), self.assertRaises(failure)):
+                    await probe.connect(owner, buttons="sunroom")
+                self.assertEqual(peer.buttons.qsize(), 1)
+                self.assertEqual(peer.targets, ["/", peer.target])
+                self.assertTrue(log.call_args.kwargs["restored"])
+
+    async def test_buttons_uncertain(self):
+        from . import discover_lg as probe
+
+        send = websocket.Channel.send
+
+        async def uncertain(channel, message, deadline):
+            await send(channel, message, deadline)
+            if message.startswith("type:button"):
+                raise ConnectionError
+
+        async with self.pair() as (peer, owner):
+            with (patch.object(probe, "observe"),
+                  patch.object(websocket.Channel, "send", uncertain),
+                  patch.object(probe, "record") as log, self.assertRaises(ConnectionError)):
+                await probe.connect(owner, buttons="sunroom")
+            self.assertEqual(peer.buttons.qsize(), 1)
+            self.assertEqual(peer.targets, ["/", peer.target])
+            self.assertIn("uncertain", str(log.call_args_list))
+            self.assertTrue(log.call_args.kwargs["restored"])
+
+    def test_buttons_permission(self):
+        from . import discover_lg
+
+        for target, token in (("sunroom", "SUNROOM-G1"), ("den", "DEN-C6H")):
+            with (patch.object(discover_lg.sys, "argv", ["probe", "--buttons", target]),
+                  patch.object(discover_lg, "profile"),
+                  patch.object(discover_lg, "select_device") as select,
+                  patch.object(discover_lg, "confirm", side_effect=PermissionError) as gate,
+                  patch.object(lg, "Adapter") as adapter_class):
+                select.return_value.client_key = "saved"
+                self.assertEqual(discover_lg.main(), 1)
+                self.assertEqual(gate.call_args.args[1],
+                                 ((token, 30), ("BUTTONS", 30), ("START", 15)))
+                adapter_class.assert_not_called()
+
     def test_connect_permission(self):
         from . import discover_lg
 

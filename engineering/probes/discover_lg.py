@@ -1,7 +1,10 @@
-"""Separately authorized existing-key discovery or quiet dual connection."""
+"""Separately authorized existing-key discovery or dual connection with optional gated commands."""
 
 import asyncio
+from functools import partial
 import logging
+import os
+import termios
 from pathlib import Path
 import re
 import ssl
@@ -71,11 +74,82 @@ def verified(channel):
             and bool(tls.getpeercert()))
 
 
-async def connect(owner):
+SEQUENCES = {
+    "sunroom": (("MENU", "OPEN"), ("MENU", "CLOSED")),
+    "den": (("DOWN", "MOVED"), ("BACK", "CLOSED")),
+}
+
+
+async def observe(token, deadline):
+    """Keep both readers running while waiting for fresh canonical TTY input."""
+    fd = sys.stdin.fileno()
+    loop = asyncio.get_running_loop()
+    if not os.isatty(fd) or not termios.tcgetattr(fd)[3] & termios.ICANON:
+        raise PermissionError
+    termios.tcflush(fd, termios.TCIFLUSH)
+    readable = asyncio.Event()
+    limit = min(deadline, loop.time() + 10)
+    print(f"Only if expected, enter {token} within 10s. Otherwise STOP.", flush=True)
+    loop.add_reader(fd, readable.set)
+    try:
+        async with asyncio.timeout_at(limit):
+            await readable.wait()
+        answer = os.read(fd, 64)
+        if loop.time() >= limit:
+            raise TimeoutError
+        if answer != token.encode() + b"\n":
+            raise PermissionError
+    finally:
+        loop.remove_reader(fd)
+
+
+async def commands(session, sequence, deadline, sample):
+    clock = asyncio.get_running_loop().time
+    prepare = session._prepare
+
+    async def retained(limit, overlap):
+        # Check inside the writer before production can initiate fresh discovery.
+        nonlocal prepared
+        sample("before_send")
+        channel = await prepare(limit, overlap)
+        prepared = clock()
+        return channel
+
+    session._prepare = retained
+    try:
+        for index, (name, token) in enumerate(sequence, 1):
+            prepared = None
+            receipt = lg.Transmission()
+            start = clock()
+            try:
+                await session.button(name, min(deadline, start + 2), receipt=receipt)
+            finally:
+                finish = clock()
+                record("button", index=index, outcome=receipt.outcome,
+                       warm_prepare_ms=round((prepared-start)*1000, 2) if prepared else None,
+                       local_send_ms=(round((finish-prepared)*1000, 2)
+                                      if receipt.outcome == "local" else None))
+            if index == 1:
+                quiet = clock()
+                await asyncio.sleep(1)
+                record("quiet", duration_ms=round((clock()-quiet)*1000, 2))
+            sample("before_observation")
+            try:
+                await observe(token, deadline)
+            except BaseException as exc:
+                record("operator", index=index, result=type(exc).__name__)
+                raise
+            record("operator", index=index, result=token)
+            sample("observed")
+    finally:
+        del session._prepare
+
+
+async def connect(owner, *, buttons=None):
     clock = asyncio.get_running_loop().time
     baseline = owners()
     start = clock()
-    deadline = start + 15
+    deadline = start + (55 if buttons else 15)
     try:
         async with owner.session(deadline) as session:
             registered = clock()
@@ -105,9 +179,13 @@ async def connect(owner):
             if child is None:
                 raise ConnectionError
 
+            generation = session.generation
+            worker = session.maintenance
+
             def sample(phase):
                 same = (session.owner is owner and session.active
-                        and owner.generation == session.generation is not None
+                        and owner.generation == session.generation == generation is not None
+                        and session._channel is parent and session.maintenance is worker
                         and session.pointer is child and not session.maintenance.done())
                 both = parent.is_open and child.is_open and parent is not child
                 record(phase, same_generation=same, both_open=both)
@@ -121,11 +199,20 @@ async def connect(owner):
                    parent_tls=parent_tls, child_tls=child_tls)
             if session.secure and not (parent_tls and child_tls):
                 raise ConnectionError
-            quiet = clock()
-            async with asyncio.timeout_at(deadline):
-                await asyncio.sleep(1)
-            sample("retained")
-            record("quiet", duration_ms=round((clock()-quiet)*1000, 2))
+            if buttons:
+                record("cold", preparation_ms=round((ready-registered)*1000, 2))
+                # Verify focus after cold setup, especially on self-closing menus.
+                await observe("READY", deadline)
+                sample("authorized")
+                await commands(session, SEQUENCES[buttons], deadline, sample)
+                record("reuse", additional_registration=False, additional_discovery=False,
+                       additional_child=False)
+            else:
+                quiet = clock()
+                async with asyncio.timeout_at(deadline):
+                    await asyncio.sleep(1)
+                sample("retained")
+                record("quiet", duration_ms=round((clock()-quiet)*1000, 2))
             await session._stop_child()
             first = (child.cleanup is Cleanup.RETIRED and child.closed_normally
                      and parent.is_open and owner.cleanup["parent"] is Cleanup.PENDING)
@@ -144,10 +231,14 @@ async def connect(owner):
 
 def main():
     try:
-        if sys.argv[1] == "--connect":
+        if sys.argv[1] in ("--connect", "--buttons"):
             _, _, target = sys.argv
             path = Path.home() / "clonker-20000/lgqual/private/060/config.json"
-            gate, run = "CONNECT", connect
+            if sys.argv[1] == "--buttons":
+                gate = "BUTTONS"
+                run = partial(connect, buttons=target)
+            else:
+                gate, run = "CONNECT", connect
         else:
             _, target, path = sys.argv
             gate, run = "DISCOVER", discover

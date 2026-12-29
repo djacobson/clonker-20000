@@ -1,8 +1,8 @@
 # 066 — Physical LG dual-socket connection qualification
 
-Chapter 12 — The Gremlin’s Natural Habitat · **For engineering review only**
+Chapter 12 — The Gremlin’s Natural Habitat · **Closed by David · see owner closeout**
 
-## Evidence and decision requested
+## Original review scope
 
 * [Clonker 10000 history](065_LG_PHYSICAL_DISCOVERY.md#what-the-old-remote-establishes)
   includes working pointer commands and Den TLS failures. It did not
@@ -21,7 +21,7 @@ Chapter 12 — The Gremlin’s Natural Habitat · **For engineering review only*
   slash path and valid ASCII path/query with complete percent escapes.
   Reject empty query markers, fragments, userinfo, alternate or inherited
   ports, redirects and scheme changes. No schema or editor change.
-* **No 066 Pi or TV execution yet.** Require engineering and David’s
+* **At proposal time, no Pi or TV execution.** Require engineering and David’s
   policy approval before execution and independent owner authorization
   for each attempt. A pass would establish one quiet dual connection.
   Repeated discovery, useful idle lifetime, warm commands, equipment
@@ -212,3 +212,71 @@ Repeat private checks and obtain independent authorization.
 connect066 den
 echo "Den exit $?"
 ```
+
+## Owner closeout
+
+December 29, 2026 · reviewed `5f818484dcbbb6fe67feecde74fd85305f184a6d`.
+David merged #71 after both gates and approved D19–D23.
+
+Zero 2 W ARM64, isolated src066, existing env060. Preparation exit 0.
+Revision, clean detached worktree, dependency integrity, runtime pins,
+synchronized clock and trust anchor checks passed. Controlled preflight
+16:42:37 UTC.
+
+| Suite | Passed | Seconds |
+|---|---:|---:|
+| Lifecycle |29/29|18.530|
+| Pointer discovery |13/13|3.511|
+| LG simulation |16/16|3.058|
+| TLS identity |7/7|2.883|
+| Fresh-process TLS replay |1/1|0.476|
+| Native TLS/WSS |8/8|2.539|
+| Registration |26/26|8.530|
+
+100/100 executions, 99 unique, summed 39.527 s, exit 0. Visible resource
+baselines restored, no residual controlled processes displayed. Expected
+TLS rejection ConnectionResetError and intentional negative diagnostics.
+No unexpected failure or deprecation warning visible.
+
+| Loopback only | WS | WSS |
+|---|---:|---:|
+| Cold preparation ms |58.90|80.88|
+| Immediate warm button to peer ms |7.05|7.55|
+| After 50 ms idle |6.84|7.41|
+| After 250 ms idle |7.00|7.58|
+| Ten TCP exchanges plus LG reuse s |2.407|2.285|
+
+Conservative discovery 93.39 ms with 12 independent timer ticks,
+overlapping 34.34 ms with 11. Consistent with 064. No TV response timing.
+
+### Physical observations
+
+Separately authorized, first attempt each, production retained adapter
+and existing saved keys. No buttons, pairing, credential replacement or
+configuration changes.
+
+| Observation | Sunroom G1 | Den C6H |
+|---|---:|---:|
+| UTC preflight |16:47:06|16:48:37|
+| Scheme and explicit port |ws 3000|wss 3001|
+| Host match / path valid / query present |true / true / false|true / true / false|
+| Endpoint policy |passed|passed|
+| Registration ms |91.44|114.49|
+| Discovery ms |20.01|12.85|
+| Child preparation ms |62.19|65.00|
+| Both open / same generation at readiness |true / true|true / true|
+| Parent / child TLS verified |N/A|true / true|
+| Quiet ms |1002.00|1002.06|
+| Both open / same generation after quiet |true / true|true / true|
+| Child first |confirmed|confirmed|
+| Child / parent cleanup |retired / retired|retired / retired|
+| Resources restored |true|true|
+| Total ms |1202.41|1232.66|
+| Exit |0|0|
+| Visible disturbance per David |none|none|
+
+No separate final physical process inventory established. Dual establishment
+and short quiet retention qualified. Den established simultaneous verified
+TLS connections under service identity policy, exercising the GH23A scenario
+without ruling out recurrence. Classic Gremlin transmission and integrated
+workload qualification remain open.

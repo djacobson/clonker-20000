@@ -55,9 +55,12 @@ Cloud Chromium passed. Optional Pi Chromium and iPad Safari checks remain deferr
 passed. [064 retained connections](../investigations/064_LG_POINTER_LIFECYCLE.md#owner-pi-closeout)
 passed controlled cloud and Pi qualification. Preserve [D1–D15](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
 [065](../investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
-qualified one discovery per TV. Review [066](../investigations/066_LG_PHYSICAL_CONNECTION.md)
-port policy before separate quiet connection gates per TV. Physical
-overlap, commands, recipes and integrated endurance remain separate.
+qualified one discovery per TV. [066](../investigations/066_LG_PHYSICAL_CONNECTION.md#owner-closeout)
+passed controlled Pi and both quiet physical dual-socket gates. David approved
+[D19–D23](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
+[067 button and warm reuse proposal](../investigations/067_LG_PHYSICAL_POINTER.md)
+awaits engineering and owner review per model. Classic Gremlin transmission,
+physical overlap, recipes and integrated endurance remain separate.
 Equipment work requires separate authorization.
 
 ### Qualification evidence
