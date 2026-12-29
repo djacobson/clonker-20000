@@ -5,9 +5,11 @@
 """LG control registration and explicit, temporary CONFIG pairing.
 
 Bind one Adapter to one prepared device per configuration generation.
-Cancel and join its caller before replacement. No retries, commands,
+Cancel and join its caller before replacement. No retries, button commands,
 credential persistence or pairing fallback. A registered socket belongs
-only to its context. Pairing returns a key only after socket retirement.
+only to its context. The session scope transfers receive ownership to
+one SSAP reader. Nest controlled child use inside that scope and join all
+callers before replacement. Pairing returns a key only after socket retirement.
 """
 
 import asyncio
@@ -15,11 +17,12 @@ from contextlib import asynccontextmanager
 from ipaddress import IPv4Address
 from itertools import count
 import json
+import math
 from pathlib import Path
 import re
 import ssl
 
-from clonker.net.websocket import open_channel
+from clonker.net.websocket import Failure, open_channel
 
 ANCHOR = Path(__file__).with_name("lg_ssg.pem")
 HOSTNAME = "LGE TV SSG"
@@ -237,3 +240,169 @@ class Adapter:
             raise
         finally:
             self._busy = False
+
+    @asynccontextmanager
+    async def session(self, deadline):
+        """Transfer reads after registration until the caller's absolute limit."""
+        _check_time(deadline)
+        async with asyncio.timeout_at(deadline):
+            async with self.registered() as channel:
+                session = _Session(channel, self.generation, self._device.endpoint, deadline)
+                reader = asyncio.create_task(session.read())
+                try:
+                    yield session
+                finally:
+                    session.invalidate()
+                    reader.cancel()
+                    await asyncio.gather(reader, return_exceptions=True)
+
+
+_POINTER = "ssap://com.webos.service.networkinput/getPointerInputSocket"
+_CAPACITY = 8
+# No physical destination has a reviewed pointer port yet.
+_POINTER_PORTS = {}
+
+
+class SessionError(Exception):
+    """Fixed reason only. A request failure never authorizes replay."""
+
+
+def _check_time(deadline):
+    if not math.isfinite(deadline):
+        raise ValueError("Expected finite deadline")
+    if deadline <= asyncio.get_running_loop().time():
+        raise TimeoutError
+
+
+def _pointer_uri(value, host, secure):
+    scheme = "wss" if secure else "ws"
+    prefix = f"{scheme}://{host}:"
+    if isinstance(value, str) and value.startswith(prefix):
+        port, slash, suffix = value[len(prefix):].partition("/")
+        target = slash + suffix
+        # ASCII RFC 3986 path/query. An empty query marker is lost on upgrade.
+        if (re.fullmatch(r"[1-9][0-9]{0,4}", port) and int(port) <= 65535
+                and int(port) in _POINTER_PORTS.get((host, scheme), ())
+                and slash and target.partition("?")[1:] != ("?", "")
+                and re.fullmatch(r"[a-zA-Z0-9._~!$&'()*+,;=:@%/?-]+", target)
+                and not re.search(r"%(?![0-9a-fA-F]{2})", target)):
+            return prefix + port + target
+    raise SessionError("Invalid pointer destination")
+
+
+def _invalid_constant(value):
+    raise ValueError
+
+
+class _Session:
+    """One registered generation. Only the reader consumes parent messages."""
+
+    def __init__(self, channel, generation, endpoint, deadline):
+        self._channel = channel
+        self.generation = generation
+        self.deadline = deadline
+        self.host, port = destination(endpoint)
+        self.secure = port == WSS_PORT
+        self.writer = asyncio.Lock()
+        self.pending = {}
+        self.admitted = self.ignored = 0
+        self.active = True
+        self.attempt = None
+
+    def invalidate(self):
+        self.active = False
+        self.attempt = None
+        for ticket in self.pending.values():
+            if not ticket.done():
+                ticket.set_result(None)
+
+    def check(self, deadline):
+        _check_time(min(deadline, self.deadline))
+        if not self.active or not self._channel.is_open:
+            raise SessionError("Parent retired")
+
+    async def read(self):
+        try:
+            while self.active:
+                raw = await self._channel.receive(self.deadline)
+                if not isinstance(raw, str):
+                    break
+                msg = json.loads(raw, object_pairs_hook=_unique, parse_constant=_invalid_constant)
+                if not isinstance(msg, dict):
+                    break
+                rid = msg.get("id")
+                ticket = self.pending.get(rid) if isinstance(rid, str) else None
+                if ticket is None or ticket.done():
+                    self.ignored += 1
+                    continue
+                body = msg.get("payload")
+                if (msg.get("type") != "response" or "socketPath" in msg
+                        or "returnValue" in msg or "error" in msg or "errorCode" in msg
+                        or not isinstance(body, dict) or "error" in body or "errorCode" in body
+                        or body.get("returnValue", True) is not True):
+                    body = None
+                ticket.set_result(body)
+        except (Failure, ValueError, RecursionError):
+            pass
+        finally:
+            self.invalidate()
+
+    async def request(self, uri, deadline):
+        if uri == _POINTER:
+            raise ValueError("Use scoped discovery")
+        return await self._request(uri, deadline, drain=False)
+
+    async def _request(self, uri, deadline, *, drain):
+        """Reserve before sending. Only the requester retires its ticket."""
+        _check_time(deadline)
+        self.check(deadline)
+        if self.admitted >= _CAPACITY:
+            raise SessionError("SSAP capacity")
+        self.admitted += 1
+        rid = f"{self.generation}-{next(_sequence)}"
+        try:
+            async with asyncio.timeout_at(deadline):
+                async with self.writer:
+                    if drain and self.pending:
+                        # asyncio.wait leaves earlier requests intact on cancellation.
+                        await asyncio.wait(tuple(self.pending.values()))
+                    self.check(deadline)
+                    ticket = asyncio.get_running_loop().create_future()
+                    self.pending[rid] = ticket
+                    message = json.dumps(dict(id=rid, type="request", uri=uri))
+                    try:
+                        await self._channel.send(message, deadline)
+                    except BaseException:
+                        # Transmission uncertain. Fence this parent before unlocking.
+                        self.invalidate()
+                        raise
+                body = await ticket
+                self.check(deadline)
+                if body is None:
+                    raise SessionError("SSAP request failed")
+                return body
+        finally:
+            self.pending.pop(rid, None)
+            self.admitted -= 1
+
+    @asynccontextmanager
+    async def child(self, deadline, *, _overlap=False):
+        """Controlled discovery and one direct upgrade. No retained endpoint."""
+        if self.attempt is not None:
+            raise SessionError("Pointer busy")
+        attempt = self.attempt = next(_sequence)
+        try:
+            body = await self._request(_POINTER, deadline, drain=not _overlap)
+            uri = _pointer_uri(body.get("socketPath"), self.host, self.secure)
+            options = {}
+            if self.secure:
+                async with asyncio.timeout_at(deadline):
+                    options.update(context=await asyncio.to_thread(_trust), server_hostname=HOSTNAME)
+            self.check(deadline)
+            async with open_channel(uri, deadline, **options) as child:
+                self.check(deadline)
+                if self.attempt != attempt or not child.is_open:
+                    raise SessionError("Pointer retired")
+                yield child
+        finally:
+            self.attempt = None

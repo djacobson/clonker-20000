@@ -51,8 +51,8 @@ Cloud Chromium passed. Optional Pi Chromium and iPad Safari checks remain deferr
 
 ## Chapter 12 — The Gremlin’s Natural Habitat
 
-Review [062](../investigations/062_LG_POINTER.md) before implementation.
-Proposed next gate is controlled discovery. Production dual sockets,
+Review [063 controlled discovery](../investigations/063_LG_POINTER_DISCOVERY.md)
+and repeat on Pi under the [approved principles](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership). Production dual sockets,
 commands, recipes and integrated endurance remain open and may span chapters.
 Equipment work requires separate authorization.
 
