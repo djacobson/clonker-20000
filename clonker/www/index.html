@@ -350,7 +350,7 @@
             </p>
 
             <label>
-                Device responses
+                Pairing progress
                 <textarea
                     id="pair-output"
                     class="value"
@@ -565,7 +565,7 @@
             }
             else if (state === 'approved') {
                 $('pair-status').textContent =
-                    'Pairing successful. Use the client key or copy it manually.';
+                    'Pairing successful. Choose Use Client Key, then Save.';
             }
             else if (state === 'timed_out') {
                 $('pair-status').textContent =
@@ -669,6 +669,7 @@
             try {
                 const result = await pairRequest('begin', {
                     type: p.type,
+                    revision,
                     endpoint: p.endpoint
                 });
 
@@ -1055,7 +1056,7 @@
                                 openPairing(id, did, dev, keyField));
 
                             el('p', b,
-                                'Enter an existing client key. Pairing is currently unavailable.',
+                                'Enter an existing key or choose Pair to request TV approval. Save to apply.',
                                 'note');
                         }
                     }

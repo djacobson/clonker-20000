@@ -1,6 +1,7 @@
 """Optional headless Chromium qualification. Pass historical www path for comparison."""
 
 import asyncio
+from contextlib import AsyncExitStack
 import json
 from pathlib import Path
 import shutil
@@ -13,6 +14,7 @@ from playwright.async_api import async_playwright, expect
 from clonker import admin_web, main
 from engineering.probes.qualify_033 import LG, MIXED
 from engineering.probes.qualify_046 import until
+from engineering.probes.simulated_lg import Peer, KEY
 
 
 async def delayed_refresh(page):
@@ -138,7 +140,7 @@ async def exercise(browser, history):
             assert original[key] == current[key]
         await page.locator(".room").first.screenshot(path=output / "ported-room.png")
     await page.get_by_role("button", name="Pair", exact=True).first.click()
-    await expect(page.locator("#pair-status")).to_contain_text("unavailable")
+    await expect(page.locator("#pair-status")).to_contain_text("successful")
     await page.locator("#pair-cancel").click()
     await save.click()
     await expect(status).to_contain_text("No changes")
@@ -150,7 +152,9 @@ async def exercise(browser, history):
     assert len(dialogs) == 1 and "manual recovery" in dialogs[0]
     dialogs.clear()
     await name.fill("Test α")
-    await page.get_by_label("Client key").first.fill("synthetic-key")
+    await page.get_by_role("button", name="Pair", exact=True).first.click()
+    await page.locator("#pair-use").click()
+    await expect(page.get_by_label("Client key").first).to_have_value(KEY)
     async with page.expect_download() as download:
         await page.locator("#export").click()
     exported = json.loads((await (await download.value).path()).read_bytes())
@@ -228,9 +232,10 @@ async def exercise(browser, history):
 
 
 async def run():
-    with tempfile.TemporaryDirectory() as folder:
+    async with Peer().run() as peer, AsyncExitStack() as stack:
+        folder = stack.enter_context(tempfile.TemporaryDirectory())
         path = Path(folder) / "private.json"
-        shutil.copyfile(LG, path)
+        path.write_text(LG.read_text().replace("192.0.2.1:3001", f"127.0.0.1:{peer.endpoint.port}"))
         requests = main.Requests(main.CONFIG)
         lan = admin_web.settings("127.0.0.1", "127.0.0.0/8")
         task = asyncio.create_task(main.run(path, requests, lambda: admin_web.Visit(requests, lan)))

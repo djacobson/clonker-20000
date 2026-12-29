@@ -16,9 +16,12 @@ import logging
 import os
 from pathlib import Path
 import re
+import secrets
 
 from aiohttp import web
 
+from clonker.devices import lg_webos
+from clonker.net.websocket import Failure
 from clonker.config_json import MAX_CONFIG_BYTES
 from clonker.devices.device_types import DEVICE_TYPES
 
@@ -90,6 +93,53 @@ def writable(path):
         os.statvfs(path.parent).f_flag & os.ST_RDONLY)
 
 
+class Pairing:
+    """One visit-local, expiring handoff. Only take returns a credential."""
+
+    def __init__(self, endpoint):
+        self.token = secrets.token_urlsafe()
+        self.status = dict(state="connecting", session=self.token, responses=[],
+                           instructions="Approve the request using your LG remote.")
+        self.key = None
+        self.deadline = None
+        self.task = asyncio.create_task(self.run(endpoint))
+        self.timer = asyncio.get_running_loop().call_later(60, self.cancel)
+
+    def waiting(self, deadline):
+        self.deadline = deadline
+        self.status["responses"].append("Connected. Pairing request sent.")
+        self.status.update(state="waiting")
+
+    async def run(self, endpoint):
+        try:
+            self.key = await lg_webos.pair(endpoint, self.waiting)
+            self.status["responses"].append("Registered. Temporary connection retired.")
+            self.status.update(state="approved")
+        except lg_webos.RegistrationError as exc:
+            self.status.update(state="failed", error=str(exc))
+        except Failure as exc:
+            state = "timed_out" if exc.kind == "timeout" else "failed"
+            self.status.update(state=state, error=f"{exc.stage} {exc.kind} {exc.code}")
+        except TimeoutError:
+            self.status.update(state="timed_out")
+        except Exception:
+            self.status.update(state="failed", error="Pairing unavailable")
+
+    def cancel(self):
+        self.timer.cancel()
+        self.token = self.key = None
+        self.task.cancel()
+
+    async def close(self):
+        self.cancel()
+        await asyncio.gather(self.task, return_exceptions=True)
+
+    def report(self):
+        remaining = (self.deadline or 0) - asyncio.get_running_loop().time()
+        return dict(self.status, key_available=self.key is not None,
+                    remaining_ms=max(0, int(remaining * 1000)))
+
+
 class Visit:
     def __init__(self, requests, settings, port=PORT):
         self.requests = requests
@@ -97,6 +147,7 @@ class Visit:
         self.port = port
         self.hosts = {f"{name}:{port}" for name in names}
         self.handlers = 0
+        self.pair = None
         app = web.Application(client_max_size=ENVELOPE)
         app.on_response_prepare.append(protect)
         app.router.add_route("*", "/{path:.*}", self.handle)
@@ -114,7 +165,44 @@ class Visit:
         await web.TCPSite(self.runner, self.address, self.port, backlog=16).start()
 
     async def close(self):
-        await self.runner.cleanup()
+        try:
+            if self.pair:
+                await self.pair.close()
+        finally:
+            await self.runner.cleanup()
+
+    async def pairing(self, path, data):
+        pair = self.pair
+        if path.endswith("/begin"):
+            if data.keys() != {"type", "endpoint", "revision"} or data["type"] != "lg-webos":
+                raise ValueError
+            if not isinstance(data["endpoint"], str):
+                raise ValueError
+            lg_webos.destination(data["endpoint"])
+            if data["revision"] != self.requests.active.candidate.revision:
+                return error(409, "Check configuration revision")
+            if pair or (self.requests.saving and not self.requests.saving.done()):
+                return error(409, "Pairing or save in progress")
+            self.pair = Pairing(data["endpoint"])
+            return web.json_response(self.pair.report())
+
+        if data.keys() != {"session"} or not isinstance(data["session"], str):
+            raise ValueError
+        if not pair or data["session"] != pair.token:
+            return error(409, "No active pairing session")
+        if path.endswith("/status"):
+            return web.json_response(pair.report())
+        if path.endswith("/take"):
+            if not pair.key:
+                return error(409, "No key available")
+            result = {"client_key": pair.key}
+            pair.cancel()
+        else:
+            await pair.close()
+            result = {"state": "cancelled"}
+        if self.pair is pair:
+            self.pair = None
+        return web.json_response(result)
 
     def allowed(self, request):
         peer = request.transport and request.transport.get_extra_info("peername")
@@ -254,15 +342,12 @@ class Visit:
             data = json.loads(body.decode("utf-8"), object_pairs_hook=unique)
             if not isinstance(data, dict):
                 raise ValueError
+            if self.pair and self.pair.token is None and self.pair.task.done():
+                self.pair = None
             if path in PAIR:
-                if path.endswith("/begin"):
-                    if data.keys() != {"type", "endpoint"} or not all(
-                            isinstance(v, str) and v for v in data.values()):
-                        raise ValueError
-                    return error(501, "Pairing unavailable. Enter the client key manually.")
-                if data.keys() != {"session"} or not isinstance(data["session"], str):
-                    raise ValueError
-                return error(409, "No active pairing session")
+                return await self.pairing(path, data)
+            if self.pair:
+                return error(409, "Close pairing before saving")
             if data.keys() != {"version", "rooms", "revision"}:
                 raise ValueError
             revision = data.pop("revision")

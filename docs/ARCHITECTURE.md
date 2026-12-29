@@ -368,7 +368,21 @@ ordinary controls retain their application gate. Browser choices never move
 the physical selector. Recipes, queue capacity, ordering, adapter sessions
 and prediction history are shared. A reply describes admission only.
 [Remote contract](NETWORKING_API.md#test-remote) covers recovery and errors.
-Generic pairing and LG control remain unavailable.
+LG pairing uses the same trusted CONFIG visit and origin checks.
+One visit owns one expiring session. Begin binds the current editor revision
+and unsaved endpoint. Status exposes progress, take transfers the key once,
+and cancel or exit discards it. Pairing excludes saves until handoff or
+release. The browser checks device identity before filling the field.
+Only normal Save persists and activates the document. Protect the browser,
+network, exports and backups as credentials.
+
+The [LG adapter](../clonker/devices/lg_webos.py) owns registration and
+the dedicated SSG trust policy over [direct WebSockets](NETWORKING_API.md#direct-websockets).
+Use one adapter per immutable device generation. A registered context
+owns a fresh connection until exit. Retire and join before replacement.
+LG commands remain disabled. There is no application runtime LG socket
+to race CONFIG today. Future dispatch must drain runtime LG and exclude
+new LG work for the whole pairing visit session, including Test Remote.
 
 On the application loop call `requests.request_mode(CONFIG)` or
 `requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively

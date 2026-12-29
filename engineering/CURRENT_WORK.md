@@ -7,16 +7,23 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 059 — Native LG verification pending review
+## 060 — Registration and CONFIG pairing pending review
 
-[Owner-reviewed 058 Pi results](investigations/058_TLS.md#owner-reviewed-pi-results)
-establish strict SSG path acceptance. [Service identity decision](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
-accepts the same-label limitation. [059 controlled evidence and transport guidance](investigations/059_NATIVE.md)
-cover isolated probes only. Follow the [Pi procedure](investigations/059_PI.md).
-Den native hostname verification (A) awaits separate authorization. Require
-A success and ChatGPT and owner review before separate WSS (B) authorization.
-Neither gate run in 059. No registration, pairing, pointer, control, production
-implementation or deployment authorized. Retain [056 results](investigations/056_LG.md#owner-reviewed-pi-results).
+[059 accepted on Pi](investigations/059_NATIVE.md#owner-reviewed-pi-closeout)
+includes native Den TLS and WSS gates. No registration in those gates.
+[060 transfer and cloud evidence](investigations/060_LG.md) covers
+production direct WebSockets, LG registration and permanent editor pairing.
+[Owner procedure](investigations/060_PI.md) requires separate authorization
+for each target and gate. Use normal v5 keys. Never force pairing to test.
+Final regression 390/390 and controlled suites 49/49. Retain the earlier
+Roku timing miss in the investigation. No 060 household access, real key
+changes or deployment.
+
+Keep the [SSG decision](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
+and [pairing ownership](decisions/APPLICATION_ARCHITECTURE.md#5101--lg-pairing-ownership).
+Future LG dispatch must coordinate runtime and CONFIG retirement.
+Commands, pointer, Picture Cycle, integrated RUN/CONFIG and endurance
+remain open. Preserve [056 results](investigations/056_LG.md#owner-reviewed-pi-results).
 
 ## 055 — Approved transport baseline
 
