@@ -52,8 +52,8 @@ Cloud Chromium passed. Optional Pi Chromium and iPad Safari checks remain deferr
 ## Chapter 12 — The Gremlin’s Natural Habitat
 
 [063 Pi discovery](../investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
-passed. Review [064 retained connections](../investigations/064_LG_POINTER_LIFECYCLE.md)
-and repeat on Pi under [D1–D9](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
+passed. [064 retained connections](../investigations/064_LG_POINTER_LIFECYCLE.md#owner-pi-closeout)
+passed controlled cloud and Pi qualification. Preserve [D1–D15](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
 Gate physical discovery per TV before reviewing child ports. Physical
 overlap, commands, recipes and integrated endurance remain separate.
 Equipment work requires separate authorization.

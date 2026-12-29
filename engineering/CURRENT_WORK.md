@@ -1,12 +1,22 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
+## 065 — Physical LG pointer endpoint discovery
+
+David merged #69 at `8159d0bd35420af53507bc7d7d42f1e95e02dd2d`.
+[065 review and operator procedure](investigations/065_LG_PHYSICAL_DISCOVERY.md)
+extends only probe evidence and stop checks. Historical WS/WSS use does
+not settle child ports. Await review and separate David authorization
+for one discovery per set. No 065 Pi or physical run, child, button,
+port approval, deployment or application change.
+
 ## 064 — Retained LG parent and pointer
 
 [Controlled lifecycle, evidence and Pi runbook](investigations/064_LG_POINTER_LIFECYCLE.md)
 include the [bounded-join correction](investigations/064_LG_POINTER_LIFECYCLE.md#engineering-review-follow-up)
 and [aiowebostv comparison](investigations/064_LG_POINTER_LIFECYCLE.md#aiowebostv-comparative-investigation)
 for PR #69. Cloud passed 92 controlled executions and 93 affected
-application regressions. Repeat the seven controlled suites on Pi after review.
+application regressions. [David’s Pi closeout](investigations/064_LG_POINTER_LIFECYCLE.md#owner-pi-closeout)
+passed 92/92 (91 unique) at `2f6339a`. Cloud and Pi controlled qualification complete.
 [063 owner closeout](investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
 passed 71/71 on Pi at `1afc7ac`, merged through #68. Discovery fell
 from 92.56 to 29.28 ms with overlap. Keep drain pending physical coexistence under

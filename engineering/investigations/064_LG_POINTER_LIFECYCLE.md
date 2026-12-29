@@ -393,9 +393,9 @@ Drain 57.35 ms versus overlap 3.79 ms with 19 ticks each. Ten TCP
 exchanges and reuse took 2.083 s WS and 2.094 s WSS. No endurance
 or physical inference. The historical Pi scheduling gap remains open.
 
-## Proposed isolated Pi qualification
+## Isolated Pi qualification procedure
 
-For subsequent owner review only. Quiet arm64 Pi in Bash, existing private
+Executed by David as recorded in [closeout](#owner-pi-closeout). Quiet arm64 Pi in Bash, existing private
 lgqual/env060 and src060, no install or deployment. **Interactive checkout**
 asks `Reviewed 40-character SHA: ` once, full lowercase reviewed PR head,
 untimed. Git may require normal SSH authentication. All seven **non-interactive**
@@ -450,7 +450,7 @@ Capture versions, revision, exit 0, seven OK counts (21, 13, 16, 7, 1, 8, 26), t
 restored identities, warnings and process check. Resolve deviations before
 any other gate. No automatic physical step.
 
-## Physical discovery proposal — do not run without separate approval
+## Physical discovery proposal — superseded by [065](065_LG_PHYSICAL_DISCOVERY.md)
 
 **Interactive, one explicit David authorization per television and attempt.**
 Review [discover_lg](../probes/discover_lg.py) first. Use the same verified
@@ -530,3 +530,44 @@ per set including tokens and deadlines before issuing commands.
    eligible button independently. Stop on unexpected action or ambiguity.
    Preserve specific dependencies shown by the equipment. Defer full
    Picture Cycle, application routing, mixed endurance and long idle.
+
+## Owner Pi closeout
+
+**Cloud and Pi qualified for controlled peers.** David ran the reviewed
+`2f6339a7b2cd0d686bbbc039da93d12513ca85c6` on December 29, 2026,
+Pi Zero 2 W ARM64, clean detached src064 and existing env060.
+Python 3.13.5, OpenSSL 3.5.10, websockets 16.0, cryptography 50.0.0.
+pip check, clock synchronization and LG anchor comparison passed.
+
+| Suite | Passed | Seconds |
+|---|---:|---:|
+| Persistent lifecycle | 21/21 | 13.593 |
+| Pointer discovery | 13/13 | 3.494 |
+| LG simulation | 16/16 | 3.060 |
+| TLS identity | 7/7 | 2.952 |
+| Fresh-process TLS replay | 1/1 | 0.476 |
+| Native TLS/WSS | 8/8 | 2.543 |
+| Registration and pairing | 26/26 | 8.502 |
+| Total (91 unique) | 92/92 | 34.620 |
+
+Exit 0. No residual qualification processes displayed. Displayed baselines
+restored, including seven descriptors, two sockets and zero background
+tasks for lifecycle. All six additional lifecycle cases passed. Owner
+evidence showed no unexpected failures or uncollected task exceptions.
+Expected negative cases included ConnectionResetError, PermissionError,
+TimeoutError, injected retirement failures, certificate verification
+failures and simulated configuration backup failure.
+
+| Simulated operation (ms) | WS | WSS |
+|---|---:|---:|
+| Cold preparation after parent registration | 59.06 | 80.42 |
+| Warm immediate through peer observation | 7.03 | 7.48 |
+| Warm after 50 ms idle through observation | 7.02 | 7.47 |
+| Warm after 250 ms idle through observation | 7.11 | 7.54 |
+
+Ten independent TCP exchanges plus reuse while retaining LG took
+2.285 s WS and 2.368 s WSS. Discovery drain took 94.05 ms (12 independent
+timer ticks), overlap 34.72 ms (11 ticks), saving 59.33 ms or about
+63.1%. These measure simulated peers only. Keep drain. Use the
+[065 procedure](065_LG_PHYSICAL_DISCOVERY.md) for any subsequent
+separately authorized discovery in place of the proposal above.

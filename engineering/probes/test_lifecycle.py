@@ -262,16 +262,83 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
 
         for secure in (False, True):
             async with self.pair(secure) as (peer, owner):
+                peer.decision = "manual"
                 with patch.object(discover_lg, "record") as report:
-                    await discover_lg.discover(owner)
+                    task = asyncio.create_task(discover_lg.discover(owner))
+                    rid = await asyncio.wait_for(peer.discoveries.get(), 2)
+                    self.assertTrue(peer.registered)
+                    await peer.reply("unrelated", socketPath="invalid")
+                    await peer.reply(rid, socketPath=peer.pointer_url)
+                    await task
                 self.assertEqual(peer.targets, ["/"])
                 self.assertEqual(peer.uris, [POINTER])
-                self.assertEqual(report.call_args_list[0].kwargs["port"], peer.endpoint.port)
+                self.assertTrue(peer.buttons.empty())
+                evidence, cleanup = report.call_args_list
+                self.assertEqual(evidence.kwargs["port"], peer.endpoint.port)
+                self.assertEqual(evidence.kwargs["scheme"], peer.endpoint.scheme)
+                for field in ("policy_except_allowlist", "path_ok", "query_present", "host_match"):
+                    self.assertTrue(evidence.kwargs[field])
+                self.assertTrue(cleanup.kwargs["restored"])
                 self.assertNotIn("private", str(report.call_args_list))
                 self.assertNotIn("127.0.0.1", str(report.call_args_list))
-        for invalid in ("ws://user@127.0.0.1:10/private", "ws://127.0.0.1:65536/"):
-            with self.assertRaises(ValueError):
-                discover_lg.metadata(invalid, "127.0.0.1")
+
+    async def test_discovery_stop(self):
+        from . import discover_lg
+
+        for url, field, expected in (
+            ("ws://127.0.0.1/private", "port", "omitted"),
+            ("ws://127.0.0.1:65536/private", "port", "invalid"),
+            ("ws://user@127.0.0.1:10/private", "host_match", False),
+            ("ws://127.0.0.2:10/private", "host_match", False),
+            ("wss://127.0.0.1:10/private", "scheme", "wss"),
+            ("ws://127.0.0.1:10/private%xx", "path_ok", False),
+            ("ws://127.0.0.1:10/private?", "path_ok", False),
+            (None, "scheme", "invalid"),
+        ):
+            async with self.pair() as (peer, owner):
+                peer.pointer_url = url
+                with patch.object(discover_lg, "record") as report, self.assertRaises(ValueError):
+                    await discover_lg.discover(owner)
+                evidence, cleanup = report.call_args_list
+                self.assertEqual(evidence.kwargs[field], expected)
+                self.assertFalse(evidence.kwargs["policy_except_allowlist"])
+                self.assertNotIn("private", str(report.call_args_list))
+                self.assertTrue(cleanup.kwargs["restored"])
+                self.assertEqual(owner.cleanup, dict(parent=Cleanup.RETIRED))
+                self.assertEqual(peer.targets, ["/"])
+                self.assertTrue(peer.buttons.empty())
+
+    async def test_discovery_prompt(self):
+        from . import discover_lg
+
+        async with self.pair() as (peer, owner):
+            peer.decision = "prompt"
+            with patch.object(discover_lg, "record") as report, self.assertRaises(lg.Rejected):
+                await discover_lg.discover(owner)
+            self.assertEqual(peer.registrations, 1)
+            self.assertEqual(peer.uris, [])
+            self.assertEqual(peer.targets, ["/"])
+            self.assertTrue(report.call_args.kwargs["restored"])
+
+    def test_discovery_permission(self):
+        from . import discover_lg
+
+        for target, token in (("sunroom", "SUNROOM-G1"), ("den", "DEN-C6H")):
+            with (patch.object(discover_lg.sys, "argv", ["probe", target, "/unused"]),
+                  patch.object(discover_lg, "profile"),
+                  patch.object(discover_lg, "select_device") as select,
+                  patch.object(discover_lg, "confirm", side_effect=PermissionError) as gate,
+                  patch.object(discover_lg.lg, "Adapter") as adapter_class):
+                select.return_value.client_key = "saved"
+                self.assertEqual(discover_lg.main(), 1)
+                self.assertEqual(gate.call_args.args[1],
+                                 ((token, 30), ("DISCOVER", 30), ("START", 15)))
+                adapter_class.assert_not_called()
+                gate.reset_mock()
+                select.return_value.client_key = None
+                self.assertEqual(discover_lg.main(), 1)
+                gate.assert_not_called()
+                adapter_class.assert_not_called()
 
     async def test_join_timeout(self):
         release = asyncio.Event()
