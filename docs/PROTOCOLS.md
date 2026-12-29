@@ -21,7 +21,10 @@ Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H l
 The [router](ARCHITECTURE.md#device-router) checks Wake-on-LAN first for
 every enabled type. It sends one magic packet even without a control
 endpoint. An empty MAC is unconfigured. LG SSAP and pointer
-operations fail explicitly pending production adapters.
+operations fail explicitly in application dispatch. [Controlled Linux
+discovery](../engineering/investigations/063_LG_POINTER_DISCOVERY.md)
+uses registered SSAP getPointerInputSocket and a direct WS or verified
+WSS upgrade without registering again. Equipment ports remain unknown.
 
 Generic HTTP and unmatched Denon and Roku HTTP send the configured GET or POST,
 literal escaped target and empty body. Bare IPv4 uses port 80. The catalog

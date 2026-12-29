@@ -384,7 +384,9 @@ The [LG adapter](../clonker/devices/lg_webos.py) owns registration and
 the dedicated SSG trust policy over [direct WebSockets](NETWORKING_API.md#direct-websockets).
 Use one adapter per immutable device generation. A registered context
 owns a fresh connection until exit. Retire and join before replacement.
-LG commands remain disabled. There is no application runtime LG socket
+For controlled discovery a session transfers reads to one SSAP reader
+and scopes a temporary child to its registered parent. No physical child
+ports are enabled. Application LG commands remain disabled. There is no application runtime LG socket
 to race CONFIG today. Future dispatch must drain runtime LG and exclude
 new LG work for the whole pairing visit session, including Test Remote.
 

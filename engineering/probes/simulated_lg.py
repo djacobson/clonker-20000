@@ -76,6 +76,11 @@ class Peer:
         self.requests = asyncio.Queue()
         self.parent = self.child = None
         self.pointer_url = None
+        self.target = "/pointer?opaque=private"
+        self.registrations = 0
+        self.uris = []
+        self.discoveries = asyncio.Queue()
+        self.targets = []
         self.registered = False
 
     @asynccontextmanager
@@ -94,12 +99,13 @@ class Peer:
         ) as server:
             port = server.sockets[0].getsockname()[1]
             self.endpoint = Endpoint("wss" if tls else "ws", "127.0.0.1", port)
-            self.pointer_url = self.endpoint.origin + "/pointer?opaque=private"
+            self.pointer_url = self.endpoint.origin + self.target
             yield self
 
     async def handle(self, ws):
         try:
-            if ws.request.path == "/pointer?opaque=private" and self.registered:
+            self.targets.append(ws.request.path)
+            if ws.request.path == self.target and self.registered:
                 self.child = ws
                 async for button in ws:
                     self.buttons.put_nowait(button)
@@ -108,7 +114,10 @@ class Peer:
             async for data in ws:
                 msg = json.loads(data)
                 rid = msg["id"]
+                if msg["type"] == "request":
+                    self.uris.append(msg["uri"])
                 if msg["type"] == "register":
+                    self.registrations += 1
                     p = msg["payload"]
                     pair = p["forcePairing"]
                     extended = pair or self.endpoint.scheme == "wss"
@@ -138,6 +147,9 @@ class Peer:
                 elif not self.registered:
                     await self.reply(rid, "error")
                 elif msg["uri"] == POINTER:
+                    if self.decision == "manual":
+                        self.discoveries.put_nowait(rid)
+                        continue
                     await self.reply(rid, socketPath=self.pointer_url)
                 else:
                     self.requests.put_nowait(rid)

@@ -203,3 +203,28 @@ trust or identity requirements change. The [058 pre-HTTP experiment](../investig
 remains reference material. No additional guard is justified today.
 [Qualification](../investigations/059_NATIVE.md#owner-reviewed-pi-closeout) passed.
 Keep [registration ownership](../investigations/060_LG.md) separate from LG command scheduling.
+
+## LG pointer ownership
+
+David approved the [062 recommendations](../investigations/062_LG_POINTER.md#decisions-requested-and-sequence).
+
+1. **D1.** One LG owner per destination, one registered parent reader
+   and ordered writes. Correlate requests within a generation. Drain
+   earlier requests before cold discovery pending review of overlap.
+   A reply proves neither equipment state nor menu readiness.
+2. **D2.** Bind the child to the configured IPv4 address, matching scheme
+   and explicitly reviewed ports independent of the parent port. Apply
+   [LG TLS service identity](#lg-tls-service-identity) unchanged. Require
+   separate discovery-only approval to characterize unknown equipment ports.
+3. **D3.** Preserve healthy sessions across ordinary room and CONFIG
+   transitions. Explicit pairing, changed ownership and shutdown require
+   quiescence. Isolate child faults when control remains healthy. Start
+   with zero automatic retries and never replay uncertain sends. Determine
+   idle retention from Linux measurements.
+4. **D4.** Qualify controlled discovery, production dual-socket lifecycle,
+   physical equipment and integrated endurance separately. Combine each
+   implementation with automated regressions where practical.
+
+[Controlled discovery](../investigations/063_LG_POINTER_DISCOVERY.md)
+uses eight slots provisionally. Production budgets, retention thresholds,
+physical ports and safe replacement after cleanup faults remain open.

@@ -1,11 +1,14 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 062 — Pointer proposal for owner review
+## 063 — Controlled pointer discovery
 
-[Investigation and proposed gates](investigations/062_LG_POINTER.md)
-start with controlled discovery. No pointer implementation or equipment
-work authorized. Production dual sockets, Picture Cycles and mixed LG
-workloads remain unqualified. See the [roadmap](decisions/CHAPTER_ROADMAP.md).
+[Cloud results and isolated Pi procedure](investigations/063_LG_POINTER_DISCOVERY.md)
+await review. David approved [D1–D4](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership)
+from [062](investigations/062_LG_POINTER.md). Keep cold drain pending
+review. No physical child ports approved. Resolve close evidence before
+automatic replacement. Next consider scoped dual-socket lifecycle with
+fault regression. Equipment, commands, recipes and integrated endurance
+remain separate gates. See the [roadmap](decisions/CHAPTER_ROADMAP.md).
 
 [061 owner Pi closeout](investigations/061_LG.md#owner-pi-closeout)
 at merged `9678fbd` passed 58/58 controlled executions (57 unique).
