@@ -332,8 +332,8 @@ class Adapter:
 _POINTER = "ssap://com.webos.service.networkinput/getPointerInputSocket"
 _CAPACITY = 8
 _JOIN_LIMIT = 2  # Includes the child transport close and protective abort.
-# No physical destination has a reviewed pointer port yet.
-_POINTER_PORTS = {}
+# Explicit child policy independent of the configured parent port.
+_POINTER_PORTS = {"ws": 3000, "wss": 3001}
 
 
 class Transmission:
@@ -352,19 +352,18 @@ def _check_time(deadline):
         raise TimeoutError
 
 
+def _valid_target(target):
+    # ASCII RFC 3986 path/query. An empty query marker is lost on upgrade.
+    return (target.startswith("/") and target.partition("?")[1:] != ("?", "")
+            and re.fullmatch(r"[a-zA-Z0-9._~!$&'()*+,;=:@%/?-]+", target) is not None
+            and not re.search(r"%(?![0-9a-fA-F]{2})", target))
+
+
 def _pointer_uri(value, host, secure):
     scheme = "wss" if secure else "ws"
-    prefix = f"{scheme}://{host}:"
-    if isinstance(value, str) and value.startswith(prefix):
-        port, slash, suffix = value[len(prefix):].partition("/")
-        target = slash + suffix
-        # ASCII RFC 3986 path/query. An empty query marker is lost on upgrade.
-        if (re.fullmatch(r"[1-9][0-9]{0,4}", port) and int(port) <= 65535
-                and int(port) in _POINTER_PORTS.get((host, scheme), ())
-                and slash and target.partition("?")[1:] != ("?", "")
-                and re.fullmatch(r"[a-zA-Z0-9._~!$&'()*+,;=:@%/?-]+", target)
-                and not re.search(r"%(?![0-9a-fA-F]{2})", target)):
-            return prefix + port + target
+    prefix = f"{scheme}://{host}:{_POINTER_PORTS[scheme]}"
+    if isinstance(value, str) and value.startswith(prefix) and _valid_target(value[len(prefix):]):
+        return value
     raise SessionError("Invalid pointer destination")
 
 

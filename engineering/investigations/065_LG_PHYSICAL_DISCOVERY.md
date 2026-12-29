@@ -1,6 +1,6 @@
 # 065 — Physical LG pointer endpoint discovery
 
-Chapter 12 · The Gremlin’s Natural Habitat · **For review only**
+Chapter 12 · The Gremlin’s Natural Habitat · **Physically qualified for discovery only**
 
 GitHub main `8159d0bd35420af53507bc7d7d42f1e95e02dd2d` is David’s
 merge of [#69](https://github.com/djacobson/clonker-20000/pull/69).
@@ -92,7 +92,7 @@ sequences and no adapter creation. Missing keys stop before prompts.
 No physical TTY timing claim. No production or dependency changes
 requiring broader application regression.
 
-## David’s Pi runbook
+## David’s Pi runbook (historical)
 
 **Preparation only.** Use a private Bash TTY on the quiet ARM64 Zero 2 W.
 Disable tracing, recordings and debug logging. Keep private paths and
@@ -225,7 +225,7 @@ discover065 den
 echo "Den exit $?"
 ```
 
-## Subsequent gates — neither authorized nor enabled
+## Subsequent gates at review
 
 A. Review each actual scheme, host match, explicit port and structure.
 David decides the narrow per-destination policy independently of parent
@@ -243,3 +243,32 @@ and cleanup. Retain drain pending physical qualification and review.
 Keep launch dependencies, eligibility, ordering and settling waits.
 No anticipatory preparation, idle timer, catalog, Picture Cycle migration
 or application integration.
+
+## Owner physical closeout
+
+David executed reviewed `454b9126f2f6f903375d3f59bf9631e9a94296da` on
+December 29, 2026, Raspberry Pi Zero 2 W ARM64, existing env060 and isolated
+detached src065. Preparation exited 0. Revision, clean detached worktree,
+clock synchronization, pinned dependencies, dependency integrity and LG
+trust anchor checks passed. Both separately authorized first attempts
+used saved keys. PR #70 merged at `32d9d9adc7bc840712ac2f2ea9cddacbf2ce834d`.
+
+| Observation | Sunroom G1 | Den C6H |
+|---|---|---|
+| UTC preflight | 16:08:09 | 16:10:45 |
+| Parent | ws 3000 | wss 3001 |
+| Returned scheme and explicit port | ws 3000 | wss 3001 |
+| Host match / path valid | true / true | true / true |
+| Query present / policy except allowlist | false / true | false / true |
+| Registration ms | 124.65 | 150.38 |
+| Discovery ms | 241.29 | 153.93 |
+| Total through retirement ms | 389.75 | 328.93 |
+| Cleanup / resources restored | retired / true | retired / true |
+| Exit / visible disturbance | 0 / none | 0 / none |
+
+David confirmed no residual qualification process and both sets undisturbed.
+Both emitted the Python 3.13 positional maxsplit warning addressed in
+[066](066_LG_PHYSICAL_CONNECTION.md). No child connection, button,
+pairing, credential replacement or configuration change. One observation
+per set establishes neither repeated stability nor general LG behavior.
+Physical child establishment remains open.

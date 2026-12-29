@@ -26,7 +26,10 @@ discovery](../engineering/investigations/063_LG_POINTER_DISCOVERY.md)
 uses registered SSAP getPointerInputSocket and a direct WS or verified
 WSS upgrade without registering again. [Standalone reuse](../engineering/investigations/064_LG_POINTER_LIFECYCLE.md)
 keeps both roles warm. Button transmission reports local completion only.
-Equipment pointer ports remain unknown.
+[Physical discovery](../engineering/investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
+returned explicit WS 3000 on G1 and WSS 3001 on C6H once each.
+The standalone adapter requires those respective ports and the configured
+host. Physical Linux child connections await policy review and qualification.
 
 Generic HTTP and unmatched Denon and Roku HTTP send the configured GET or POST,
 literal escaped target and empty body. Bare IPv4 uses port 80. The catalog
