@@ -216,9 +216,7 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
    and explicitly reviewed ports independent of the parent port. Apply
    [LG TLS service identity](#lg-tls-service-identity) unchanged. Require
    separate discovery-only approval to characterize unknown equipment ports.
-   [066 under review](../investigations/066_LG_PHYSICAL_CONNECTION.md)
-   proposes explicit WS 3000 and WSS 3001 from the two 065 observations.
-   Keep D2 and D9 in force pending engineering and owner approval.
+   See D19–D23 below for approved ports.
    No inheritance from parent ports, alternate ports or fallback.
 3. **D3.** Preserve healthy sessions across ordinary room and CONFIG
    transitions. Explicit pairing, changed ownership and shutdown require
@@ -257,3 +255,16 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
 
 [Controlled lifecycle and cancellation review](../investigations/064_LG_POINTER_LIFECYCLE.md#engineering-review-follow-up)
 covers standalone ownership. Application integration remains separate.
+
+David approved the following additions after [066](../investigations/066_LG_PHYSICAL_CONNECTION.md#owner-closeout).
+Earlier approvals and separate equipment gates remain in force.
+
+* **D19.** Require explicit WS pointer port 3000.
+* **D20.** Require explicit WSS pointer port 3001.
+* **D21.** Bind to the exact configured IPv4 destination and scheme,
+  validate the complete endpoint and enforce the existing TLS service
+  identity policy independently on both secure sockets.
+* **D22.** Use `$HOME/clonker-20000/lgqual/private/060/config.json`
+  as the private qualification primary.
+* **D23.** Share production `_valid_target` for engineering and production
+  path/query validation. Only production authorizes a connection.
