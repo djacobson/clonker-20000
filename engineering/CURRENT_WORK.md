@@ -7,20 +7,16 @@ recipe waits, mode changes and orderly shutdown. No reported blocker to
 planning. Retain the [open checks](investigations/050_PI_SAFARI.md#outstanding-evidence).
 LG and Picture Cycle execution were excluded.
 
-## 058 — TLS compatibility pending owner review
+## 059 — Native LG verification pending review
 
-[Controlled results and interface guidance](investigations/058_TLS.md)
-follow [057](investigations/057_LG_TLS_IDENTITY.md). Cloud 056 simulation
-16/16, TLS matrix 7/7, fresh replay and regression 390/390 passed.
-Native verification can use a name independent of TCP destination.
-Keep LG policy in the adapter. Same-label substitution passed native
-checks and was blocked before HTTP by the experimental channel check.
-
-[056 Pi evidence](investigations/056_LG.md#owner-reviewed-pi-results)
-still ends at Den IP mismatch. [058 Pi procedure](investigations/058_PI.md)
-requires separate authorization. No equipment access, enrollment,
-production changes or deployment in 058. Keep Den application traffic
-blocked pending authenticated identity and separate gate approvals.
+[Owner-reviewed 058 Pi results](investigations/058_TLS.md#owner-reviewed-pi-results)
+establish strict SSG path acceptance. [Service identity decision](decisions/APPLICATION_ARCHITECTURE.md#lg-tls-service-identity)
+accepts the same-label limitation. [059 controlled evidence and transport guidance](investigations/059_NATIVE.md)
+cover isolated probes only. Follow the [Pi procedure](investigations/059_PI.md).
+Den native hostname verification (A) awaits separate authorization. Require
+A success and ChatGPT and owner review before separate WSS (B) authorization.
+Neither gate run in 059. No registration, pairing, pointer, control, production
+implementation or deployment authorized. Retain [056 results](investigations/056_LG.md#owner-reviewed-pi-results).
 
 ## 055 — Approved transport baseline
 

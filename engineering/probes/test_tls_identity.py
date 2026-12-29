@@ -38,10 +38,11 @@ def name(value):
 
 def issue(public, issuer, signer, case):
     ca = case == "ca"
+    identity = "wrong.test" if case == "wrong" else d.LABEL
     now = datetime.now(UTC)
     cert = (
         x509.CertificateBuilder()
-        .subject_name(name("issuer" if ca else d.LABEL))
+        .subject_name(name("issuer" if ca else identity))
         .issuer_name(name(issuer))
         .serial_number(x509.random_serial_number())
         .public_key(public)
@@ -128,7 +129,7 @@ def peer(default, selected=None, stall=None):
                 raise RuntimeError(errors)
 
 
-class Cases(unittest.IsolatedAsyncioTestCase):
+class Certificates:
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -145,6 +146,7 @@ class Cases(unittest.IsolatedAsyncioTestCase):
             "ip",
             "dns",
             "legacy",
+            "wrong",
             "other",
             "renewal",
             "signature",
@@ -181,6 +183,8 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.before[:2], after[:2])
         self.assertEqual(len(self.before[2]), len(after[2]))
 
+
+class Cases(Certificates, unittest.IsolatedAsyncioTestCase):
     async def test_native(self):
         for case, hostname, check, fallback, code in [
             ("ip", HOST, True, False, 0),

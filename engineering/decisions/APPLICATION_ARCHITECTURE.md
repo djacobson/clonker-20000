@@ -147,7 +147,7 @@ Qualify transports individually alongside CircuitPython counterparts, then quali
 
 **Preference.** Favor mature Linux and Python libraries and let their facilities shape one idiomatic implementation per transport. Start with non-blocking production I/O. Keep useful per-adapter blocking and non-blocking engineering options where inexpensive and separate from user settings. Avoid divergent implementations solely for historical comparisons. Reference-quality modules are welcome. A general networking framework is outside scope.
 
-**Open.** Library choices, transport boundaries, LG identity checks, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
+**Open.** Library choices, transport boundaries, library retry controls and detailed qualification order. The stacks suggested in 006 are examples. Local TLS success does not resolve remote LG WSS failures.
 
 ## HTTP ownership and scope
 
@@ -178,3 +178,26 @@ Preserve unaffected devices where practical. Allow global reset when local repai
 Record original failure severity separately from the recovery required. Use efficient bounded routine events with stable numeric IDs, original operation and target, connection and configuration generations, primary evidence before cleanup and separate secondary failures. Record attempts, duration, escalation reasons, outcomes, evidence of restored service and remaining uncertainty. Rich observability does not require continuous verbose logs.
 
 Correlate recurring signatures so engineers can investigate, for example, replacing a recurring global reset with a proven local repair. Refine policies through engineering review rather than automatic runtime adaptation. Investigate bounded retention of important evidence across restarts later. Avoid continuous routine SD card writes.
+
+## LG TLS service identity
+
+**Owner approved for qualification.** On the private household LAN, connect
+directly to the configured television IP. The LG adapter owns a dedicated
+PROTOCOL_TLS_CLIENT context with only the reviewed LG SSG intermediate
+as trust anchor, STRICT and PARTIAL_CHAIN, CERT_REQUIRED, check_hostname
+and explicit hostname_checks_common_name enabled. Supply `LGE TV SSG` as
+server_hostname on each actual TLS connection, including WSS. This drives
+SNI and native identity verification despite the SAN-less historical
+certificate. Leave validity, signature, server purpose, SAN precedence and
+path checks to OpenSSL. No global exceptions, custom validation, enrollment,
+pinning, weaker retries or plaintext fallback.
+
+The owner accepts manufacturer/service identity combined with a configured
+destination. A redirected route or reassigned address reaching another
+peer with valid credentials for the same identity can pass. This cannot
+independently authenticate the physical television. Verify the address
+out of band and stop on uncertainty. Revisit the decision if network
+trust or identity requirements change. The [058 pre-HTTP experiment](../investigations/058_TLS.md)
+remains reference material. No additional guard is justified today.
+[Qualification](../investigations/059_NATIVE.md) and subsequent explicit
+implementation authorization are prerequisites for production work.
