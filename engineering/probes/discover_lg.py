@@ -12,6 +12,7 @@ import sys
 
 from clonker.devices import lg_webos as lg
 from clonker.net.websocket import Cleanup, Failure
+from .coexist import alongside
 from .den_tls import confirm, owners
 from .qualify_lg import TARGETS, profile, record
 from .register_lg import select_device
@@ -80,7 +81,7 @@ SEQUENCES = {
 }
 
 
-async def observe(token, deadline):
+async def observe(token, deadline, seconds=10):
     """Keep both readers running while waiting for fresh canonical TTY input."""
     fd = sys.stdin.fileno()
     loop = asyncio.get_running_loop()
@@ -88,8 +89,8 @@ async def observe(token, deadline):
         raise PermissionError
     termios.tcflush(fd, termios.TCIFLUSH)
     readable = asyncio.Event()
-    limit = min(deadline, loop.time() + 10)
-    print(f"Only if expected, enter {token} within 10s. Otherwise STOP.", flush=True)
+    limit = min(deadline, loop.time() + seconds)
+    print(f"Only if expected, enter {token} within {seconds}s. Otherwise STOP.", flush=True)
     loop.add_reader(fd, readable.set)
     try:
         async with asyncio.timeout_at(limit):
@@ -103,7 +104,7 @@ async def observe(token, deadline):
         loop.remove_reader(fd)
 
 
-async def commands(session, sequence, deadline, sample):
+async def commands(session, sequence, deadline, sample, coexist):
     clock = asyncio.get_running_loop().time
     prepare = session._prepare
 
@@ -120,22 +121,30 @@ async def commands(session, sequence, deadline, sample):
         for index, (name, token) in enumerate(sequence, 1):
             prepared = None
             receipt = lg.Transmission()
-            start = clock()
-            try:
-                await session.button(name, min(deadline, start + 2), receipt=receipt)
-            finally:
-                finish = clock()
-                record("button", index=index, outcome=receipt.outcome,
-                       warm_prepare_ms=round((prepared-start)*1000, 2) if prepared else None,
-                       local_send_ms=(round((finish-prepared)*1000, 2)
-                                      if receipt.outcome == "local" else None))
+            limit = min(deadline, clock() + 2)
+
+            async def transmit():
+                start = clock()
+                try:
+                    await session.button(name, limit, receipt=receipt)
+                finally:
+                    finish = clock()
+                    record("button", index=index, outcome=receipt.outcome,
+                           warm_prepare_ms=round((prepared-start)*1000, 2) if prepared else None,
+                           local_send_ms=(round((finish-prepared)*1000, 2)
+                                          if receipt.outcome == "local" else None))
+
+            if coexist and index == 1:
+                await alongside(session, "warm", limit, transmit)
+            else:
+                await transmit()
             if index == 1:
                 quiet = clock()
                 await asyncio.sleep(1)
                 record("quiet", duration_ms=round((clock()-quiet)*1000, 2))
             sample("before_observation")
             try:
-                await observe(token, deadline)
+                await (observe(token, deadline, 30) if coexist else observe(token, deadline))
             except BaseException as exc:
                 record("operator", index=index, result=type(exc).__name__)
                 raise
@@ -145,11 +154,12 @@ async def commands(session, sequence, deadline, sample):
         del session._prepare
 
 
-async def connect(owner, *, buttons=None):
+async def connect(owner, *, buttons=None, comparison=None):
     clock = asyncio.get_running_loop().time
     baseline = owners()
     start = clock()
-    deadline = start + (55 if buttons else 15)
+    duration = 115 if comparison == "overlap" else 55
+    deadline = start + (duration if buttons else 15)
     try:
         async with owner.session(deadline) as session:
             registered = clock()
@@ -162,6 +172,8 @@ async def connect(owner, *, buttons=None):
             async def timed(*args, **kwargs):
                 nonlocal discovered
                 body = await request(*args, **kwargs)
+                if args[0] != lg._POINTER:
+                    return body
                 discovered = clock()
                 record("endpoint", **metadata(body.get("socketPath"), session.host, scheme),
                        expected_port=lg._POINTER_PORTS[scheme],
@@ -171,10 +183,20 @@ async def connect(owner, *, buttons=None):
 
             session._request = timed
             try:
-                await session.prepare(min(deadline, registered + 5))
+                limit = min(deadline, registered + 5)
+                ready = None
+
+                async def prepare():
+                    nonlocal ready
+                    await session.prepare(limit, _overlap=comparison == "overlap")
+                    ready = clock()
+
+                if comparison:
+                    await alongside(session, comparison, limit, prepare)
+                else:
+                    await prepare()
             finally:
                 del session._request
-            ready = clock()
             child = session.pointer
             if child is None:
                 raise ConnectionError
@@ -202,9 +224,12 @@ async def connect(owner, *, buttons=None):
             if buttons:
                 record("cold", preparation_ms=round((ready-registered)*1000, 2))
                 # Verify focus after cold setup, especially on self-closing menus.
-                await observe("READY", deadline)
+                if comparison:
+                    await observe("READY", deadline, 30)
+                else:
+                    await observe("READY", deadline)
                 sample("authorized")
-                await commands(session, SEQUENCES[buttons], deadline, sample)
+                await commands(session, SEQUENCES[buttons], deadline, sample, comparison == "overlap")
                 record("reuse", additional_registration=False, additional_discovery=False,
                        additional_child=False)
             else:
@@ -231,10 +256,14 @@ async def connect(owner, *, buttons=None):
 
 def main():
     try:
-        if sys.argv[1] in ("--connect", "--buttons"):
+        if sys.argv[1] in ("--connect", "--buttons", "--baseline", "--coexist"):
             _, _, target = sys.argv
             path = Path.home() / "clonker-20000/lgqual/private/060/config.json"
-            if sys.argv[1] == "--buttons":
+            if sys.argv[1] == "--baseline":
+                gate, run = "BASELINE", partial(connect, comparison="drain")
+            elif sys.argv[1] == "--coexist":
+                gate, run = "COEXIST", partial(connect, comparison="overlap", buttons=target)
+            elif sys.argv[1] == "--buttons":
                 gate = "BUTTONS"
                 run = partial(connect, buttons=target)
             else:

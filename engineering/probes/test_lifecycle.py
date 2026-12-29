@@ -332,6 +332,115 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             self.assertTrue(report.call_args.kwargs["restored"])
             self.assertTrue(peer.buttons.empty())
 
+    async def test_received_but_unrouted(self):
+        from . import coexist
+
+        received = asyncio.Event()
+        release = asyncio.Event()
+        receive = websocket.Channel.receive
+
+        async def paused(channel, deadline):
+            raw = await receive(channel, deadline)
+            if isinstance(raw, str) and '"volume"' in raw:
+                received.set()
+                await release.wait()
+            return raw
+
+        async with self.pair() as (peer, owner):
+            with (patch.object(websocket.Channel, "receive", paused),
+                  patch.object(coexist, "record") as log):
+                async with owner.session(end()) as session:
+                    async def slow_consumer():
+                        await received.wait()
+                        self.assertFalse(next(iter(session.pending.values())).done())
+                        try:
+                            await session.button("MENU", end())
+                        finally:
+                            release.set()
+
+                    async def answer():
+                        await peer.reply(await peer.requests.get(), volume=17)
+
+                    await session.prepare(end())
+                    async with asyncio.TaskGroup() as group:
+                        group.create_task(answer())
+                        await coexist.alongside(session, "warm", end(), slow_consumer)
+                    self.assertTrue(log.call_args.kwargs["operation_tx"])
+                    self.assertFalse(log.call_args.kwargs["tcp_overlap"])
+                    self.assertGreater(log.call_args.kwargs["parent_rx_bytes"], 0)
+
+    async def test_coexistence(self):
+        from . import coexist, discover_lg as probe
+
+        self.enterContext(patch.object(probe, "observe"))
+        log = self.enterContext(patch.object(coexist, "record", wraps=coexist.record))
+        for secure, target in ((False, "sunroom"), (True, "den")):
+            for order in ("drain", "status", "discovery"):
+                async with self.pair(secure) as (peer, owner):
+                    peer.decision = "manual"
+                    baseline = order == "drain"
+                    async with asyncio.timeout(10):
+                        log.reset_mock()
+                        task = asyncio.create_task(probe.connect(
+                            owner, comparison="drain" if baseline else "overlap",
+                            buttons=None if baseline else target))
+                        try:
+                            status = await peer.requests.get()
+                            if baseline:
+                                await asyncio.sleep(.04)
+                                self.assertTrue(peer.discoveries.empty())
+                                await peer.reply(status, volume=17)
+                            discovery = await peer.discoveries.get()
+                            self.assertNotEqual(status, discovery)
+                            if order == "status":
+                                await peer.reply(status, volume=17)
+                            await peer.reply(discovery, socketPath=peer.pointer_url)
+                            if order == "discovery":
+                                await peer.reply(status, volume=17)
+                            if not baseline:
+                                warm = await peer.requests.get()
+                                for index, (name, _) in enumerate(probe.SEQUENCES[target]):
+                                    self.assertEqual(await peer.buttons.get(),
+                                                     f"type:button\nname:{name}\n\n")
+                                    if index == 0:
+                                        await peer.reply(warm, volumeStatus={"volume": 17})
+                            await task
+                        finally:
+                            task.cancel()
+                            await asyncio.gather(task, return_exceptions=True)
+                    self.assertEqual(peer.registrations, 1)
+                    self.assertEqual(peer.targets, ["/", peer.target])
+                    cold = log.call_args_list[0].kwargs
+                    expected = ["status", "discovery"]
+                    if order == "discovery":
+                        expected.reverse()
+                    self.assertEqual(cold["reply_order"], expected)
+                    self.assertEqual(cold["tcp_overlap"], not baseline)
+                    if not baseline:
+                        warm = log.call_args.kwargs
+                        self.assertEqual(warm["phase"], "warm")
+                        self.assertEqual(warm["generation"], cold["generation"])
+                        self.assertTrue(warm["tcp_overlap"])
+                    self.assertEqual(peer.uris, [coexist.STATUS, POINTER] +
+                                     ([] if baseline else [coexist.STATUS]))
+                    self.assertTrue(peer.buttons.empty())
+
+    async def test_bad_status_stops_before_buttons(self):
+        from . import discover_lg as probe
+
+        async with self.pair() as (peer, owner):
+            with patch.object(probe, "observe") as observe:
+                async with asyncio.TaskGroup() as group:
+                    async def reject():
+                        await peer.reply(await peer.requests.get(), wrong=True)
+
+                    group.create_task(reject())
+                    with self.assertRaises(ValueError):
+                        await probe.connect(owner, comparison="overlap", buttons="sunroom")
+                observe.assert_not_called()
+                self.assertTrue(peer.buttons.empty())
+                self.assertFalse(owner.unresolved)
+
     async def test_buttons(self):
         from . import discover_lg as probe
 

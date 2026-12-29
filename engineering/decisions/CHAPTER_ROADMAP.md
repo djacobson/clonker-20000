@@ -58,8 +58,8 @@ passed controlled cloud and Pi qualification. Preserve [D1–D15](APPLICATION_AR
 qualified one discovery per TV. [066](../investigations/066_LG_PHYSICAL_CONNECTION.md#owner-closeout)
 passed controlled Pi and both quiet physical dual-socket gates. David approved
 [D19–D23](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-[067 button and warm reuse proposal](../investigations/067_LG_PHYSICAL_POINTER.md)
-awaits engineering and owner review per model. Classic Gremlin transmission,
+[067 button and warm reuse](../investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout)
+passed on both models. Classic Gremlin transmission,
 physical overlap, recipes and integrated endurance remain separate.
 Equipment work requires separate authorization.
 

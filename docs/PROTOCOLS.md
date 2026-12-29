@@ -14,7 +14,7 @@ The table summarizes Clonker 10000 behavior. Project owner David Jacobson report
 
 Picture Cycle depends on TV menus. G1 starts with MENU from a closed menu. C6H launches Quick Settings explicitly. Check focus and actual picture mode before retrying an interrupted sequence.
 
-**Next LG validation priority** is pointer operation over WSS and WS. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
+**Next LG validation priority** is independent SSAP and pointer coexistence over WSS and WS. The intermittent ten-second send stall and separate TLS allocation failure remain unresolved. Test cold and reused sessions, idle recovery and uncertain delivery before combined workloads. Avoid automatic replay after an ambiguous send.
 
 ## Linux routing
 
@@ -29,7 +29,7 @@ keeps both roles warm. Button transmission reports local completion only.
 [Physical discovery](../engineering/investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
 returned explicit WS 3000 on G1 and WSS 3001 on C6H once each.
 The standalone adapter requires those respective ports and the configured
-host. Physical Linux child connections await policy review and qualification.
+host. [Physical child connections and warm buttons](../engineering/investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout) passed on both TVs. Cold discovery still drains earlier requests pending coexistence qualification.
 
 Generic HTTP and unmatched Denon and Roku HTTP send the configured GET or POST,
 literal escaped target and empty body. Bare IPv4 uses port 80. The catalog
