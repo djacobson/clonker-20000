@@ -1,4 +1,13 @@
-# Chapter 12 — The Gremlin’s Natural Habitat
+# Chapter 13 — Giving the Monster a Black Box
+
+## 073 — Anatomy of the Black Box
+
+[Static investigation](investigations/073_BLACK_BOX.md) for ChatGPT and
+owner review. Resolve the open choices against [§5.1.11](decisions/APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics)
+before implementation. Proposals only. No runtime changes or new trials.
+
+Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
+at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
 
 ## 072 — The Last Dance
 
@@ -10,9 +19,9 @@ Picture Cycles visually. Accept Linux LG for this application workload.
 Earlier scheduling excursions remain unexplained and nonblocking.
 Final handheld production qualification remains open.
 
-## Next chapter — Production observability and physical controls
+## Qualification gate
 
-Start with the [diagnostics review](decisions/CHAPTER_ROADMAP.md#production-observability-and-physical-controls).
+Follow the [roadmap](decisions/CHAPTER_ROADMAP.md#production-observability-and-physical-controls).
 [Production diagnostics](decisions/APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics)
 must be ready before integrated Picture Cycle qualification using GPIO
 and the Custom Action rotary encoder. Individual GPIO and display
