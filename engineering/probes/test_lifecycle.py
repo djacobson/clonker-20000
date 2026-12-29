@@ -70,20 +70,20 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             self.assertEqual(owner.cleanup, dict(parent=Cleanup.RETIRED, pointer=Cleanup.RETIRED))
 
     async def test_order(self):
-        for overlap in (False, True):
+        for status_first in (False, True):
             async with self.pair() as (peer, owner), owner.session(end()) as session:
                 peer.decision = "manual"
                 earlier = asyncio.create_task(session.request(STATUS, end()))
                 first = await peer.requests.get()
-                prepare = asyncio.create_task(session.prepare(end(), _overlap=overlap))
+                prepare = asyncio.create_task(session.prepare(end()))
                 await until(lambda: session.attempt is not None)
-                if not overlap:
-                    self.assertTrue(peer.discoveries.empty())
+                discovery = await peer.discoveries.get()
+                if status_first:
                     await peer.reply(first)
-                await peer.reply(await peer.discoveries.get(), socketPath=peer.pointer_url)
+                await peer.reply(discovery, socketPath=peer.pointer_url)
                 await prepare
                 self.assertTrue(peer.buttons.empty())
-                if overlap:
+                if not status_first:
                     self.assertFalse(earlier.done())
                     await peer.reply(first)
                 await earlier
@@ -98,7 +98,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
                 work = asyncio.create_task(session.request(STATUS, end()))
                 rid = await peer.requests.get()
                 for i in range(5):
-                    await session.button("DOWN", end(), _overlap=True)
+                    await session.button("DOWN", end())
                     self.assertEqual(await peer.buttons.get(), "type:button\nname:DOWN\n\n")
                     old = session.pointer
                     await peer.child.close(1011)
@@ -375,21 +375,15 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.object(probe, "observe"))
         log = self.enterContext(patch.object(coexist, "record", wraps=coexist.record))
         for secure, target in ((False, "sunroom"), (True, "den")):
-            for order in ("drain", "status", "discovery"):
+            for order in ("status", "discovery"):
                 async with self.pair(secure) as (peer, owner):
                     peer.decision = "manual"
-                    baseline = order == "drain"
                     async with asyncio.timeout(10):
                         log.reset_mock()
                         task = asyncio.create_task(probe.connect(
-                            owner, comparison="drain" if baseline else "overlap",
-                            buttons=None if baseline else target))
+                            owner, coexist=True, buttons=target))
                         try:
                             status = await peer.requests.get()
-                            if baseline:
-                                await asyncio.sleep(.04)
-                                self.assertTrue(peer.discoveries.empty())
-                                await peer.reply(status, volume=17)
                             discovery = await peer.discoveries.get()
                             self.assertNotEqual(status, discovery)
                             if order == "status":
@@ -397,13 +391,12 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
                             await peer.reply(discovery, socketPath=peer.pointer_url)
                             if order == "discovery":
                                 await peer.reply(status, volume=17)
-                            if not baseline:
-                                warm = await peer.requests.get()
-                                for index, (name, _) in enumerate(probe.SEQUENCES[target]):
-                                    self.assertEqual(await peer.buttons.get(),
-                                                     f"type:button\nname:{name}\n\n")
-                                    if index == 0:
-                                        await peer.reply(warm, volumeStatus={"volume": 17})
+                            warm = await peer.requests.get()
+                            for index, (name, _) in enumerate(probe.SEQUENCES[target]):
+                                self.assertEqual(await peer.buttons.get(),
+                                                 f"type:button\nname:{name}\n\n")
+                                if index == 0:
+                                    await peer.reply(warm, volumeStatus={"volume": 17})
                             await task
                         finally:
                             task.cancel()
@@ -415,14 +408,12 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
                     if order == "discovery":
                         expected.reverse()
                     self.assertEqual(cold["reply_order"], expected)
-                    self.assertEqual(cold["tcp_overlap"], not baseline)
-                    if not baseline:
-                        warm = log.call_args.kwargs
-                        self.assertEqual(warm["phase"], "warm")
-                        self.assertEqual(warm["generation"], cold["generation"])
-                        self.assertTrue(warm["tcp_overlap"])
-                    self.assertEqual(peer.uris, [coexist.STATUS, POINTER] +
-                                     ([] if baseline else [coexist.STATUS]))
+                    self.assertTrue(cold["tcp_overlap"])
+                    warm = log.call_args.kwargs
+                    self.assertEqual(warm["phase"], "warm")
+                    self.assertEqual(warm["generation"], cold["generation"])
+                    self.assertTrue(warm["tcp_overlap"])
+                    self.assertEqual(peer.uris, [coexist.STATUS, POINTER, coexist.STATUS])
                     self.assertTrue(peer.buttons.empty())
 
     async def test_bad_status_stops_before_buttons(self):
@@ -436,7 +427,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
 
                     group.create_task(reject())
                     with self.assertRaises(ValueError):
-                        await probe.connect(owner, comparison="overlap", buttons="sunroom")
+                        await probe.connect(owner, coexist=True, buttons="sunroom")
                 observe.assert_not_called()
                 self.assertTrue(peer.buttons.empty())
                 self.assertFalse(owner.unresolved)

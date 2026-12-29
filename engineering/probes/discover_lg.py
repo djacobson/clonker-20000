@@ -46,7 +46,7 @@ async def discover(owner):
     try:
         async with owner.session(start + 15) as session:
             request = clock()
-            body = await session._request(lg._POINTER, request + 5, drain=True)
+            body = await session._request(lg._POINTER, request + 5)
             elapsed = clock() - request
             result = metadata(body.get("socketPath"), session.host,
                               "wss" if session.secure else "ws")
@@ -108,11 +108,11 @@ async def commands(session, sequence, deadline, sample, coexist):
     clock = asyncio.get_running_loop().time
     prepare = session._prepare
 
-    async def retained(limit, overlap):
+    async def retained(limit):
         # Check inside the writer before production can initiate fresh discovery.
         nonlocal prepared
         sample("before_send")
-        channel = await prepare(limit, overlap)
+        channel = await prepare(limit)
         prepared = clock()
         return channel
 
@@ -154,11 +154,11 @@ async def commands(session, sequence, deadline, sample, coexist):
         del session._prepare
 
 
-async def connect(owner, *, buttons=None, comparison=None):
+async def connect(owner, *, buttons=None, coexist=False):
     clock = asyncio.get_running_loop().time
     baseline = owners()
     start = clock()
-    duration = 115 if comparison == "overlap" else 55
+    duration = 115 if coexist else 55
     deadline = start + (duration if buttons else 15)
     try:
         async with owner.session(deadline) as session:
@@ -188,11 +188,11 @@ async def connect(owner, *, buttons=None, comparison=None):
 
                 async def prepare():
                     nonlocal ready
-                    await session.prepare(limit, _overlap=comparison == "overlap")
+                    await session.prepare(limit)
                     ready = clock()
 
-                if comparison:
-                    await alongside(session, comparison, limit, prepare)
+                if coexist:
+                    await alongside(session, "cold", limit, prepare)
                 else:
                     await prepare()
             finally:
@@ -224,12 +224,12 @@ async def connect(owner, *, buttons=None, comparison=None):
             if buttons:
                 record("cold", preparation_ms=round((ready-registered)*1000, 2))
                 # Verify focus after cold setup, especially on self-closing menus.
-                if comparison:
+                if coexist:
                     await observe("READY", deadline, 30)
                 else:
                     await observe("READY", deadline)
                 sample("authorized")
-                await commands(session, SEQUENCES[buttons], deadline, sample, comparison == "overlap")
+                await commands(session, SEQUENCES[buttons], deadline, sample, coexist)
                 record("reuse", additional_registration=False, additional_discovery=False,
                        additional_child=False)
             else:
@@ -256,13 +256,11 @@ async def connect(owner, *, buttons=None, comparison=None):
 
 def main():
     try:
-        if sys.argv[1] in ("--connect", "--buttons", "--baseline", "--coexist"):
+        if sys.argv[1] in ("--connect", "--buttons", "--coexist"):
             _, _, target = sys.argv
             path = Path.home() / "clonker-20000/lgqual/private/060/config.json"
-            if sys.argv[1] == "--baseline":
-                gate, run = "BASELINE", partial(connect, comparison="drain")
-            elif sys.argv[1] == "--coexist":
-                gate, run = "COEXIST", partial(connect, comparison="overlap", buttons=target)
+            if sys.argv[1] == "--coexist":
+                gate, run = "COEXIST", partial(connect, coexist=True, buttons=target)
             elif sys.argv[1] == "--buttons":
                 gate = "BUTTONS"
                 run = partial(connect, buttons=target)
