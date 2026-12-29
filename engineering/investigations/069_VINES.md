@@ -247,3 +247,51 @@ replacement and shutdown before separately authorized TV recipes.
 Then measure repeated cycles, extended idle reuse, mixed Denon/Roku/LG
 work, RUN/CONFIG changes and endurance including the historical stall.
 Reconsider D11 only with measured preparation costs in that workload.
+
+## Owner closeout
+
+David qualified `548e2feca6212058405e673ccb5be0ed31aa28b5` on Raspberry Pi
+December 29, 2026. [PR #74](https://github.com/djacobson/clonker-20000/pull/74)
+merged at `262eea66bb6bbfbcec0586253dea343946024c9a`. The procedures
+above are historical. Drain removal and the consolidated report are
+qualified. No more isolated coexistence trials required.
+
+Revision, environment and trust anchor passed. Setup and controlled exit
+0. Pointer 13/13 in 3.180 s and lifecycle 38/38 in 32.020 s, 51/51 in
+43 s runner elapsed, 51 baselines restored, no residual probes. Cold
+and warm TCP overlaps each 4/4. Independent discovery 28.75 ms, 12 ticks.
+
+| Controlled ms | WS | WSS |
+|---|---:|---:|
+| Cold preparation |60.06|79.27|
+| Immediate warm |7.81|7.38|
+| After 50 ms |6.97|7.43|
+| After 250 ms |6.96|7.39|
+
+Both separately authorized physical trials passed first attempt December 29 UTC.
+
+| Physical ms | Sunroom WS 18:08:07 | Den WSS 18:10:06 |
+|---|---:|---:|
+| Registration |71.61|112.97|
+| Discovery |52.82|26.46|
+| Child connection |47.79|63.21|
+| Cold preparation |100.61|89.67|
+| First warm preparation |1.30|1.21|
+| Second warm preparation |0.69|0.62|
+| First local send |0.79|1.14|
+| Second local send |0.86|1.22|
+
+| Correlation ms | Status sent | Discovery sent | Status done | Operation done |
+|---|---:|---:|---:|---:|
+| Sunroom cold |1.582|3.463|16.042|100.575|
+| Sunroom warm |1.628|—|9.220|4.599|
+| Den cold |1.526|3.181|22.002|89.648|
+| Den warm |2.242|—|11.097|5.544|
+
+All four recorded status_tx, operation_tx and tcp_overlap true with
+parent_rx_segments and parent_rx_bytes zero. Endpoint, host and path
+checks passed, both Den channels verified TLS. MENU/MENU and DOWN/BACK
+respectively matched visible expectations including dismissal. Both
+retained generation without another registration, discovery or child
+connection. Child retired first, both channels retired, resources restored,
+exit 0. Individual observations establish no statistical performance gain.

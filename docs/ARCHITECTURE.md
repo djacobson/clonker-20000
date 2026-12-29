@@ -313,8 +313,8 @@ dispatcher when readiness returns. Drain dispatch before closing owners.
 The dispatcher alone schedules application work.
 
 Denon bridges a synchronous service API to asyncio. Roku uses the
-asynchronous HTTP transport directly. LG may need long-lived WebSocket
-readers. Revisit shared implementation only after both integrations
+asynchronous HTTP transport directly. LG uses long-lived WebSocket readers.
+Revisit shared implementation only after both integrations
 provide evidence. No module split or common base class is required.
 
 ## Application and feedback
@@ -388,7 +388,10 @@ A standalone session transfers reads to one SSAP reader and retains
 a supervised pointer child. It joins affected operations and blocks
 replacement on unresolved cleanup. Independent replies need not complete
 before discovery. Child ports are WS 3000 and WSS 3001 on the configured host.
-Application LG commands remain disabled. There is no application runtime LG socket
+The router's explicit `lg_loopback=True` option groups matching LG
+endpoints, rejects conflicting keys and limits LG WebSocket control to
+127.0.0.1. The normal application leaves LG WebSocket commands disabled.
+There is no application runtime LG socket
 to race CONFIG today. Future dispatch must drain runtime LG and exclude
 new LG work for the whole pairing visit session, including Test Remote.
 
