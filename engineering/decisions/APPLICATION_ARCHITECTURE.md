@@ -286,3 +286,20 @@ David approved all five [070 recommendations](../investigations/070_PICTURE.md#c
 * **D28.** Abandon the failed or uncertain recipe suffix. Never replay
   commands. Preserve independent device work.
 * **D29.** Continue to defer anticipatory pointer preparation under D11.
+
+David approved six [071 lifecycle policies](../investigations/071_APPLICATION.md#approved-ownership-policies).
+
+* **D30.** Share one saved LG identity per normalized IPv4 host. Disable
+  ambiguous or conflicting aliases together, without borrowing keys.
+* **D31.** Pairing excludes that host across rooms and future steps.
+  Cancel and join affected work and retire its owner before opening.
+  Hold exclusion through confirmed cleanup. Preserve independent work.
+* **D32.** Taking a key changes only the draft. Until Save only the
+  previous saved identity may control. Latch rejection on that owner.
+* **D33.** Preserve owners on unchanged Save or definite write failure.
+  Replace the entire graph on durable change, joining before publication.
+* **D34.** Stop protectively for uncertain persistence, inactive durable
+  replacement or unconfirmed pairing retirement. Inspect before restart.
+* **D35.** Recover an inactive session only on independent demand after
+  retirement. Retain healthy owners across modes without pings or idle
+  eviction. Keep D27–D28 including no replay.

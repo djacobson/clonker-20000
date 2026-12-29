@@ -1,20 +1,13 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 071 — Bringing the Monster to Life
+## 072 — The Last Dance
 
-[070 owner closeout](investigations/070_PICTURE.md#owner-pi-closeout)
-records the ARM64 pass and PR #75 merge at
-`d827b54d82c63b70225da619b1ce87a60f4f0bff`.
-Retain [D25–D29](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-
-[071 application integration and qualification](investigations/071_APPLICATION.md)
-enables saved LG control in main, including Test Remote. Do not start
-this build on a live configuration without authorization. Cloud loopback
-only. Next review the alias and handoff policy and run the consolidated
-Pi application check. Then seek separate authorization per TV for
-one observed private Picture Cycle through the complete application.
-No deployment, physical access or credentials changed in 071.
-Keep the Gremlin open through integrated endurance.
+[071 owner Pi closeout](investigations/071_APPLICATION.md#owner-pi-closeout)
+passed 29/29, merged #76. David approved [D30–D35](decisions/APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
+[072 gates and provisional chapter closeout](investigations/072_DANCE.md)
+await separate owner-supervised saved cycles and mixed endurance. Keep
+the PR open for sanitized evidence. No deployment. Scheduling excursions
+remain open and nonblocking.
 
 ## 064 — Retained LG parent and pointer
 

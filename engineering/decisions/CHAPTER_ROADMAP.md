@@ -62,8 +62,8 @@ passed controlled Pi and both quiet physical dual-socket gates. David approved
 passed on both models. [068](../investigations/068_COEXISTENCE.md#owner-closeout)
 confirmed independent cold and warm overlap. [069](../investigations/069_VINES.md)
 retires the drain. [070](../investigations/070_PICTURE.md#owner-pi-closeout)
-qualified both published cycles on Pi loopback. [071](../investigations/071_APPLICATION.md)
-integrates the full application. Physical cycles and integrated endurance
+qualified both published cycles on Pi loopback. [071](../investigations/071_APPLICATION.md#owner-pi-closeout)
+qualified the full application on Pi loopback. [Physical cycles and integrated endurance](../investigations/072_DANCE.md)
 remain open, including historical Gremlin workloads.
 Equipment work requires separate authorization.
 
