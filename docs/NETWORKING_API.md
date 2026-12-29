@@ -326,7 +326,10 @@ A successful registration establishes no command permissions.
 For a trusted same-origin client use JSON POSTs up to 512 bytes.
 Begin with `/api/pair/begin` and exactly `type` (`lg-webos`), `endpoint`
 (IPv4 with optional port) and `revision` from the editor. This contacts
-the unsaved destination immediately. Only port 3001 uses WSS. Keep
+the unsaved destination immediately. Omitted port or explicit 3000
+selects plaintext WS. Explicit 3001 requires verified WSS. Other LG
+ports fail before connection. The key becomes available only after
+registration supplies it and the channel closes normally. Keep
 the opaque returned `session` private. Supply only that field to the
 following routes.
 
@@ -416,6 +419,9 @@ Incoming messages limited to 8192 bytes, frame queue high water 4, write
 high water 8192 bytes.
 
 Send text or bytes. Receive returns text or bytes. `is_open` is a snapshot.
+After exiting the scope, `channel.closed_normally` requires peer close
+code 1000 and no recorded transport error. Check it only after successful
+scope exit. A close timeout can leave `close_code` at 1000.
 Local send completion cannot establish delivery. Exit on failure or
 cancellation. Do not replay uncertain sends. `Failure` exposes `stage`,
 `kind` and optional numeric `code` (verification, HTTP, socket or close).

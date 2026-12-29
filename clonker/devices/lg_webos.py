@@ -22,6 +22,7 @@ from clonker.net.websocket import open_channel
 
 ANCHOR = Path(__file__).with_name("lg_ssg.pem")
 HOSTNAME = "LGE TV SSG"
+WS_PORT = 3000
 WSS_PORT = 3001
 SETUP = 8
 APPROVAL = 45
@@ -59,9 +60,9 @@ def _trust():
 
 def destination(endpoint):
     host, colon, port = endpoint.partition(":")
-    if colon and not (port.isascii() and port.isdecimal() and 1 <= int(port) <= 65535):
+    if colon and port not in (str(WS_PORT), str(WSS_PORT)):
         raise ValueError("Invalid LG port")
-    return str(IPv4Address(host)), int(port) if colon else 3000
+    return str(IPv4Address(host)), int(port) if colon else WS_PORT
 
 
 class RegistrationError(Exception):
@@ -145,6 +146,9 @@ async def _connection(endpoint, key, waiting=None):
     async with open_channel(uri, deadline, **options) as channel:
         acquired = await _register(channel, rid, secure, key, deadline, waiting)
         yield channel, rid, acquired
+    # A pairing key is provisional until both the peer and TCP close cleanly.
+    if key is None and not channel.closed_normally:
+        raise RegistrationError(f"Pairing retirement failed (peer code {channel.close_code})")
 
 
 async def pair(endpoint, waiting):

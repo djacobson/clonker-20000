@@ -233,6 +233,7 @@ async def exercise(browser, history):
 
 async def run():
     async with Peer().run() as peer, AsyncExitStack() as stack:
+        stack.enter_context(patch.object(admin_web.lg_webos, "WS_PORT", peer.endpoint.port))
         folder = stack.enter_context(tempfile.TemporaryDirectory())
         path = Path(folder) / "private.json"
         path.write_text(LG.read_text().replace("192.0.2.1:3001", f"127.0.0.1:{peer.endpoint.port}"))

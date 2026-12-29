@@ -178,7 +178,10 @@ class Visit:
                 raise ValueError
             if not isinstance(data["endpoint"], str):
                 raise ValueError
-            lg_webos.destination(data["endpoint"])
+            try:
+                lg_webos.destination(data["endpoint"])
+            except ValueError:
+                return error(400, "Use LG IPv4 with port 3000 (WS) or 3001 (WSS)")
             if data["revision"] != self.requests.active.candidate.revision:
                 return error(409, "Check configuration revision")
             if pair or (self.requests.saving and not self.requests.saving.done()):

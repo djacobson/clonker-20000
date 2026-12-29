@@ -1,6 +1,7 @@
 """Production webOS boundaries with disposable loopback peers only."""
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import ssl
 import unittest
@@ -15,8 +16,33 @@ from .den_tls import owners
 from .qualify_033 import recipe
 from .qualify_046 import until
 from .qualify_048 import SiteFixture
-from .simulated_lg import KEY, Peer
+from .simulated_lg import KEY, Peer as SimulatedPeer
 from .test_tls_identity import Certificates
+
+
+class Peer(SimulatedPeer):
+    """Substitute the disposable peer port only within the test scope."""
+
+    @asynccontextmanager
+    async def run(self, tls=None, **options):
+        async with super().run(tls, **options):
+            with patch.object(lg, "WSS_PORT" if tls else "WS_PORT", self.endpoint.port):
+                yield self
+
+
+class ClosingPeer(Peer):
+    async def handle(self, ws):
+        if self.decision == "stall":
+            # Echo the client's 1000 but withhold TCP EOF until the client aborts.
+            with patch.object(ws.transport, "write_eof", self.closing.set):
+                await super().handle(ws)
+        else:
+            await super().handle(ws)
+
+    async def reply(self, rid, kind="response", **payload):
+        await super().reply(rid, kind, **payload)
+        if kind == "registered" and self.decision == "abnormal":
+            await self.parent.close(1011)
 
 
 def resources():
@@ -42,12 +68,27 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
         print("restored fd/socket/background tasks", self.baseline[0],
               len(self.baseline[1]), len(self.baseline[2]))
 
+    async def test_lg_ports(self):
+        host = "127.0.0.1"
+        self.assertEqual(lg.destination(host), (host, 3000))
+        for port in (3000, 3001):
+            self.assertEqual(lg.destination(f"{host}:{port}"), (host, port))
+        with patch.object(lg, "open_channel") as opening:
+            for port in ("", "0", "300", "03000", "3002", "3100", "443", "65536", "300l"):
+                endpoint = f"{host}:{port}"
+                device = device_config.Device("tv", "lg-webos", endpoint, KEY)
+                with self.assertRaises(ValueError):
+                    async with lg.Adapter(device).registered():
+                        self.fail()
+                with self.assertRaises(ValueError):
+                    await lg.pair(endpoint, lambda end: None)
+            opening.assert_not_called()
+
     async def test_registration(self):
         for tls in (None, self.servers["legacy"]):
             async with Peer().run(tls) as peer:
                 owner = adapter(peer)
-                with patch.object(lg, "ANCHOR", self.anchor), patch.object(
-                        lg, "WSS_PORT", peer.endpoint.port if tls else 3001):
+                with patch.object(lg, "ANCHOR", self.anchor):
                     self.assertEqual(await lg.pair(address(peer), lambda end: None), KEY)
                     async with owner.registered() as first:
                         generation = owner.generation
@@ -66,8 +107,7 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
 
     async def test_wrong_identity(self):
         async with Peer().run(self.servers["wrong"]) as peer:
-            with patch.object(lg, "ANCHOR", self.anchor), patch.object(
-                    lg, "WSS_PORT", peer.endpoint.port), self.assertRaises(Failure) as error:
+            with patch.object(lg, "ANCHOR", self.anchor), self.assertRaises(Failure) as error:
                 async with adapter(peer).registered():
                     self.fail()
             self.assertEqual(error.exception.code, 62)
@@ -91,7 +131,9 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
             await ws.wait_closed()
 
         async with serve(handler, "127.0.0.1", 0) as server:
-            endpoint = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            port = server.sockets[0].getsockname()[1]
+            self.enterContext(patch.object(lg, "WS_PORT", port))
+            endpoint = f"127.0.0.1:{port}"
             for frame in (b"{}", "{", "[]", '{"type":"registered"}',
                           '{"type":"response"}', '{"type":"error","type":"registered"}',
                           '{"type":"registered","payload":{"returnValue":false}}'):
@@ -157,8 +199,7 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
         for tls in (None, self.servers["legacy"]):
             async with Peer().run(tls) as peer:
                 device = device_config.Device("tv", "lg-webos", address(peer), KEY)
-                with patch.object(lg, "ANCHOR", self.anchor), patch.object(
-                        lg, "WSS_PORT", peer.endpoint.port if tls else 3001):
+                with patch.object(lg, "ANCHOR", self.anchor):
                     await qualify(device, 2)
 
     async def test_login_replies(self):
@@ -168,7 +209,9 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
             await ws.wait_closed()
 
         async with serve(handler, "127.0.0.1", 0) as server:
-            endpoint = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            port = server.sockets[0].getsockname()[1]
+            self.enterContext(patch.object(lg, "WS_PORT", port))
+            endpoint = f"127.0.0.1:{port}"
             device = device_config.Device("tv", "lg-webos", endpoint, KEY)
             reply = {"type": "registered"}
             async with lg.Adapter(device).registered() as channel:
@@ -178,6 +221,24 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(lg.Rejected):
                     async with lg.Adapter(device).registered():
                         self.fail()
+
+    async def test_protective_abort(self):
+        from websockets.asyncio.client import ClientConnection
+
+        async def stuck_close(ws):
+            await asyncio.Future()
+
+        for decision, expected in (("approve", Failure), ("refuse", lg.Rejected)):
+            async with Peer(decision).run() as peer:
+                with patch.object(ClientConnection, "close", stuck_close), self.assertLogs(
+                        "clonker.net.websocket", level="WARNING") as logs:
+                    with self.assertRaises(expected) as caught:
+                        await lg.pair(address(peer), lambda end: None)
+                self.assertIn("close aborted", logs.output[0])
+                self.assertNotIn(KEY, str(logs.output))
+                if decision == "approve":
+                    self.assertEqual(caught.exception.kind, "aborted")
+                await until(lambda: peer.parent.close_code is not None)
 
     async def test_cancel_during_retirement(self):
         from clonker.net import websocket
@@ -220,6 +281,7 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
                 data = recipe()
                 device = data["rooms"]["room-1"]["devices"]["device-1"]
                 device.update(client_key=KEY, endpoint=address(peer))
+                data["rooms"]["room-2"]["devices"]["device-1"]["endpoint"] = ""
                 path.write_text(json.dumps(data))
                 path.chmod(0o600)
                 selected = select_device(path, peer.endpoint)
@@ -330,3 +392,48 @@ class Editor(SiteFixture):
             self.assertTrue(pair.task.done())
             await self.operation("status", 409)
             self.assertIn(b"previous", self.path.read_bytes())
+
+    async def failed_retirement(self, decision):
+        async with ClosingPeer(decision).run() as peer:
+            peer.closing = asyncio.Event()
+            await self.begin(peer)
+            await until(self.r.admin.pair.task.done)
+            status = await self.operation("status")
+            self.assertEqual(status["state"], "failed")
+            self.assertFalse(status["key_available"])
+            self.assertNotIn("retired", str(status))
+            self.assertNotIn(KEY, str(status))
+            self.assertIn("retirement failed", status["error"])
+            if decision == "stall":
+                self.assertTrue(peer.closing.is_set())
+                self.assertIn("1000", status["error"])
+            else:
+                self.assertIn("1011", status["error"])
+            await self.operation("take", 409)
+            await self.operation("cancel")
+            self.assertIn(b"previous", self.path.read_bytes())
+
+    async def test_abnormal_close(self):
+        await self.failed_retirement("abnormal")
+
+    async def test_close_timeout(self):
+        await self.failed_retirement("stall")
+
+    async def test_cancel_retirement(self):
+        async with ClosingPeer("stall").run() as peer:
+            peer.closing = asyncio.Event()
+            await self.begin(peer)
+            await until(peer.closing.is_set)
+            pair = self.r.admin.pair
+            await self.operation("cancel")
+            self.assertTrue(pair.task.cancelled())
+            self.assertIsNone(pair.key)
+            await self.operation("take", 409)
+            self.assertIn(b"previous", self.path.read_bytes())
+
+    async def test_port_typo(self):
+        await self.start()
+        request = dict(type="lg-webos", endpoint="127.0.0.1:3002",
+                       revision=self.form["revision"])
+        await self.call("/api/pair/begin", 400, post=True, json=request)
+        self.assertIsNone(self.r.admin.pair)

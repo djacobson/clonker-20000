@@ -74,6 +74,12 @@ class Channel:
     def close_code(self):
         return self._ws.close_code
 
+    @property
+    def closed_normally(self):
+        # websockets 16 close() absorbs ConnectionClosed. Even after a 1000
+        # frame, a timeout waiting for TCP shutdown is recorded in recv_exc.
+        return self.close_code == 1000 and self._ws.recv_exc is None
+
     async def send(self, message, deadline):
         if not isinstance(message, (str, bytes)):
             raise TypeError("Expected text or bytes")

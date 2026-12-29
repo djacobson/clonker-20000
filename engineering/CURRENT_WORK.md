@@ -15,7 +15,8 @@ includes native Den TLS and WSS gates. No registration in those gates.
 production direct WebSockets, LG registration and permanent editor pairing.
 [Owner procedure](investigations/060_PI.md) requires separate authorization
 for each target and gate. Use normal v5 keys. Never force pairing to test.
-Final regression 390/390 and controlled suites 49/49. Retain the earlier
+Review follow-up restricts LG ports and requires clean pairing retirement.
+Controlled suites passed 55/55 and full regression passed 390/390. Retain the earlier
 Roku timing miss in the investigation. No 060 household access, real key
 changes or deployment.
 
