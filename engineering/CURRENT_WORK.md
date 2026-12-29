@@ -1,13 +1,16 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 065 — Physical LG pointer endpoint discovery
+## 066 — Physical LG dual-socket connection review
 
-David merged #69 at `8159d0bd35420af53507bc7d7d42f1e95e02dd2d`.
-[065 review and operator procedure](investigations/065_LG_PHYSICAL_DISCOVERY.md)
-extends only probe evidence and stop checks. Historical WS/WSS use does
-not settle child ports. Await review and separate David authorization
-for one discovery per set. No 065 Pi or physical run, child, button,
-port approval, deployment or application change.
+David merged [#70](https://github.com/djacobson/clonker-20000/pull/70)
+at `32d9d9adc7bc840712ac2f2ea9cddacbf2ce834d`.
+[065 physical discovery](investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
+passed once per set on December 29, 2026. G1 returned WS 3000 and C6H WSS 3001.
+[066 proposal and operator procedure](investigations/066_LG_PHYSICAL_CONNECTION.md)
+limits child ports to those scheme-specific values. Controlled Linux only.
+Await engineering and owner policy review, then separate David authorization
+per TV for one quiet connection attempt. No physical child, button,
+overlap, deployment or application work in 066.
 
 ## 064 — Retained LG parent and pointer
 

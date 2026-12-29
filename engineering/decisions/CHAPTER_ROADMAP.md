@@ -54,7 +54,9 @@ Cloud Chromium passed. Optional Pi Chromium and iPad Safari checks remain deferr
 [063 Pi discovery](../investigations/063_LG_POINTER_DISCOVERY.md#owner-pi-closeout)
 passed. [064 retained connections](../investigations/064_LG_POINTER_LIFECYCLE.md#owner-pi-closeout)
 passed controlled cloud and Pi qualification. Preserve [D1–D15](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
-Gate physical discovery per TV before reviewing child ports. Physical
+[065](../investigations/065_LG_PHYSICAL_DISCOVERY.md#owner-physical-closeout)
+qualified one discovery per TV. Review [066](../investigations/066_LG_PHYSICAL_CONNECTION.md)
+port policy before separate quiet connection gates per TV. Physical
 overlap, commands, recipes and integrated endurance remain separate.
 Equipment work requires separate authorization.
 

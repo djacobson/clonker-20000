@@ -216,6 +216,10 @@ David approved the [062 recommendations](../investigations/062_LG_POINTER.md#dec
    and explicitly reviewed ports independent of the parent port. Apply
    [LG TLS service identity](#lg-tls-service-identity) unchanged. Require
    separate discovery-only approval to characterize unknown equipment ports.
+   [066 under review](../investigations/066_LG_PHYSICAL_CONNECTION.md)
+   proposes explicit WS 3000 and WSS 3001 from the two 065 observations.
+   Keep D2 and D9 in force pending engineering and owner approval.
+   No inheritance from parent ports, alternate ports or fallback.
 3. **D3.** Preserve healthy sessions across ordinary room and CONFIG
    transitions. Explicit pairing, changed ownership and shutdown require
    quiescence. Isolate child faults when control remains healthy. Start

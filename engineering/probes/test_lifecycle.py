@@ -29,8 +29,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
     @asynccontextmanager
     async def pair(self, secure=False, **options):
         async with Peer().run(self.servers["legacy"] if secure else None, **options) as peer:
-            key = ("127.0.0.1", peer.endpoint.scheme)
-            with patch.dict(lg._POINTER_PORTS, {key: {peer.endpoint.port}}):
+            with patch.dict(lg._POINTER_PORTS, {peer.endpoint.scheme: peer.endpoint.port}):
                 yield peer, adapter(peer)
 
     async def test_warm(self):
@@ -256,6 +255,97 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             self.assertFalse(channel.is_open)
             async with owner.registered():
                 self.assertEqual(peer.registrations, 2)
+
+    def test_pointer_policy(self):
+        from .discover_lg import metadata
+
+        host = "127.0.0.1"
+        for scheme, port in (("ws", 3000), ("wss", 3001)):
+            good = f"{scheme}://{host}:{port}/private?q=%20"
+            for url in (good, good.replace(host, "127.0.0.2"),
+                        good.replace(scheme, "wss" if scheme == "ws" else "ws"),
+                        good + "%", good + "#", good.replace("q=%20", ""),
+                        *(good.replace(f":{port}", alt) for alt in
+                          ("", ":03000", ":3002", ":443", f":{6001-port}"))):
+                evidence = metadata(url, host, scheme)
+                self.assertEqual(evidence["policy_except_allowlist"]
+                                 and evidence["port"] == port, url == good)
+                if url == good:
+                    self.assertEqual(lg._pointer_uri(url, host, scheme == "wss"), good)
+                else:
+                    with self.assertRaises(lg.SessionError):
+                        lg._pointer_uri(url, host, scheme == "wss")
+
+    async def test_connect(self):
+        from . import discover_lg
+
+        for secure in (False, True):
+            async with self.pair(secure) as (peer, owner):
+                with patch.object(discover_lg, "record") as report:
+                    await discover_lg.connect(owner)
+                events = {call.args[0]: call.kwargs for call in report.call_args_list}
+                for phase in ("ready", "retained"):
+                    self.assertEqual(events[phase], dict(same_generation=True, both_open=True))
+                for role in ("parent_tls", "child_tls"):
+                    self.assertIs(events["connection"][role], True if secure else None)
+                self.assertGreaterEqual(events["quiet"]["duration_ms"], 1000)
+                self.assertTrue(events["child_first"]["confirmed"])
+                self.assertTrue(events["retirement"]["restored"])
+                self.assertEqual(peer.targets, ["/", peer.target])
+                self.assertEqual(peer.registrations, 1)
+                self.assertEqual(peer.uris, [POINTER])
+                self.assertTrue(peer.buttons.empty())
+                self.assertNotIn("private", str(events))
+                self.assertNotIn("127.0.0.1", str(events))
+
+    async def test_connect_loss(self):
+        from . import discover_lg
+
+        async with self.pair() as (peer, owner):
+            with patch.object(discover_lg, "record") as report:
+                task = asyncio.create_task(discover_lg.connect(owner))
+                await until(lambda: any(c.args[0] == "connection" for c in report.call_args_list))
+                await peer.child.close()
+                with self.assertRaises(ConnectionError):
+                    await task
+            events = {call.args[0]: call.kwargs for call in report.call_args_list}
+            self.assertFalse(events["retained"]["both_open"])
+            self.assertTrue(events["retirement"]["restored"])
+            self.assertEqual(peer.targets, ["/", peer.target])
+
+    async def test_connect_failure(self):
+        from . import discover_lg
+
+        attempts = []
+
+        def reject(ws, request):
+            if request.path != "/":
+                attempts.append(request.path)
+                return ws.respond(403, "private")
+
+        async with self.pair(process_request=reject) as (peer, owner):
+            with patch.object(discover_lg, "record") as report, self.assertRaises(Failure):
+                await discover_lg.connect(owner)
+            self.assertEqual(attempts, [peer.target])
+            self.assertIs(owner.cleanup["parent"], Cleanup.RETIRED)
+            self.assertFalse(owner.unresolved)
+            self.assertTrue(report.call_args.kwargs["restored"])
+            self.assertTrue(peer.buttons.empty())
+
+    def test_connect_permission(self):
+        from . import discover_lg
+
+        for target, token in (("sunroom", "SUNROOM-G1"), ("den", "DEN-C6H")):
+            with (patch.object(discover_lg.sys, "argv", ["probe", "--connect", target]),
+                  patch.object(discover_lg, "profile"),
+                  patch.object(discover_lg, "select_device") as select,
+                  patch.object(discover_lg, "confirm", side_effect=PermissionError) as gate,
+                  patch.object(lg, "Adapter") as adapter_class):
+                select.return_value.client_key = "saved"
+                self.assertEqual(discover_lg.main(), 1)
+                self.assertEqual(gate.call_args.args[1],
+                                 ((token, 30), ("CONNECT", 30), ("START", 15)))
+                adapter_class.assert_not_called()
 
     async def test_discovery_only(self):
         from . import discover_lg

@@ -44,7 +44,7 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
                 port = listener.sockets[0].getsockname()[1]
                 scheme = peer.endpoint.scheme
                 peer.pointer_url = f"{scheme}://127.0.0.1:{port}" + peer.target
-                with patch.dict(lg._POINTER_PORTS, {("127.0.0.1", scheme): {port}}):
+                with patch.dict(lg._POINTER_PORTS, {scheme: port}):
                     async with adapter(peer).session(end(10)) as session:
                         yield peer, session
                         self.assertEqual(peer.registrations, 1)
@@ -161,7 +161,7 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
             self.assertEqual(peer.targets, ["/"])
 
     def test_authority(self):
-        with patch.dict(lg._POINTER_PORTS, {("127.0.0.1", "ws"): {1234}}):
+        with patch.dict(lg._POINTER_PORTS, {"ws": 1234}):
             for value in ("wss://127.0.0.1:1234/", "ws://127.0.0.2:1234/",
                           "ws://u@127.0.0.1:1234/", "ws://127.0.0.1/",
                           *("ws://127.0.0.1:" + s for s in (
@@ -204,7 +204,7 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
 
         async with Peer().run(self.servers["legacy"]) as peer:
             owner = adapter(peer)
-            with patch.dict(lg._POINTER_PORTS, {("127.0.0.1", "wss"): {peer.endpoint.port}}):
+            with patch.dict(lg._POINTER_PORTS, {"wss": peer.endpoint.port}):
                 try:
                     async with owner.session(end()) as old:
                         with patch.object(lg, "_trust", paused):
