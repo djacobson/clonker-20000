@@ -1,16 +1,17 @@
 # Chapter 12 — The Gremlin’s Natural Habitat
 
-## 067 — Physical pointer review
+## 068 — Peaceful Coexistence
 
-Verified main at David’s [#71 merge](https://github.com/djacobson/clonker-20000/pull/71)
-`f46a1f3551cd85cbfb728a8e88b4aaba0c528702`.
-[066 closeout](investigations/066_LG_PHYSICAL_CONNECTION.md#owner-closeout)
-records Pi 100/100 and both first-attempt quiet dual connections.
-David approved D19–D23, including explicit WS 3000 and WSS 3001.
-[067](investigations/067_LG_PHYSICAL_POINTER.md) is controlled cloud only.
-Await engineering review, David’s exact sequence approval and separate
-authorization per TV. Physical button reuse, classic Gremlin transmission
-and integrated workload qualification remain open. No deployment.
+Main [#72](https://github.com/djacobson/clonker-20000/pull/72) at
+`e2ca46d19d50e7484551ade22385ca134a71cd19`.
+[067 owner closeout](investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout)
+records Pi 106/106 and visible warm reuse on both TVs. Den READY timeout
+preceded transmission. The separately authorized run passed.
+[068 investigation and Pi gates](investigations/068_COEXISTENCE.md)
+are controlled cloud only. Keep drain pending physical evidence and owner
+review under D10. Require independent authorization by TV and stage.
+Retain D19–D23. Defer anticipatory preparation. Classic Gremlin, recipes
+and integrated workloads remain open. No deployment.
 
 ## 064 — Retained LG parent and pointer
 

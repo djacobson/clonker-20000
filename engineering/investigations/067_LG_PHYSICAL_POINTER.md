@@ -1,6 +1,6 @@
 # 067 — Physical LG pointer commands and warm reuse
 
-**Engineering review only.** No 067 Pi or household execution. Main at
+**Original review scope.** See [owner closeout](#owner-closeout) for Pi results. Main at
 `f46a1f3551cd85cbfb728a8e88b4aaba0c528702` includes the reviewed 066
 revision via #71. [066](066_LG_PHYSICAL_CONNECTION.md#owner-closeout)
 qualified establishment and short quiet retention only.
@@ -246,3 +246,31 @@ restored viewing).
 buttons067 den
 echo "Den exit $?"
 ```
+
+## Owner closeout
+
+David reports Raspberry Pi Zero 2 W qualification on December 29, 2026
+at reviewed `4f69c4b02e7f8a7e98f87f201381c76ee8711594`, merged via
+[#72](https://github.com/djacobson/clonker-20000/pull/72) at
+`e2ca46d19d50e7484551ade22385ca134a71cd19`. Seven controlled suites
+passed 106/106 executions, exit 0.
+
+| Successful physical runs (ms) | Sunroom WS | Den WSS |
+|---|---:|---:|
+| Registration | 73.45 | 114.80 |
+| Discovery | 17.96 | 12.55 |
+| Child connection | 53.11 | 63.05 |
+| Cold preparation | 71.07 | 75.61 |
+| First warm preparation | 1.51 | 1.61 |
+| First local send | 0.93 | 1.02 |
+| Second warm preparation | 0.63 | 0.64 |
+| Second local send | 1.00 | 1.18 |
+
+David confirmed expected visible effects for both pairs. Both sockets
+stayed open in the same generation per run, with no repeat registration,
+discovery or child connection. Den used TLS on both. Child-first retirement,
+resource restoration and exit 0 confirmed on both successful runs.
+An earlier Den attempt expired waiting for operator READY before any button.
+Both connections retired and resources returned. This was an operator
+timeout, with no evidence of transport failure. The subsequent authorized
+run passed. David confirmed final TV state and no residual qualification processes.
