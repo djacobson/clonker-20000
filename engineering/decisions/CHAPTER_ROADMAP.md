@@ -59,8 +59,9 @@ qualified one discovery per TV. [066](../investigations/066_LG_PHYSICAL_CONNECTI
 passed controlled Pi and both quiet physical dual-socket gates. David approved
 [D19–D23](APPLICATION_ARCHITECTURE.md#lg-pointer-ownership).
 [067 button and warm reuse](../investigations/067_LG_PHYSICAL_POINTER.md#owner-closeout)
-passed on both models. Classic Gremlin transmission,
-physical overlap, recipes and integrated endurance remain separate.
+passed on both models. [068](../investigations/068_COEXISTENCE.md#owner-closeout)
+confirmed independent cold and warm overlap. [069](../investigations/069_VINES.md)
+retires the drain. Classic Gremlin transmission, recipes and integrated endurance remain open.
 Equipment work requires separate authorization.
 
 ### Qualification evidence
