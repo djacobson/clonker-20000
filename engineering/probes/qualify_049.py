@@ -54,7 +54,7 @@ class Remote(RemoteFixture):
         await self.action("invalid", code=400)
         self.assertEqual(self.graph.dispatcher.status()["peak_outstanding"], 0)
 
-    async def test_blank_incomplete_and_deferred(self):
+    async def test_blank_incomplete_and_disabled(self):
         self.room["devices"]["device-3"]["endpoint"] = ""
         self.actions["back"] = dict(target="device-1", command=dict(kind="pointer", button="BACK"))
         self.actions[MUTE]["on_command"]["path"] = ""
@@ -68,7 +68,7 @@ class Remote(RemoteFixture):
         self.assertEqual((toggle["status"], toggle["configured"]), ("noop", True))
         self.assertIn("unconfirmed", (await self.action("back"))["message"])
         await d.join()
-        self.assertIsInstance(self.results[0].error, NotImplementedError)
+        self.assertEqual(str(self.results[0].error), "Invalid LG endpoint")
         self.assertFalse(self.requests)
         self.assertTrue(self.commands.empty())
 

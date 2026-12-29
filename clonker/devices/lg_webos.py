@@ -79,7 +79,7 @@ class Rejected(RegistrationError):
     """Stop further registration on this owner until operator review."""
 
 
-def _key(value):
+def valid_key(value):
     if (not isinstance(value, str) or not value.strip() or len(value) > 512
             or value == "PASTE_OR_PAIR_CLIENT_KEY_HERE" or not value.isprintable()):
         raise RegistrationError("Invalid client key")
@@ -172,7 +172,7 @@ async def _register(channel, rid, secure, key, deadline, waiting, progress):
             if pairing:
                 if progress:
                     progress("Registration successful.")
-                acquired = _key(body.get("client-key"))
+                acquired = valid_key(body.get("client-key"))
                 if progress:
                     progress("Client key received.")
                 return acquired
@@ -207,9 +207,9 @@ async def _connection(endpoint, key, waiting=None, progress=None, owner=None):
         raise RegistrationError(f"Pairing retirement failed (peer code {channel.close_code})")
 
 
-async def pair(endpoint, waiting, progress=None):
+async def pair(endpoint, waiting, progress=None, *, owner=None):
     """Explicit operator request only. Report approval deadline and optional safe progress."""
-    async with _connection(endpoint, None, waiting, progress) as (_, _, acquired):
+    async with _connection(endpoint, None, waiting, progress, owner) as (_, _, acquired):
         return acquired
 
 
@@ -244,21 +244,27 @@ async def _join(owner, task, role, deadline):
     return error
 
 
-class Adapter:
-    def __init__(self, device):
-        if device.type != "lg-webos":
-            raise ValueError("Expected LG device")
-        self._device = device
-        self._busy = False
+class Ownership:
+    """Retain cleanup evidence even when cancellation masks a close failure."""
+
+    def __init__(self):
         self.cleanup = {}
         self._unresolved = {}
-        self._rejected = False
-        self.generation = None
 
     @property
     def unresolved(self):
-        """Fixed role names retained for recovery or shutdown review."""
         return tuple(self._unresolved)
+
+
+class Adapter(Ownership):
+    def __init__(self, device):
+        if device.type != "lg-webos":
+            raise ValueError("Expected LG device")
+        super().__init__()
+        self._device = device
+        self._busy = False
+        self._rejected = False
+        self.generation = None
 
     @asynccontextmanager
     async def registered(self):
@@ -271,7 +277,7 @@ class Adapter:
         self._busy = True
         try:
             device = self._device
-            key = _key(device.client_key)
+            key = valid_key(device.client_key)
             async with _connection(device.endpoint, key, owner=self) as (ws, rid, _):
                 self.generation = rid
                 try:
@@ -345,6 +351,8 @@ _POINTER_PORTS = {"ws": 3000, "wss": 3001}
 class Transmission:
     """Delivery evidence for a single command. Never implies visible state."""
     outcome = "not started"
+    stage = "registration"
+    generation = request_id = None
 
 
 class SessionError(Exception):
@@ -538,6 +546,7 @@ class _Session:
                         request["payload"] = dict(payload)
                     message = json.dumps(request, default=dict, allow_nan=False)
                     if receipt is not None:
+                        receipt.request_id = rid
                         receipt.outcome = "uncertain"
                     try:
                         await self._channel.send(message, deadline)
@@ -548,6 +557,8 @@ class _Session:
                         # Transmission uncertain. Fence this parent before unlocking.
                         self.invalidate()
                         raise
+                if receipt is not None:
+                    receipt.stage = "SSAP response"
                 body = await ticket
                 self.check(deadline)
                 if body is None:
@@ -668,7 +679,9 @@ class _Session:
         _check_time(deadline)
         with self._operation():
             async with asyncio.timeout_at(deadline), self.writer:
+                receipt.stage = "pointer preparation"
                 child = await self._prepare(deadline)
+                receipt.stage = "button send"
                 finished = asyncio.Event()
                 self.sending = asyncio.current_task(), finished
                 try:
@@ -707,6 +720,8 @@ class Commands:
                     self.adapter._scope(sys.float_info.max, retained=True))
             if self.adapter.unresolved:
                 raise SessionError("Retirement unresolved")
+            receipt.generation = self._session.generation
+            receipt.stage = data["kind"]
             if data["kind"] == "pointer":
                 await self._session.button(data["button"], deadline, receipt=receipt)
             else:

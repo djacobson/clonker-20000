@@ -13,6 +13,7 @@ passed=0
 case ${2:-transport} in
     transport) suites="test_pointer test_lifecycle" ;;
     picture) suites=test_picture ;;
+    application) suites="test_picture test_lg_application" ;;
     *) exit 2 ;;
 esac
 for suite in $suites; do
@@ -33,9 +34,14 @@ for suite in $suites; do
         echo "Inspect $file privately" >&2
     fi
 done
-if [[ $suites == test_picture ]]; then
+if [[ $suites == test_picture* ]]; then
     grep -E '^wss? preparation ms' "$log/test_picture.out" || status=1
-    (( total == 13 )) || status=1
+    if [[ $suites == test_picture ]]; then
+        (( total == 13 )) || status=1
+    else
+        grep '^application 20ms ticks' "$log/test_lg_application.out" || status=1
+        (( total == 29 )) || status=1
+    fi
 else
 grep -hE '^ticks |^wss? cold ms' "$log"/test_*.out || status=1
 awk '/"event": "correlation"/ && /"tcp_overlap": true/ {

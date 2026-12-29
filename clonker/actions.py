@@ -65,6 +65,7 @@ class _Work:
     index: int = 0
     cancelled: bool = False
     cleaning: bool = False
+    stop_after: bool = False
     promotion: bool = False
 
 
@@ -79,6 +80,7 @@ class Dispatcher:
         self._feedback = feedback
         self._queue = DumbQueue(capacity)
         self._active = {}
+        self._excluded = None
         self._history = {}
         self._scheduled = None
         self._timer = None
@@ -148,10 +150,46 @@ class Dispatcher:
     def _admit(self, work):
         if self._closed:
             raise RuntimeError("Dispatcher closed")
+        if self._excluded and self._affected(work):
+            raise RuntimeError("Destination temporarily unavailable")
         self._queue.admit(work)
         self._idle.clear()
         self.wake()
         return work.ticket
+
+    def _affected(self, work):
+        action = work.action
+        if isinstance(action, CustomAction):
+            return any(self._excluded(step) for step in action.steps[work.index:])
+        if isinstance(action, Toggle):
+            return self._excluded(action.on_command) or self._excluded(action.off_command)
+        return self._excluded(action)
+
+    def exclude(self, matches):
+        """One CONFIG handoff. Fence synchronously and return target tasks to join."""
+        if self._closed or self._excluded:
+            raise RuntimeError("Dispatcher unavailable")
+        self._excluded = matches
+        while (item := self._queue.take(lambda entry: self._affected(entry.payload))) is not None:
+            self._retire(item)
+        tasks = []
+        for item, (task, op, _) in self._active.items():
+            work = item.payload
+            if matches(op.command):
+                tasks.append(task)
+                if not work.cleaning and not work.cancelled:
+                    task.cancel()
+                work.cancelled = True
+            elif self._affected(work):
+                # Finish an independent current operation, suppress its continuation.
+                work.stop_after = True
+        if not self._queue.outstanding:
+            self._idle.set()
+        self.wake()
+        return tasks
+
+    def release_exclusion(self):
+        self._excluded = None
 
     def _branch(self, room, name, toggle):
         # v5 gives both branches one target. Preparation shares the Device.
@@ -284,7 +322,8 @@ class Dispatcher:
         # A task cancelled before first entry never acquired an adapter.
         del self._active[item]
         work = item.payload
-        completed = not task.cancelled() and task.result() and not work.cancelled
+        completed = (not task.cancelled() and task.result()
+                     and not work.cancelled and not work.stop_after)
         if (completed and isinstance(work.action, CustomAction)
                 and work.index + 1 < len(work.action.steps)):
             work.index += 1

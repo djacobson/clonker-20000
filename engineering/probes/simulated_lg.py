@@ -85,12 +85,14 @@ class Peer:
         self.registered = False
 
     @asynccontextmanager
-    async def run(self, tls=None, **options):
+    async def run(self, tls=None, *, host="127.0.0.1", **options):
+        if host not in ("127.0.0.1", "127.0.0.2"):
+            raise ValueError("Loopback only")
         # TLS-only inspection deliberately closes before an HTTP request.
         logger = logging.getLogger("lg.simulator")
         async with serve(
             self.handle,
-            "127.0.0.1",
+            host,
             0,
             logger=logger,
             ssl=tls,
@@ -99,7 +101,7 @@ class Peer:
             **options,
         ) as server:
             port = server.sockets[0].getsockname()[1]
-            self.endpoint = Endpoint("wss" if tls else "ws", "127.0.0.1", port)
+            self.endpoint = Endpoint("wss" if tls else "ws", host, port)
             self.pointer_url = self.endpoint.origin + self.target
             yield self
 

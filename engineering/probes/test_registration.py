@@ -51,7 +51,7 @@ def resources():
 
 
 def address(peer):
-    return f"127.0.0.1:{peer.endpoint.port}"
+    return f"{peer.endpoint.host}:{peer.endpoint.port}"
 
 
 def adapter(peer, key=KEY):
