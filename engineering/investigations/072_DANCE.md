@@ -1,8 +1,8 @@
 # 072 — The Last Dance
 
-**Pending David’s results.** [071](071_APPLICATION.md#owner-pi-closeout)
+**Chapter 12 closed.** [071](071_APPLICATION.md#owner-pi-closeout)
 passed on Pi loopback. No further isolated protocols or pairing trials.
-Keep this PR open for the sanitized results below.
+See [owner qualification](#owner-qualification) below.
 
 ## Owner preflight
 
@@ -132,7 +132,7 @@ CPU 0.0%. Allow for retained sockets, sampler and interval CPU. Review
 20 ms gaps over 100 ms with phase, CPU, run queue, GC and sample cost.
 The 055 and 071 excursions remain unexplained and nonblocking.
 
-## Evidence and provisional Chapter 12 closeout
+## Controlled evidence
 
 Cloud CPython 3.13.5 with [066 dependencies](066_LG_PHYSICAL_CONNECTION.md#controlled-linux-results),
 non-interactive, no tokens. 20/20 passed in 12.051 s including compressed
@@ -142,11 +142,62 @@ mixed loopback, refusal, uncertain screen and unsafe selection checks.
 python -B -W error::ResourceWarning -m unittest engineering.probes.test_dance engineering.probes.test_lg_application
 ```
 
-David’s consolidated return for this PR only — reviewed SHA and UTC,
-setup and three exits, per-set counts and visible advancement/dismissal,
-cold/warm/third/post-idle times, reuse and mixed outcomes, resource trend,
-tick count/max gap/max late/count over 100 ms, retirement, residuals and
-any anomalies. Report partial runs explicitly. Keep detailed logs local.
+## Owner qualification
+
+December 29, 2026, revision `5298b4fd9a116f804e0dd63a22aa5b1a1edeee21`.
+Setup and environment verification passed. David visually confirmed correct
+picture-mode advancement and menu dismissal on all ten household cycles.
+Local pointer transmission alone cannot establish either outcome.
+
+> All of the steps worked perfectly.
+
+### Isolated physical runs
+
+| Target | Start UTC | Accepted steps | Cold ms | Elapsed s | Timer ticks | Max gap ms | Max lateness ms | Gaps >100 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sunroom WS | 19:19:46 | 5 | 1,694 | 35 | 1,741 | 26.098 | 8.257 | 0 |
+| Den WSS | 19:21:51 | 7 | 3,715 | 27 | 1,349 | 26.075 | 8.152 | 0 |
+
+Both runs restored resources, retired parent and pointer connections and exited 0.
+
+### Mixed endurance
+
+Started 22:19:03 UTC. Times include programmed waits of 1,500 ms for
+Sunroom and 2,750 ms for Den. Overhead is elapsed cycle time less those waits.
+
+| Round | Mode | Sunroom ms | Den ms | Sunroom overhead ms | Den overhead ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 Cold | CONFIG | 1,731 | 3,001 | 231 | 251 |
+| 2 Warm | RUN | 1,522 | 2,817 | 22 | 67 |
+| 3 Warm | CONFIG | 1,525 | 2,825 | 25 | 75 |
+| 4 Post-idle | RUN | 1,517 | 2,812 | 17 | 62 |
+
+The isolated Den cold overhead was higher at 965 ms. Its cause is unknown.
+Both TVs reused parent and pointer connections in subsequent rounds.
+The intentional 40-second pause before Den cycle three and the 30-minute
+idle completed. Both post-idle cycles passed.
+
+All eight mixed cycles passed with 48/48 steps accepted, bringing the
+physical total to 60/60. Successful probe completion enforced eight Denon
+`MV?` local-write completions and 40 accepted Roku read-only requests.
+
+Over 2,118 seconds the timer recorded 105,914 ticks, a maximum gap of
+51.620 ms, maximum lateness of 32.698 ms and zero gaps over 100 ms.
+The resource baseline was restored and each target’s parent and pointer
+retired. Application and probe both exited 0. David’s final inventory
+found no residual application, qualification probe or port 18072 listener.
+Only expected Avahi, tmux and SSH processes/listeners remained.
+
+Resource restoration was verified. ChatGPT has not independently reviewed
+private diagnostic trends for RSS, CPU, GC or individual stages.
+
+## Chapter 12 closeout
+
+Accept Linux LG for the tested application workload. No historical Gremlin
+signatures appeared during qualification. Permanent elimination remains
+unproven. The earlier [055](055_TRANSPORT_CLOSEOUT.md) and
+[071](071_APPLICATION.md) scheduling excursions remain unexplained and
+nonblocking.
 
 Linux now carries saved LG control through verified Den TLS and Sunroom WS,
 retained dual sockets, correlated SSAP, pointer commands and application
@@ -157,5 +208,7 @@ No CircuitPython stack tuning or speculative idle eviction. Even a clean
 run establishes only the exposure observed. Keep longer normal-use sessions,
 overnight idle, recovery and Flight Recorder correlation on the reliability
 plan. Defer anticipatory preparation, encoder pacing and browser follow-up.
-Recommend physical Clonker controls, display, enclosure and power integration
-next, repeating representative room changes and held releases on real inputs.
+Final handheld production qualification remains open. Establish
+[production diagnostics](../decisions/CHAPTER_ROADMAP.md#production-observability-and-physical-controls)
+before integrated physical-control Picture Cycle qualification. Retain
+room changes, held releases, enclosure and power integration for follow-up.
