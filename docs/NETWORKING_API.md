@@ -316,6 +316,34 @@ loaded revision. Do not submit the GET metadata. Only saved and unchanged
 indicate active success. Never replay an unanswered save. Preserve drafts
 and reload to check the revision. See [contracts and limits](../engineering/investigations/048_ADMINISTRATIVE_HTTP.md).
 
+### LG pairing
+
+Use the editor's **Pair** button only when ready for a TV prompt.
+Review the device and endpoint first. Cancel leaves the field untouched.
+On approval choose **Use Client Key**, then **Save** and verify refresh.
+A successful registration establishes no command permissions.
+
+For a trusted same-origin client use JSON POSTs up to 512 bytes.
+Begin with `/api/pair/begin` and exactly `type` (`lg-webos`), `endpoint`
+(IPv4 with optional port) and `revision` from the editor. This contacts
+the unsaved destination immediately. Omitted port or explicit 3000
+selects plaintext WS. Explicit 3001 requires verified WSS. Other LG
+ports fail before connection. The key becomes available only after
+registration supplies it and the channel closes normally. Keep
+the opaque returned `session` private. Supply only that field to the
+following routes.
+
+| Route | Effect |
+|---|---|
+| `/api/pair/status` | Poll once per second while connecting or waiting. Check state, remaining_ms and key_available. No raw frames. |
+| `/api/pair/take` | Once approved, returns client_key once and ends the session. Apply only to the unchanged original device. |
+| `/api/pair/cancel` | Retire and discard, including failed or timed_out sessions. |
+
+An outstanding session blocks Save. Only one session per visit, 45 s
+for TV approval, 60 s total. On a conflict check the current revision
+and session. On lost responses do not automatically repeat begin or
+take. Never include credentials in logs. See [controlled examples](../engineering/probes/test_registration.py).
+
 ### Test Remote
 
 Use the same trusted IPv4 peer, Host and matching HTTP Origin as the editor.
@@ -358,3 +386,48 @@ can be configured yet return noop. With outstanding work, direction may
 resolve later. IDs matching Fundamental Actions always resolve there first.
 A ticket promises no adapter support, transmission or equipment result.
 See [admission evidence](../engineering/investigations/049_TEST_REMOTE.md).
+
+## Direct WebSockets
+
+Use `clonker.net.websocket.open_channel(uri, deadline, *, context=None,
+server_hostname=None)` on the application loop. One coroutine owns the
+connection through scope exit. Use finite absolute loop times. For example,
+against a local echo server accepting one message per connection,
+
+```python
+import asyncio
+from clonker.net.websocket import open_channel
+
+async def echo(uri, **tls):
+    deadline = asyncio.get_running_loop().time() + 2
+    async with open_channel(uri, deadline, **tls) as channel:
+        await channel.send("hello", deadline)
+        assert await channel.receive(deadline) == "hello"
+    assert channel.close_code == 1000
+```
+
+Pass `ws://127.0.0.1:8765/` for a local plain peer. With WSS, default
+verification uses system roots and the URI host. For a private service use
+`await echo("wss://127.0.0.1:8765/", context=verified_context,
+server_hostname="echo.example")` with a trusted issuer and matching test
+certificate. Both options require WSS. The supplied context must require
+certificates and check hostnames. The override affects SNI and verification,
+leaving routing and HTTP authority unchanged. Use a numeric address for
+fixed routing. No redirects, credentials in URLs, proxies, compression,
+periodic client pings or retries. Protocol handling includes automatic pong.
+Incoming messages limited to 8192 bytes, frame queue high water 4, write
+high water 8192 bytes.
+
+Send text or bytes. Receive returns text or bytes. `is_open` is a snapshot.
+After exiting the scope, `channel.closed_normally` requires peer close
+code 1000 and no recorded transport error. Check it only after successful
+scope exit. A close timeout can leave `close_code` at 1000.
+Local send completion cannot establish delivery. Exit on failure or
+cancellation. Do not replay uncertain sends. `Failure` exposes `stage`,
+`kind` and optional numeric `code` (verification, HTTP, socket or close).
+Handle invalid arguments separately. Cancellation propagates through
+shielded retirement. Close uses an independent 650 ms budget including
+the library's 400 ms timer, then abort with up to 250 ms for drain.
+Preserve primary failures. Investigate unresolved cleanup before reuse.
+See [loopback examples](../engineering/probes/test_registration.py)
+for echo, redirect refusal and private service identity.

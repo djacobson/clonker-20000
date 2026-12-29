@@ -8,7 +8,9 @@ This record governs where it differs from [Assignment 006](../investigations/006
 
 **Decision.** Pairing belongs to the LG adapter. Registration, credentials and connection state are closely related. The separate, tightly coupled pairing file in Clonker 10000 was intentional and reflected CircuitPython dependency constraints.
 
-**Open.** Keep the option of a separate file within that subsystem despite the single LG file in 006. Review shared mutable state, imports and session dependencies on Linux. Legitimate internal coupling alone does not justify another abstraction.
+**Implementation.** Share registration in one LG module. The CONFIG
+visit owns the expiring browser handoff and cancels the adapter task.
+No second credential store or cross-visit pairing state.
 
 ## 5.1.02 — Main application responsibilities
 
@@ -181,7 +183,7 @@ Correlate recurring signatures so engineers can investigate, for example, replac
 
 ## LG TLS service identity
 
-**Owner approved for qualification.** On the private household LAN, connect
+**Owner approved for LG implementation.** On the private household LAN, connect
 directly to the configured television IP. The LG adapter owns a dedicated
 PROTOCOL_TLS_CLIENT context with only the reviewed LG SSG intermediate
 as trust anchor, STRICT and PARTIAL_CHAIN, CERT_REQUIRED, check_hostname
@@ -199,5 +201,5 @@ independently authenticate the physical television. Verify the address
 out of band and stop on uncertainty. Revisit the decision if network
 trust or identity requirements change. The [058 pre-HTTP experiment](../investigations/058_TLS.md)
 remains reference material. No additional guard is justified today.
-[Qualification](../investigations/059_NATIVE.md) and subsequent explicit
-implementation authorization are prerequisites for production work.
+[Qualification](../investigations/059_NATIVE.md#owner-reviewed-pi-closeout) passed.
+Keep [registration ownership](../investigations/060_LG.md) separate from LG command scheduling.

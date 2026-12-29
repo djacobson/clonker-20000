@@ -163,7 +163,7 @@ class Administration(SiteFixture):
         self.assertTrue(result["device_types"]["lg-webos"]["pairing"])
         result["rooms"].clear()
         self.assertEqual((await self.call())["rooms"], self.data["rooms"])
-        await self.call("/api/pair/begin", 501, post=True, json={"type":"lg-webos","endpoint":HOST})
+        await self.call("/api/pair/begin", 400, post=True, json={"type":"lg-webos","endpoint":HOST})
         for op in ("take", "status", "cancel"):
             await self.call("/api/pair/" + op, 409, post=True, json={"session":"1"})
         await self.call("/api/action?room=a&action=b", 400, post=True)

@@ -5,6 +5,8 @@ anyio==4.14.2
 certifi==2026.10.19
 idna==3.18
 typing_extensions==4.16.0 ; python_version < "3.13"
+# Direct WebSocket transport
+websockets==16.0
 # Inbound CONFIG only
 aiohttp==3.14.5
 aiohappyeyeballs==2.7.1

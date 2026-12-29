@@ -1,0 +1,150 @@
+# The Clonker 20000
+# clonker/net/websocket.py
+# Clonker Designed by David Jacobson
+
+"""Single-owner direct WebSockets. Deadlines use loop.time() seconds.
+
+No proxies, redirects, automatic pings or retries. A send reports local
+completion only. Leave the scope on failure or cancellation. Never log
+frames, peer reasons or exception text from the underlying protocol.
+"""
+
+import asyncio
+from contextlib import asynccontextmanager
+import logging
+import math
+import ssl
+import sys
+
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
+from websockets.protocol import State
+from websockets.uri import parse_uri
+
+
+class Failure(Exception):
+    def __init__(self, stage, kind, code=None):
+        self.stage, self.kind, self.code = stage, kind, code
+        super().__init__(stage, kind, code)
+
+
+class _Direct(connect):
+    def process_redirect(self, exc):
+        return exc
+
+
+# Even application-wide DEBUG must never turn on wire traces.
+_silent = logging.Logger(__name__)
+_silent.disabled = True
+
+
+async def _bounded(stage, deadline, operation, *args):
+    if not math.isfinite(deadline):
+        raise ValueError("Expected finite deadline")
+    try:
+        if asyncio.get_running_loop().time() >= deadline:
+            raise TimeoutError
+        async with asyncio.timeout_at(deadline):
+            return await operation(*args)
+    except TimeoutError:
+        raise Failure(stage, "timeout") from None
+    except ssl.SSLCertVerificationError as exc:
+        raise Failure(stage, "certificate", exc.verify_code) from None
+    except ssl.SSLError as exc:
+        raise Failure(stage, "tls", exc.errno) from None
+    except InvalidStatus as exc:
+        raise Failure(stage, "upgrade", exc.response.status_code) from None
+    except ConnectionClosed as exc:
+        raise Failure(stage, "closed", exc.rcvd.code if exc.rcvd else 1006) from None
+    except OSError as exc:
+        raise Failure(stage, "io", exc.errno) from None
+    except WebSocketException:
+        raise Failure(stage, "protocol") from None
+
+
+class Channel:
+    def __init__(self, connection):
+        self._ws = connection
+
+    @property
+    def is_open(self):
+        return self._ws.state is State.OPEN
+
+    @property
+    def close_code(self):
+        return self._ws.close_code
+
+    @property
+    def closed_normally(self):
+        # websockets 16 close() absorbs ConnectionClosed. Even after a 1000
+        # frame, a timeout waiting for TCP shutdown is recorded in recv_exc.
+        return self.close_code == 1000 and self._ws.recv_exc is None
+
+    async def send(self, message, deadline):
+        if not isinstance(message, (str, bytes)):
+            raise TypeError("Expected text or bytes")
+        await _bounded("send", deadline, self._ws.send, message)
+
+    async def receive(self, deadline):
+        return await _bounded("receive", deadline, self._ws.recv)
+
+
+async def _close(ws):
+    try:
+        async with asyncio.timeout(.65):
+            await ws.close()
+            await ws.wait_closed()
+    except Exception:
+        ws.transport.abort()
+        async with asyncio.timeout(.25):
+            await ws.wait_closed()
+        return False
+    return True
+
+
+@asynccontextmanager
+async def open_channel(uri, deadline, *, context=None, server_hostname=None):
+    """Yield a direct channel. Supply TLS options only for verified WSS."""
+    target = parse_uri(uri)
+    if target.user_info is not None:
+        raise ValueError("Unexpected credentials")
+    options = {}
+    if target.secure:
+        if context is not None:
+            if not context.check_hostname or context.verify_mode != ssl.CERT_REQUIRED:
+                raise ValueError("Verified context required")
+            options["ssl"] = context
+        if server_hostname is not None:
+            if not server_hostname.strip():
+                raise ValueError("Empty identity")
+            options["server_hostname"] = server_hostname
+    elif context is not None or server_hostname is not None:
+        raise ValueError("TLS requires WSS")
+
+    def opening():
+        return _Direct(uri, proxy=None, compression=None, ping_interval=None,
+                       logger=_silent, open_timeout=None, close_timeout=.4,
+                       max_size=8192, max_queue=4, write_limit=8192, **options)
+
+    ws = await _bounded("open", deadline, opening)
+    try:
+        yield Channel(ws)
+    finally:
+        primary = sys.exception()
+        worker = asyncio.create_task(_close(ws))
+        interrupted = False
+        while not worker.done():
+            try:
+                await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                interrupted = True
+            except Exception:
+                break
+        failed = worker.exception() is not None
+        if failed or not worker.result():
+            kind = "unresolved" if failed else "aborted"
+            logging.getLogger(__name__).warning("WebSocket close %s", kind)
+            if not interrupted and primary is None:
+                raise Failure("close", kind, ws.close_code)
+        if interrupted:
+            raise asyncio.CancelledError
