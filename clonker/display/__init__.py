@@ -15,7 +15,7 @@ from time import monotonic
 from .oled import Panel
 from .render import Frame
 
-REFRESH = .100
+REFRESH = .100  # Minimum seconds between update starts, including render time.
 IDLE = 15
 NOTICE = 4
 
@@ -28,14 +28,20 @@ class State:
         self.expires = self.blank = self.dismiss = 0
 
     def post(self, frame, now, duration=None, important=False):
+        if now >= self.blank:
+            self.message = None  # A notice cannot revive an idle command.
         self.blank = now + IDLE
         if important:
             self.notice = frame
             self.dismiss = None  # Start the hold only after successful output.
-            self.message = None
         else:
             self.message = frame
-            self.expires = now + duration if duration is not None else self.blank
+            self.expires = now + duration if duration is not None else float("inf")
+
+    def presented(self, frame, now):
+        # Identity matters when the same notice is republished mid-transfer.
+        if frame is self.notice and self.dismiss is None:
+            self.dismiss = now + NOTICE
 
     def current(self, now):
         if self.notice and (self.dismiss is None or now < self.dismiss):
@@ -48,13 +54,15 @@ class State:
 
 
 class Display:
-    def __init__(self, opener):
+    """Optional output. Inspect error and retries, or opt into strict qualification."""
+
+    def __init__(self, opener, *, strict=False):
+        self._strict = strict
         self._open = opener
         self._state = State()
         self._changed = Condition()
         self._thread = Thread(target=self._run, name="OLED")
         self._stop = False
-        self._dirty = True
         self.error = None
         self.retries = 0
 
@@ -67,14 +75,21 @@ class Display:
             self._stop = True
             self._changed.notify()
         await asyncio.to_thread(self._thread.join)
-        if self.error and kind is None:
+        if self._strict and kind is None:
+            self.check()
+
+    def check(self):
+        """Qualification fails even if a retry recovered the screen."""
+        if self.error:
             raise self.error
+        if self.retries:
+            raise RuntimeError("Transfer required retry")
 
     def room(self, name):
         self._post(Frame(name[:64], "Room"), room=True)
 
-    def show(self, text, heading="", *, duration=2, inverted=False):
-        """Supply the originating room as heading. Use duration=None for selection."""
+    def show(self, text, heading="", *, duration=None, inverted=False):
+        """Use the originating room as heading. Expiry before idle is opt-in."""
         self._post(Frame(text[:64], heading[:64], inverted=inverted), duration)
 
     def alert(self, text, room="", detail=""):
@@ -85,12 +100,11 @@ class Display:
 
     def _post(self, frame, duration=None, *, room=False, important=False):
         with self._changed:
-            if self._stop:
-                raise RuntimeError("Display stopped")
+            if self._stop or self.error is not None:
+                return
             if room:
                 self._state.room = frame
             self._state.post(frame, monotonic(), duration, important)
-            self._dirty = True
             self._changed.notify()
 
     def _run(self):
@@ -105,11 +119,12 @@ class Display:
                 finally:
                     release()
         except Exception as error:
-            self.error = error
+            with self._changed:
+                self.error = error
 
     def _refresh(self, panel):
         ready = 0
-        previous = None
+        previous = object()  # Even the initial blank needs a power decision.
         retry = False
         while True:
             with self._changed:
@@ -120,10 +135,11 @@ class Display:
                 if now < ready:
                     self._changed.wait(ready - now)
                     continue
-                if not self._dirty and frame == previous:
+                # A fresh publication has its own identity even for equal text.
+                # Changes underneath an active alert need no render yet.
+                if frame is previous and not retry:
                     self._changed.wait(None if deadline is None else deadline - now)
                     continue
-                self._dirty = False
 
             ready = now + REFRESH
             try:
@@ -134,14 +150,9 @@ class Display:
                     raise
                 self.retries += 1
                 retry = True
-                with self._changed:
-                    self._dirty = True
                 continue
 
             retry = False
             previous = frame
             with self._changed:
-                state = self._state
-                if frame is state.notice and state.dismiss is None:
-                    state.dismiss = monotonic() + NOTICE
-                    state.blank = max(state.blank, state.dismiss)
+                self._state.presented(frame, monotonic())

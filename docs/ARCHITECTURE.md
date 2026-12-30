@@ -726,29 +726,46 @@ from a held startup level. Sequence checks cannot prove electrical fidelity.
 
 ## Independent OLED
 
-[Display](../clonker/display/__init__.py) accepts short local messages.
-Enter once with an explicit opener. Call room(name) for the idle fallback,
-show(text, originating_room) for commands or omit the heading for global
-status. Use duration=None for scrolling and inverted=True for acceptance.
-Report local completion separately. No display call dispatches commands,
-changes selection, confirms equipment state or triggers capture.
+[Display](../clonker/display/__init__.py) accepts local feedback in a
+single-use async context with an explicit opener. Use `room(name)` on a
+room transition. Use `show(text, originating_room)` for commands and
+Custom Action selections, omitting the heading for global mode changes.
+Selection stays local. Use `inverted=True` for successful admission.
+Only a subsequent report can indicate completion or incomplete work.
+No display call dispatches commands, changes selection, confirms equipment
+state or triggers capture.
 
-One condition protects a room, latest ordinary frame and latest alert.
-New alerts discard stale ordinary feedback. Subsequent ordinary updates
-replace each other behind the alert. A newer alert replaces an older one.
-The four-second hold starts after successful presentation. Ordinary
-messages expire from submission (default two seconds), then the room
-returns. Repeated input renews activity. At 15 seconds idle hide the panel.
-The first new message wakes it without consuming an input.
+Ordinary feedback, including inverted admission, persists until replaced
+or blanked. Every publication renews the 15-second idle timer, even when
+pixels repeat. An explicit `duration` in seconds runs from publication and
+falls back to the current room, or blank if none. A room or mode transition
+replaces the ordinary message. The first command after idle wakes the panel.
 
-One thread owns initialization, [Pillow layout](../clonker/display/render.py),
-[SH1106 transfers](../clonker/display/oled.py) and release. It samples the
-latest state at least 100 ms between refresh starts, sleeping on changes
-or monotonic deadlines. No bus or rendering work holds the state lock.
-Compare packed pixels before writing. Hide retains display RAM.
-Retry an OS transfer failure once with invalidated pixels and current state.
-Observe retries and error on Display. Initialization or persistent failure
-ends the worker. Exit requests stop, joins asynchronously and reports
-failure unless another exception is propagating. Restart with a fresh
-instance after investigation. Cancellation cannot interrupt synchronous
-I²C or guarantee a shutdown deadline.
+A condition protects the room, latest ordinary frame and one alert. An
+alert overlays ordinary feedback for at least four seconds from successful
+presentation. Only a newer alert can supersede it early. Each publication,
+even identical text, gets its own hold once presented. Confirming identical
+pixels already visible counts as presentation without another write. A late
+transfer for the previous alert cannot start the new timer. Ordinary input
+continues to coalesce underneath. On dismissal show the latest unexpired
+state, respecting idle. An alert cannot revive an already idle command.
+
+One worker owns initialization, [Pillow layout](../clonker/display/render.py),
+[SH1106 output](../clonker/display/oled.py) and release. Neither rendering
+nor bus access holds the state lock. Internal `REFRESH` spaces update starts
+by at least 100 ms. Rendering and transfer count toward the interval.
+After a slow write the latest eligible state can start immediately. There
+is no catch-up queue or editor setting. Packed-pixel comparison suppresses
+duplicate writes. Hide retains display RAM.
+
+Output is optional. Retry an update raising OSError once against current
+state after invalidating cached pixels and power state. Initialization,
+other rendering or driver errors and exhausted retries end the worker.
+Inspect `error` and `retries`. Publishers drop feedback after failure.
+Exit requests stop and joins asynchronously. The worker attempts to hide
+and release even after a fault. Display errors including cleanup failures
+stay local by default. The standalone demo uses `strict=True` and checks
+during the exercise and on normal exit. Even recovered retries fail
+qualification. Restart with a fresh instance after investigation. There
+is no automatic reopen or guaranteed shutdown deadline. Cancellation
+cannot interrupt synchronous I²C.

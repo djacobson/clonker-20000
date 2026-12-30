@@ -14,14 +14,13 @@ from .oled import open_panel
 async def exercise(display):
     async with display:
         async def pause(seconds=1.5):
-            await asyncio.sleep(seconds)
-            if display.error:
-                raise display.error
-            if display.retries:
-                raise RuntimeError("Transfer required retry")
+            while seconds > 0:
+                await asyncio.sleep(min(seconds, .25))
+                display.check()
+                seconds -= .25
 
         room = "Den"
-        print("Ready, room, volume replaced by mute, then room")
+        print("Ready, room, volume replaced by persistent mute, then timed status and room")
         display.show("READY!", "CLONKER")
         await pause()
         display.room(room)
@@ -30,31 +29,33 @@ async def exercise(display):
         await pause(.6)
         display.show("Mute on", room)
         await pause(3)
+        display.show("Ready", room, duration=2)
+        await pause(3)
 
         print("Scroll to Movie, inverted admission, local completion")
         for index in range(30):
-            display.show(f"Choice {index + 1}", room, duration=None)
+            display.show(f"Choice {index + 1}", room)
             await pause(.035)
-        display.show("Movie", room, duration=None)
+        display.show("Movie", room)
         await pause()
         display.show("Movie", room, inverted=True)
-        await pause()
+        await pause(3)
         display.show("Movie done", room)
         await pause()
-        display.show("Mode", "CONFIG", duration=None)
+        display.show("Mode", "CONFIG")
         await pause()
         display.show("Mode", "RUN")
         await pause()
 
-        print("Incomplete despite scrolling, then Music, error, handshake")
+        print("Incomplete despite scrolling, then Music, error, Music again, handshake")
         display.alert("2/5 accepted", room, "1 unsure / 2 skipped")
         await pause(.5)
-        display.show("Music", room, duration=None)
+        display.show("Music", room)
         await pause(5)
         display.alert("Queue full", room)
         await pause(5)
         display.handshake()
-        print("Expect room after 2 s, blank at 15 s, then wake with Play")
+        print("Expect DAVID SENT ME until blank at 15 s, then wake with Play")
         await pause(17)
         display.show("Play", room)
         await pause()
@@ -65,10 +66,11 @@ def main():
     parser.add_argument("--hardware", required=True, action="store_true",
                         help="Only after electrical, transplant and exercise approval")
     parser.parse_args()
+    display = Display(open_panel, strict=True)
     try:
-        asyncio.run(exercise(Display(open_panel)))
+        asyncio.run(exercise(display))
     except KeyboardInterrupt:
-        pass
+        display.check()
     print("Stopped.")
 
 

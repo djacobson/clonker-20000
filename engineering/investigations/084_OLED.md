@@ -1,6 +1,6 @@
 # 084 — Giving the Monster a Face
 
-Independent review candidate for ChatGPT and David. [082-A](../../docs/DEVELOPMENT.md#schrödingers-switches)
+[PR #88](https://github.com/djacobson/clonker-20000/pull/88) review candidate. [082-A](../../docs/DEVELOPMENT.md#schrödingers-switches)
 is closed on the installed PR #87 merge. No new Zero work.
 
 ## Direct donor review
@@ -46,11 +46,24 @@ Keep the centered uppercase presentation and inverted acceptance. Use
 Pillow's bundled scalable font, measured bounds and ellipsis instead of
 fixed glyphs, custom faces, bit expansion or page buffers. DE-002 adds
 the originating room even on selection. Keep global messages separate.
-Use the room as fallback, explicit short command expiry and protected
-errors. The third line illustrates D45 progress, uncertain delivery and
-unattempted work. Wording and two/four-second durations are provisional.
+Owner review restored persistence for ordinary commands and inverted
+admission until replacement or 15-second idle blanking. The demo holds
+Mute on and inverse Movie beyond two seconds. Only an explicitly timed
+Ready falls back to the room. The third line illustrates D45 progress,
+uncertain delivery and unattempted work. Evaluate wording on the panel.
 Movie done describes simulated local completion only. DAVID SENT ME has
 no diagnostic effect. System sleep, actual result mapping and hookup wait.
+
+Keep one important overlay. The latest alert can supersede another alert
+immediately, even during protection. A distinct publication starts its own
+four-second hold on successful output, including identical visible pixels.
+Frame identity prevents a late write from acknowledging its replacement.
+Changes under the same alert require no redraw. On dismissal use the latest
+relevant ordinary state, accounting for explicit expiry and idle time.
+
+Internal REFRESH spaces update starts by 100 ms including layout and bus
+time. A simulated 250 ms write allows the next pending update immediately
+on return. Leave tuning for wired measurements. No editor control.
 
 Reviewed luma.oled 3.16.0 sh1106 and luma.core 2.6.0 device and serial
 sources. The driver clears and shows on construction and owns page offset
@@ -58,19 +71,20 @@ and full-frame encoding. Its base registers cleanup at interpreter exit.
 Override that callback to avoid late bus access, explicitly hide and close
 the managed smbus2 interface on the worker, including release on failed
 construction. A terminal fault needs a new instance. No automatic reopen
-loop. Ordinary publishers remain independent of output health.
+loop. Ordinary publishers remain independent of output health. Keep the
+error and retry count observable. Default shutdown absorbs display faults,
+while the wired demo checks during operation and after cleanup, treating
+even a recovered retry as a qualification failure. An in-flight synchronous
+write can delay both fault observation and worker exit indefinitely.
 
 ## Verification and limits
 
-CPython 3.13 in Cloud, 11/11 [focused tests](../probes/test_display.py)
-including 1,000 updates behind a gated transfer, final pixels, error hold,
-retry, cancellation during a write and single-thread ownership. Ran the
-whole timed demo with a fake device and checked missing --hardware exits
-before opening. Existing regression 596/596 across invocations. The broad
-run passed 574 cases with three loader errors. Adding engineering/probes
-to the import path resolved sibling imports in qualify_010, 011 and 022,
-which passed all 22 cases. Reproduction from root with dependencies available
-and local loopback enabled
+CPython 3.13 in Cloud passed 21/21 portable [focused tests](../probes/test_display.py).
+Coverage includes 1,000 updates behind a gated write, final pixels,
+persistence, overlapping and identical alerts, timing, cancellation during
+a write, single-thread ownership and strict versus optional failure paths.
+Ran the timed demo with fake hardware. All 596 existing regression tests passed in one run.
+Reproduce both groups from root with dependencies available and loopback enabled
 
 ```sh
 PYTHONPATH=engineering/probes python3.13 -m unittest engineering/probes/test_*.py $(grep -l unittest engineering/probes/qualify_*.py)
@@ -78,9 +92,13 @@ PYTHONPATH=engineering/probes python3.13 -m unittest engineering/probes/test_*.p
 
 Cloud used installed Pillow 11.1.0 and made existing pure Python networking
 packages visible to 3.13 from the shared 3.12 site directory. No installs.
-The Pi's pinned Pillow 13 and luma/smbus2 execution remain untested.
+The separate [unwired Pi entry point](../../docs/DEVELOPMENT.md#unwired-zero-qualification)
+adds an installed-stack case. Cloud returned exit 1 as expected for missing
+smbus2. Pin and driver compatibility await David's installed revision.
+The fake bus checks the injected SMBus block-write path. Managed Linux
+bus access, actual transfers and electrical behavior remain untested.
 
-[Future owner procedure and stop conditions](../../docs/DEVELOPMENT.md#standalone-oled)
+[Future owner procedure and stop conditions](../../docs/DEVELOPMENT.md#wired-demonstration)
 require [electrical preflight and separate transplant approval](080_MAPPING.md#gates-and-targeted-qualification).
 Leave the donor installed. Verify 3.3 V supply, return, pull-ups, continuity,
 boot safety and BCM2 SDA (3), BCM3 SCL (5) before approved powered work.

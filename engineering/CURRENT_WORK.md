@@ -2,8 +2,10 @@
 
 ## 084 — Giving the Monster a Face
 
-[Independent display review](investigations/084_OLED.md) and
-[owner exercise](../docs/DEVELOPMENT.md#standalone-oled) await review.
+[PR #88](https://github.com/djacobson/clonker-20000/pull/88) incorporates
+[owner-approved refinements](investigations/084_OLED.md#linux-choices).
+[Unwired software qualification](../docs/DEVELOPMENT.md#unwired-zero-qualification)
+awaits the reviewed installed revision. Wired exercise remains gated.
 Fake hardware only. No deployment, integration or I²C authorization.
 Keep the donor intact. Preserve [electrical preflight and separate
 transplant approval](investigations/080_MAPPING.md#gates-and-targeted-qualification).

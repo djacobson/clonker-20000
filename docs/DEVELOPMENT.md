@@ -122,12 +122,26 @@ succeeded on run two. Open contacts cannot establish wiring or edge delivery.
 
 ## Standalone OLED
 
-Hardware-free regression from the repository root with Pillow available
-requires no prompts, equipment, GPIO or bus.
+### Unwired Zero qualification
+
+Once the reviewed revision is installed in app/, run the following as the
+owner. No prompts, deadlines, GPIO, network equipment or hardware access.
+The tests render with installed Pillow, exercise timing and faults with a
+fake device and supply a mock SMBus to luma's SH1106 driver. The installed
+stack check requires Pillow 13.0.0, luma.core 2.6.0, luma.oled 3.16.0 and
+smbus2 0.6.1. No I²C device is opened.
 
 ```sh
-python3.13 -m unittest engineering.probes.test_display
+cd ~/clonker-20000/app && ../venv/bin/python -m engineering.probes.test_display
 ```
+
+Require 22 tests, final `OK` and exit status zero. Record the installed
+revision and summary. Treat any error, failure, skip or interruption as
+incomplete. Retain the traceback and stop for review. No dependency changes.
+This checks software only. The portable subset runs from the repository
+root with `python3.13 -m unittest engineering.probes.test_display`.
+
+### Wired demonstration
 
 **Future owner exercise only. Never run on the unwired Zero.** Leave the
 donor in place. Require [electrical preflight and separate transplant
@@ -141,17 +155,20 @@ unexpected image, missing final choice, clipping, flicker, electrical
 concern, retry or error. Record revision, stage and symptoms. Investigate
 before repeating. Normal completion or Ctrl-C should blank the panel,
 release the bus, print “Stopped.” and return to the shell. A blocked
-kernel transfer may delay shutdown. Exceptions indicate a failed run.
+kernel transfer may delay shutdown. Initialization, rendering, transfer
+(including recovered retries) or cleanup faults fail strict qualification
+with a nonzero exit. A manual interruption does not qualify the panel.
 
 1. Expect CLONKER / READY!, Room / Den, VOL + replaced by Mute on,
-   then Den after two seconds. Check orientation, margins and small headers.
-2. Rapid choices may skip. Require Movie at rest, inverse Movie on
-   acceptance and Movie done for simulated local completion. Check CONFIG
+   which persists for three seconds. Explicitly timed Ready then returns
+   to Den after two seconds. Check orientation, margins and small headers.
+2. Rapid choices may skip. Require Movie at rest, inverse Movie for
+   three seconds on acceptance and Movie done for simulated local completion. Check CONFIG
    and RUN mode screens.
 3. Expect Den with 2/5 accepted and 1 unsure / 2 skipped for about four
-   seconds despite another selection. Music follows, then Queue full.
-4. DAVID SENT ME gives way to Den after two seconds. Expect off 15 seconds
-   from the handshake and Play on the first wake update about two seconds
+   seconds despite another selection. Music follows, then Queue full, then Music again.
+4. DAVID SENT ME stays visible until idle off 15 seconds from the
+   handshake. Expect Play on the first wake update about two seconds
    later. Compare actual visibility and timing with the shell cues.
 
 Permanent Termius snippet for that future approval only
