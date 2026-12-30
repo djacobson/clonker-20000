@@ -13,12 +13,46 @@ stop, photograph and review. Never improvise a destination.
 [080](080_MAPPING.md), [082 Linux assignments](../../clonker/controls/pins.py)
 and [084](084_OLED.md) agree on the retained signals, including GP20 Select
 (OK) and OLED SCK (SCL). Linux constants govern. Tables follow David’s actual
-donor order. **Review discrepancy** — the provisional Linux comment and
-080 put buses on 9/25 and suggest 6/1 for separate OLED leads. David traced
-a dedicated OLED return and shared supply. Use the rows below instead.
-Leave 6 and 1 empty. No software change.
+donor order. The Linux wiring comments now reflect David’s traced returns
+and shared supply, replacing the provisional options in 080.
 
 ## 1 · Electrical preflight approval required
+
+### A · Documentation and read-only configuration review
+
+- [ ] Start with [081](081_NERVES.md#owner-closeout). No SPI nodes or
+  control claims were observed in the initial inventory. After enabling
+  I²C1, BCM2/3 served SDA1/SCL1 at 100 kHz and all 21 inputs were available.
+  No software retest. Use saved evidence where current and complete.
+  For missing evidence, inspect the actual Zero configuration only under
+  separate authorization. No boot or changes authorized here.
+
+Read-only snapshot for an approved session on the isolated Zero, donor
+intact. No prompts, confirmation tokens or deadlines.
+
+```sh
+cat /boot/firmware/config.txt /proc/cmdline
+pinctrl get 0-27
+gpioinfo -c gpiochip0
+```
+
+- [ ] Follow every applicable include and model filter in order, including
+  `[all]`. Check `gpio=`, `dtparam=`, `dtoverlay=` against the installed
+  overlays/README and [firmware reference](https://www.raspberrypi.com/documentation/computers/config_txt.html).
+  Review enabled services and startup scripts for GPIO use. Compare with
+  [reset and mux references](080_MAPPING.md#linux-allocation-and-safety).
+  Expect reset inputs with weak pulls up on BCM0–8 and down on 9–27.
+  Monitor pull-ups apply only while requested. A closed room contact,
+  phase or switch could short a driven high even before Linux starts.
+- [ ] Require all 21 controls idle as unclaimed GPIO inputs and no configured
+  drive during boot, restart, release or halt. Check SPI0 BCM7–11, SPI1
+  BCM16–21, PWM/PCM, alternate serial, BCM4 clock/1-Wire and shutdown
+  overlays including BCM3. Confirm I²C1 only on BCM2/3 for this harness.
+  Recorded audio, KMS and ttyS0 settings alone do not establish a conflict.
+  Check actual routing. Stop on missing evidence, unexpected mux or owner,
+  or any plausible output path. Do not edit settings or remap pins.
+
+### B · David’s visual and multimeter checks
 
 ### Look first, donor intact
 
@@ -64,34 +98,39 @@ Leave 6 and 1 empty. No software change.
   Let readings settle and compare reversed probes if ambiguous. Neither
   a beep nor a resistance cutoff proves safety. Stop for unexplained
   paths, missing continuity or inconclusive identification.
-- [ ] Confirm installed module markings, strap and documentation for
-  128×64 SH1106, 0x3C, 3.3 V supply and logic, peak load within available
-  3V3 margin. Trace any module pull-ups to their rail and read values from
-  parts or schematic. In-circuit readings alone cannot isolate them.
-  Each BCM2/3 line already has about 1.8 kΩ to 3V3. Include module pulls
-  in parallel per line. Check low-state sink demand (approximately
-  3.3 V / equivalent resistance) against each relevant driver and rise
-  time (about 0.85 RC with total bus capacitance) against 100 kHz
-  Standard-mode limits. Stop for unknown margins, 5 V or backfeed.
+- [ ] Photograph module markings, address strap and resistor codes on
+  both accessible faces. Trace SDA and SCL pull-ups to their supply using
+  the matching schematic or visible tracks. Stop for an unknown rail,
+  5 V, backfeed or uncertain module identity. In-circuit resistance
+  cannot reliably separate parallel paths.
 
-### Isolated powered platform gate · separate approval only
+### C · Engineering review and escalation before transfer
 
-- [ ] Review [081 closeout](081_NERVES.md#owner-closeout) and actual boot
-  configuration. I²C1 on BCM2/3 and grouped input acquisition passed.
-  Reset pulls generally favor high on BCM0–8 and low on 9–27. Monitor
-  requests active-low pull-up inputs. Neither proves safe transitions.
-  Exclude SPI0 on BCM7–11, SPI1, PCM/I²S, PWM, alternate serial, 1-Wire,
-  GPIO overlays, services or other drivers on control lines. Even at rest
-  a selector or encoder can ground an output.
-- [ ] Before transfer resolve [080 boot risks](080_MAPPING.md#gates-and-targeted-qualification).
-  Any powered check requires its own approved plan, bare Zero on normal
-  USB wall power, donor isolated. Check unloaded control pads relative
-  to GND through cold start, restart, release and halt for driven states,
-  with suitable capture and current-limited bias checks. Never hard-ground
-  to test direction. A DMM can check steady rails, cannot exclude brief
-  drive or establish high impedance. Escalate missing instrumentation or
-  unresolved conflicts. No further unwired software qualification.
-  Shut down, unplug and reverify dead before handling.
+- [ ] [Donor records](005_HARDWARE_REUSE.md) support 128×64 SH1106 at
+  0x3C on 3.3 V. The old SSD1306 parts entry cannot establish this PCB’s
+  ratings or pull-ups. Confirm 3.3 V power and logic, peak supply margin
+  and each pull-up from the exact board documentation or identifiable
+  parts. No installed module resistor value is established here.
+- [ ] Per line, combine the Zero’s approximately 1.8 kΩ to 3V3 in parallel
+  with all module pulls. **Illustration only** — a confirmed 472 marking
+  on a conventional three-digit pull-up would mean 4.7 kΩ, giving 1.30 kΩ
+  equivalent and about 2.54 mA at zero volts low. For conservative review
+  use maximum rail and minimum resistance for sink demand, maximum
+  resistance and total bus capacitance for 30–70% rise time (≈0.85 RC).
+  Compare against each driver’s guaranteed low-level capability and the
+  [100 kHz Standard-mode](https://www.nxp.com/docs/en/user-guide/UM10204.pdf)
+  1 µs rise limit. These estimates are not measured performance.
+- [ ] Record the basis for clearance and residual uncertainty for David.
+  Configuration and steady readings cannot exclude brief output drive.
+  A multimeter cannot verify transient GPIO behavior or I²C integrity.
+  If startup behavior or bus margins remain unresolved, **stop before
+  transfer** for additional engineering review. If needed, separately
+  approve specialist capture of unloaded pads through boot, release,
+  restart and halt with current-limited bias checks, or a separate
+  representative bus waveform test. Never hard-ground a pad to test it.
+  No such equipment is assumed. Any powered platform work needs separate
+  approval, isolated wall power and an intact donor. Shut down, unplug
+  and repeat the dead checks afterward.
 
 ## 2 · Transplant approval required
 

@@ -3,7 +3,7 @@
 ## 085 — Preparing for Surgery
 
 [Bench checklist and approval gates](investigations/085_SURGERY.md)
-supersede provisional ground notes in 080 and pins.py. Review only.
+supersede 080 and match the corrected [wiring comments](../clonker/controls/pins.py). Review only.
 Donor intact. Electrical preflight, any powered platform measurements,
 transfer, first power and standalone exercises require separate approvals.
 No production integration.

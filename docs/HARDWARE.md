@@ -15,7 +15,7 @@ Retire SERVICE/DEVICE. Linux filesystem access and SSH remove its purpose.
 Use the [085 bench checklist](../engineering/investigations/085_SURGERY.md)
 for David’s confirmed views, WAGO topology, exact transfer order and gates.
 [Linux pins.py](../clonker/controls/pins.py) governs all 23 signals.
-Its provisional ground comment is superseded. Physical 9 returns the OLED,
+Physical pin 9 returns the OLED,
 25 and 39 return the buses and 17 supplies the retained OLED supply WAGO.
 
 Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. No wiring, fit or power path has been approved or tested for this integration.
