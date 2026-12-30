@@ -182,3 +182,27 @@ Keep exports private, review imported endpoints and return to RUN promptly.
 The storage indicator checks parent directory permissions and mount flags.
 A future write, sync or activation can still fail. Inspect the controller
 after uncertain or inactive results before restarting or saving again.
+
+### Diagnostic downloads
+
+During a trusted CONFIG visit, open **Diagnostics** on the editor page.
+The same LAN exposure applies to reports. Keep downloads private.
+Use one download at a time and return to RUN promptly.
+
+* **Capture and download** takes a fresh snapshot without saving edits,
+  restarting, replacing the graph or opening device connections.
+* **Latest incident** downloads the first fault in the latest burst from
+  RAM, falling back to the newest retained file after restart. Inspect
+  `persistence` and `suppressed`. If pending, download again after the
+  follow-up window. Save a local copy promptly if failed or rate-limited.
+* **Retained 1–3** read the private archive newest first. Slot 1 can match
+  Latest. The numbers change as incidents rotate. Identify a report by
+  boot, run, capture time and sequence.
+
+An empty slot returns 404. If busy or unavailable, check the current
+visit and retry after the active download. Storage errors can leave the
+RAM report available. Capture again for recovery events outside the
+[one-second follow-up](ARCHITECTURE.md#diagnostic-capture-and-retention).
+The UTC clock may need synchronization. Use monotonic times within a boot.
+The Linux section is sampled later. Delivery evidence cannot verify
+equipment state. No PIN or physical gesture is required.

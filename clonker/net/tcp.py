@@ -18,7 +18,7 @@ from time import monotonic
 
 from clonker.net import evidence
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 
 class Diagnostic(IntEnum):
@@ -286,7 +286,7 @@ class Session:
             delivery = "local" if op.outcome == "complete" else "uncertain"
         self.failure = (*evidence.action(), self.generation, phase, evidence.kind(error),
                         evidence.errno(error), op.deadline if op else None, delivery)
-        emit(catalog.TCP_OPERATION_FAILED, *self.failure)
+        incident(catalog.TCP_OPERATION_FAILED, *self.failure)
         diagnostic = Diagnostic.TCP_OPERATION_FAILED
         error.add_note(f"{diagnostic.value} {diagnostic.name} {phase=} "
                        f"at={monotonic()} generation={self.generation} operation={op} "
@@ -314,7 +314,7 @@ class Session:
             except OSError as cleanup:
                 self.close_failures += 1
                 self.close_failure = self.generation, evidence.kind(cleanup), evidence.errno(cleanup)
-                emit(catalog.TCP_CLOSE_FAILED, *self.close_failure)
+                incident(catalog.TCP_CLOSE_FAILED, *self.close_failure)
                 diagnostic = Diagnostic.TCP_CLOSE_FAILED
                 note = f"{diagnostic.value} {diagnostic.name} at={monotonic()} errno={self.close_failure[-1]}"
                 if primary is None:

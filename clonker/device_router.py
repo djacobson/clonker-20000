@@ -20,7 +20,7 @@ from clonker.devices import denon, lg_webos, roku
 from clonker.devices.denon_async import Receiver
 from clonker.net import evidence, http, wake_on_lan
 from clonker.system import diagnostic_catalog as events
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 _owners = count(1)
 
@@ -349,7 +349,7 @@ class DeviceRouter:
         try:
             await owner.close()
         except BaseException:
-            emit(events.LG_RETIRE_FAILED, self._owner_ids[owner], len(owner.adapter.unresolved))
+            incident(events.LG_RETIRE_FAILED, self._owner_ids[owner], len(owner.adapter.unresolved))
             raise
         finally:
             self._cleanup_snapshot(owner, None)

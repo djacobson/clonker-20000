@@ -24,7 +24,7 @@ from websockets.uri import parse_uri
 
 from clonker.net import evidence
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 
 class Failure(Exception):
@@ -69,7 +69,9 @@ async def _bounded(channel, stage, deadline, operation, *args):
         channel.failure = (*evidence.action(), channel.number, stage, failure.kind,
                            evidence.kind(exc), failure.code, deadline)
         failure.fingerprint = channel.failure
-        emit(catalog.WS_FAILED, *channel.failure)
+        normal = failure.kind == "closed" and failure.code in (1000, 1001)
+        report = emit if normal else incident
+        report(catalog.WS_FAILED, *channel.failure)
         raise failure from None
 
 
@@ -176,7 +178,7 @@ async def _retire(channel, operation):
         emit(catalog.WS_CLOSE, channel.number, channel.cleanup.value,
              int(code) if isinstance(code, int) else None)
     elif channel.cleanup is Cleanup.UNRESOLVED:
-        emit(catalog.WS_WARNING, "unresolved", channel.number)
+        incident(catalog.WS_WARNING, "unresolved", channel.number)
     if interrupted:
         raise asyncio.CancelledError
 
@@ -230,6 +232,6 @@ async def open_channel(uri, deadline, *, context=None, server_hostname=None):
         primary = sys.exception()
         await _retire(channel, _close(ws))
         if channel.cleanup is Cleanup.ABORTED:
-            emit(catalog.WS_WARNING, "aborted", channel.number)
+            incident(catalog.WS_WARNING, "aborted", channel.number)
         if channel.cleanup is not Cleanup.RETIRED and primary is None:
             raise Failure("close", channel.cleanup.value, ws.close_code)

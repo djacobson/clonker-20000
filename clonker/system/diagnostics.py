@@ -67,6 +67,10 @@ class FlightRecorder:
             self.rejected += 1
             return None
 
+    @property
+    def capacity(self):
+        return self._records.maxlen
+
     def snapshot(self):
         return tuple(self._records)
 
@@ -154,6 +158,19 @@ def emit(definition, *args):
             console.dropped += 1
 
 
+incident_handler = None
+
+
+def incident(definition, *args):
+    """Components explicitly select significant events. Standalone use is RAM only."""
+    emit(definition, *args)
+    if incident_handler is not None:
+        try:
+            incident_handler(definition)
+        except Exception:
+            pass  # Never replace the component's own result.
+
+
 _worker = local()
 
 
@@ -198,7 +215,7 @@ class Providers:
             timestamp = monotonic_ns()
             try:
                 value = snapshot()
-            except Exception as error:
+            except (Exception, asyncio.CancelledError) as error:
                 yield name, timestamp, None, type(error).__name__
             else:
                 yield name, timestamp, value, None

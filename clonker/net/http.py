@@ -20,7 +20,7 @@ import httpcore
 
 from clonker.net import evidence
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 
 class RetirementError(RuntimeError):
@@ -239,7 +239,8 @@ class Session:
         await self._retiring.aclose()
 
     def _retirement_event(self, op):
-        emit(catalog.HTTP_RETIREMENT, self.owner_id, op.number, op.generation,
+        report = incident if op.cleanup == "failed" else emit
+        report(catalog.HTTP_RETIREMENT, self.owner_id, op.number, op.generation,
              op.retirement, op.cleanup, op.cleanup_error or None, op.overdue, op.cleanup_elapsed)
 
     def _settled(self, task):
@@ -345,7 +346,8 @@ class Session:
             primary = op.primary or (op.failure_phase, evidence.kind(exc), evidence.errno(exc))
             self.failure = (*evidence.action(), self.owner_id, op.number, *primary, delivery)
             self.failure_budget = op.generation, op.deadline, op.status
-            emit(event, *self.failure)
+            report = emit if cancelled and delivery != "uncertain" else incident
+            report(event, *self.failure)
             if self._connection:
                 self._retire(reason, writer)
                 try:

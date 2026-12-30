@@ -1,0 +1,107 @@
+Clonker diagnostics v1
+reason=manual utc=2026-12-30T01:51:10.698966+00:00 monotonic_ns=586330679222
+boot=synthetic-boot run=synthetic-run run_uptime_s=0.004 revision=f8d70e1e activation=1
+capacity=4096 occupancy=4 overwrites=0 rejected=0
+console_dropped=off console_errors=off suppressed=0 persistence=manual
+Capture samples (progress = ticket, zero-based step, phase, due_s, outcome)
+application sampled_ns=586330699222 {
+  "identity": {
+    "boot_id": "synthetic-boot",
+    "run_id": "synthetic-run",
+    "active_revision": "f8d70e1e",
+    "activation_sequence": 1
+  },
+  "mode": "config",
+  "queue": {
+    "pending": 1,
+    "outstanding": 1,
+    "capacity": 1,
+    "peak_outstanding": 1,
+    "oldest_age_seconds": 0.00016491899998527515
+  },
+  "progress": [
+    [
+      {
+        "invocation": 1,
+        "graph": 1,
+        "revision": "f8d70e1e",
+        "room_id": "room-1",
+        "action_id": "ca-mx3kxdiq-64lfr0jg",
+        "total": 7
+      },
+      0,
+      "pending",
+      586.330524188,
+      null
+    ]
+  ],
+  "controls": {
+    "pressed": 0,
+    "gestures": 0,
+    "releasing": 0,
+    "room": "room-1"
+  }
+}
+runtime sampled_ns=586330718932 {
+  "samples": 0,
+  "max_late_s": 0.0
+}
+denon sampled_ns=586330721366 []
+http sampled_ns=586330730149 []
+roku sampled_ns=586330732513 []
+lg sampled_ns=586330733784 [
+  {
+    "owner": 1,
+    "generation": null,
+    "active": false,
+    "pending": 0,
+    "pointer": false,
+    "ignored": 0,
+    "unsolicited": 0,
+    "maintenance_failures": 0,
+    "last_use_s": null,
+    "failure": null,
+    "parent_activity_s": null,
+    "pointer_activity_s": null,
+    "transport_failure": null,
+    "registration_failure": null,
+    "reader_failure": null,
+    "unresolved": [],
+    "cleanup": {}
+  },
+  {
+    "owner": 2,
+    "generation": null,
+    "active": false,
+    "pending": 0,
+    "pointer": false,
+    "ignored": 0,
+    "unsolicited": 0,
+    "maintenance_failures": 0,
+    "last_use_s": null,
+    "failure": null,
+    "parent_activity_s": null,
+    "pointer_activity_s": null,
+    "transport_failure": null,
+    "registration_failure": null,
+    "reader_failure": null,
+    "unresolved": [],
+    "cleanup": {}
+  }
+]
+Linux sampled later monotonic_ns=586338883588
+boot_uptime_s=586.33
+VmSize:	  139596 kB
+VmHWM:	   38508 kB
+VmRSS:	   38508 kB
+Threads:	2
+MemTotal:       10207456 kB
+MemAvailable:    9576404 kB
+process user_s=0.49 system_s=0.11
+open_fds~=8
+storage_available_bytes=7968350208
+Flight Recorder through capture | sequence monotonic_ns ID symbol details
+1 586326592107 20001 MODE_REQUESTED Requested mode=config
+2 586326628512 20007 IDENTITY Application published boot_id=synthetic-boot run_id=synthetic-run active_revision=f8d70e1e activation_sequence=1
+3 586330511919 20101 ACTION_REQUEST Request i=1 source=selected graph=1 revision=f8d70e1e room=room-1 action=ca-mx3kxdiq-64lfr0jg kind=CustomAction parent=None
+4 586330552931 20102 ADMISSION Admission i=1 decision=queued depth=1 steps=7

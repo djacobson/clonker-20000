@@ -375,6 +375,47 @@ a one-second loop callback. Each tick schedules from actual wake time.
 Short stalls between ticks can go unnoticed. This is a coarse health
 indicator. No periodic resource scan runs.
 
+#### Diagnostic capture and retention
+
+[Captures](../clonker/system/reports.py) lives across visits and graph
+changes for one run. Component owners call `diagnostics.incident` in place
+of `emit` for significant failures. This emits once, then notifies the
+run. The recorder remains passive. Shutdown disarms new incidents.
+Capture immediately takes UTC and monotonic anchors, identity, ring references,
+loss counters and six detached, timestamped provider samples on the loop.
+Keep provider functions short, synchronous and free of I/O. Extend the export
+field list deliberately. Catalog arguments must be safe at their source.
+Never supply endpoints, raw errors, commands, keys or device and room names.
+
+The first fault pins an automatic snapshot. Each further notification
+within 60 seconds of the last, or during a busy writer, increments its
+suppression count. Counts include multiple layers reporting the same
+failure. One second later, attach up to the newest 128 subsequent events
+across all owners. Check sequence gaps and correlate by invocation, owner,
+operation and generation. Long cleanup or recovery may fall outside that
+window. Use a manual capture for later context. It occupies a separate
+slot and never writes history to storage.
+
+Workers render versioned UTF-8 text and sample Linux resources on demand.
+The Linux timestamp can differ on repeated RAM downloads. Each provider
+has a 4,096-value traversal budget and 32 KiB of text plus a truncation
+notice. Each report fits 1 MiB, dropping oldest history first. An empty
+owner list means none configured. Unavailable or omitted facts are marked.
+One CONFIG job and one automatic job may run concurrently. A disconnected
+browser cannot enqueue another job behind its stalled worker.
+
+The private configuration directory must have one application writer.
+Three 0600 reports rotate by modification time inside the 0700
+`.clonker-incidents` directory. A fixed private pending file is synced,
+renamed over the oldest slot when full and the directory synced.
+Ignore interrupted staging on read and reclaim it at the next write.
+Allow one attempt per five minutes per run and check the newest file time
+across restarts. A clock rollback can delay writing. RAM survives write
+errors until replacement or exit. There is no periodic flush, retry queue
+or shutdown wait for a pending incident. Power loss, rapid exit and rate
+limiting can leave the last incident only in RAM. A sync error after rename
+leaves durability uncertain.
+
 #### Transport evidence
 
 The router binds invocation and step for the duration of execution.

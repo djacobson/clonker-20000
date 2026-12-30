@@ -31,6 +31,7 @@ PORT = 9090
 ENVELOPE = MAX_CONFIG_BYTES + 1024
 PAGES = {"/": "index.html", "/remote.html": "remote.html"}
 PAIR = {"/api/pair/" + op for op in ("begin", "status", "take", "cancel")}
+REPORTS = {"/api/diagnostics/" + slot: slot for slot in ("capture", "latest", "1", "2", "3")}
 OUTCOMES = {
     "invalid": (400, "Invalid v5 configuration or canonical size exceeds 256 KiB."),
     "revision": (409, "Stale revision. Export edits and reload."),
@@ -159,7 +160,7 @@ class Pairing:
     def _release(self, task):
         if self.graph and task.done():
             if self.owner.unresolved:
-                diagnostics.emit(events.PAIR_UNRESOLVED, len(self.owner.unresolved))
+                diagnostics.incident(events.PAIR_UNRESOLVED, len(self.owner.unresolved))
                 self.requests._fatal()
                 self.graph = None  # Keep the dispatcher fenced through shutdown.
             elif not self.token:
@@ -194,6 +195,7 @@ class Visit:
         self.port = port
         self.hosts = {f"{name}:{port}" for name in names}
         self.handlers = 0
+        self.downloading = False
         self.pair = None
         app = web.Application(client_max_size=ENVELOPE)
         app.on_response_prepare.append(protect)
@@ -276,6 +278,11 @@ class Visit:
             return error(503, "CONFIG visit ended")
         if self.handlers >= 8:
             return error(503, "Administration unavailable")
+        download = request.rel_url.raw_path in REPORTS
+        if download and self.downloading:
+            return error(503, "Diagnostic download busy")
+        if download:
+            self.downloading = True
         self.handlers += 1
         try:
             response = await self.route(request)
@@ -292,15 +299,38 @@ class Visit:
             return response
         finally:
             self.handlers -= 1
+            if download:
+                self.downloading = False
+
+    async def report(self, request, slot):
+        if request.method != ("POST" if slot == "capture" else "GET"):
+            return error(405, "Method unavailable")
+        if request.body_exists:
+            return error(400, "Expected empty body")
+        try:
+            async with asyncio.timeout(5):
+                data = await self.requests.reports.download(slot)
+        except FileNotFoundError:
+            return error(404, "No such incident")
+        except Exception:
+            return error(503, "Diagnostics unavailable")
+        if self.requests.admin is not self:
+            return error(503, "CONFIG visit ended")
+        return web.Response(body=data, content_type="text/plain", charset="utf-8", headers={
+            "Content-Disposition": f'attachment; filename="clonker-{slot}.txt"',
+        })
 
     async def route(self, request):
         path = request.rel_url.raw_path
-        if path not in PAGES and path not in PAIR and path not in ("/api/config", "/api/action"):
+        if (path not in PAGES and path not in PAIR and path not in REPORTS
+                and path not in ("/api/config", "/api/action")):
             return error(404, "Unknown route")
         if request.query_string and path != "/api/action":
             return error(400, "Unexpected parameters")
         if "Content-Encoding" in request.headers:
             return error(415, "Encoded bodies unsupported")
+        if path in REPORTS:
+            return await self.report(request, REPORTS[path])
         if request.method == "GET":
             if request.body_exists:
                 return error(400, "Unexpected body")

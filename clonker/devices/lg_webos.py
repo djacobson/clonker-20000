@@ -24,7 +24,7 @@ import sys
 
 from clonker.net import evidence
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 from clonker.net.websocket import (
     Cleanup, Failure, _RETIRE_LIMIT, _collect, _wait_retirement, open_channel,
@@ -212,7 +212,7 @@ async def _connection(endpoint, key, waiting=None, progress=None, owner=None):
                 owner.registration_failure = (
                     *evidence.action(), rid, "registration", "not started",
                     evidence.kind(error), None, deadline)
-                emit(catalog.LG_PRIMARY, *owner.registration_failure)
+                incident(catalog.LG_PRIMARY, *owner.registration_failure)
             raise
         yield channel, rid, acquired
     # A pairing key is provisional until both the peer and TCP close cleanly.
@@ -382,7 +382,9 @@ class Transmission:
             code = error.code if isinstance(error, Failure) else evidence.errno(error)
             self.failure = owner.failure = (*evidence.action(), self.generation, self.stage,
                                             self.outcome, evidence.kind(error), code, deadline)
-            emit(catalog.LG_PRIMARY, *self.failure)
+            cancelled = isinstance(error, asyncio.CancelledError)
+            report = emit if cancelled and self.outcome != "uncertain" else incident
+            report(catalog.LG_PRIMARY, *self.failure)
 
 
 class SessionError(Exception):
@@ -519,7 +521,7 @@ class _Session:
     def _invalid_message(self, cause):
         self.owner.reader_failure = (None, None, self.generation, "parent read",
                                      None, cause, None, self.deadline)
-        emit(catalog.LG_PRIMARY, *self.owner.reader_failure)
+        incident(catalog.LG_PRIMARY, *self.owner.reader_failure)
 
     async def read(self):
         try:
