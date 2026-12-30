@@ -1,7 +1,10 @@
 # 079 — Weighing the Black Box
 
 Owner plan for [D36–D47](../decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-after [078](078_CAPTURE.md). Initial Pi runs complete. Corrected Safari checks and owner acceptance remain open.
+after [078](078_CAPTURE.md). Pi performance qualification and the
+[corrected Safari exercise](#owner-operational-acceptance-at-bd0f3dd) are complete.
+Assignment 079 is ready for final owner acceptance with the CPU and recipe
+threshold overruns recorded below.
 No deployment or equipment access. Both stages use disposable data.
 
 ## Stage A · non-interactive
@@ -147,7 +150,7 @@ replaces all routed execution, blocks outbound connect/sendto and deletes
 its temporary directory at exit. No private configuration. Never use a
 live controller for this procedure.
 
-For the targeted recheck use the reviewed PR checkout. No Stage A rerun
+To reproduce the completed recheck, use the reviewed PR checkout. No Stage A rerun
 is needed. In the isolated qualification environment run
 
 ```bash
@@ -256,7 +259,7 @@ deliberately blocked DEBUG output. Manual captures, automatic persistence
 and three-slot rotation worked. All five fault rounds lost the matching
 terminal from general follow-up.
 
-With isolated simulated adapters, CONFIG opened through Termius local SSH
+In the initial run with isolated simulated adapters, CONFIG opened through Termius local SSH
 forwarding in Safari. Test Remote worked. Capture returned HTTP 403
 “Untrusted request”. An empty curl POST with Origin matching
 http://127.0.0.1:9090 produced a valid report. Simulated Home failed and
@@ -274,8 +277,7 @@ Origin as null on POST. The rejected header was never captured. The server
 already supplied attachment filenames. Replace new tabs with same-origin
 fetch using same-origin referrer policy and explicit Blob downloads for all
 five buttons. Keep empty POST, GET retrieval, no-store and all server checks.
-A browser download request cannot guarantee a save. Confirm on iPad via
-Stage B above, including empty-slot errors without bogus files.
+The owner subsequently confirmed saved files and empty-slot behavior on iPad.
 
 One validated terminal reference survives eviction for the pinned
 invocation. No larger windows, additional writes or waits. Late evidence
@@ -297,6 +299,35 @@ the general gap. Headless Chromium against operate_079 saved named text
 downloads for Capture, Latest and 1, showed 404 errors for 2 and 3, and
 recaptured after Back. RUN closed the listener and TERM exited 0. Populated
 2 and 3 headers were tested via mocked HTTP. No Codex Pi or Safari trial.
+
+## Owner operational acceptance at bd0f3dd
+
+The owner confirmed the corrected revision on a Raspberry Pi Zero 2 W
+using iPad Safari and the isolated Stage B application with simulated
+adapters. No live equipment was involved. These findings come from the
+owner’s review of the downloads and application behavior.
+
+* **Capture and download** saved a readable text file without HTTP 403
+  or inline display. **Latest incident** and **Retained 1** also saved
+  readable text files. Empty **Retained 2** and **Retained 3** displayed
+  errors without downloading error files.
+* Latest and Retained 1 matched on incident identity and showed the primary
+  failure and its correlated terminal. The retained copy confirmed successful
+  archive persistence.
+* A subsequent manual capture contained all 16 expected recorder events.
+  In Den, Home (invocation 1) ended with `FAILED`. Back (invocation 2)
+  completed with `ACCEPTED`. Both terminals showed queue depth zero and
+  `cleanup_failed=False`.
+* Recorder overwrites, rejected records, console drops and console errors
+  were all zero. Maximum sampled runtime timer lateness was approximately
+  2.66 ms.
+* RUN retired the CONFIG listener while the application kept running.
+  SIGTERM shut down cleanly with exit status 0 and left neither an
+  application process nor a CONFIG listener.
+
+The browser exercise had no recorder turnover. The automated displacement
+regression establishes independent terminal retention under turnover.
+This targeted exercise leaves the earlier performance findings unchanged.
 
 ## Rotary decision
 
