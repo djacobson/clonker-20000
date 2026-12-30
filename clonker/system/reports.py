@@ -14,10 +14,13 @@ import os
 import re
 import shutil
 import stat
+from concurrent.futures import Future
+from contextlib import suppress
 from dataclasses import dataclass, fields, is_dataclass
 from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
+from threading import Thread
 from time import monotonic_ns, time_ns
 
 from clonker.system import diagnostics as d
@@ -27,6 +30,7 @@ SLOTS = 3
 QUIET = 60
 WRITE_INTERVAL = 300
 FOLLOW = 1
+EXIT_GRACE = .5
 HEADER = "Clonker diagnostics v1"
 PROVIDERS = ("application", "runtime", "denon", "http", "roku", "lg")
 
@@ -249,6 +253,27 @@ def retrieve(directory, rank):
     return data
 
 
+def _worker(function, *args):
+    """Only for the two admitted jobs. asyncio.run joins default executor threads."""
+    result = Future()
+
+    def run():
+        if not result.set_running_or_notify_cancel():
+            return
+        try:
+            result.set_result(function(*args))
+        except Exception as error:
+            result.set_exception(error)
+
+    Thread(target=run, name="diagnostic-report", daemon=True).start()
+    return asyncio.wrap_future(result)
+
+
+def _archive(directory, snapshot, suppressed, later):
+    data = render(snapshot, directory.parent, suppressed, "archive snapshot", later)
+    return retain(directory, data)
+
+
 class Captures:
     def __init__(self, path, identity):
         self.directory = Path(path).parent / ".clonker-incidents"
@@ -256,6 +281,7 @@ class Captures:
         self.started = monotonic_ns()
         self.manual = self.latest = None
         self.writer = self.reader = None
+        self.closing = asyncio.Event()
         self.last = self.attempt = None
         self.suppressed = 0
         self.state = "pending"
@@ -291,18 +317,27 @@ class Captures:
 
     async def _preserve(self):
         try:
-            await asyncio.sleep(FOLLOW)
+            with suppress(TimeoutError):
+                async with asyncio.timeout(FOLLOW):
+                    await self.closing.wait()
             self.later = self._followup()
             now = monotonic_ns()
             if self.attempt is not None and now - self.attempt < WRITE_INTERVAL * 10**9:
                 self.state = "rate-limited"
                 return
             self.attempt = now
-            data = await asyncio.to_thread(render, self.latest, self.directory.parent,
-                                           self.suppressed, "archive snapshot", self.later)
-            self.state = await asyncio.to_thread(retain, self.directory, data)
+            self.state = await _worker(_archive, self.directory, self.latest,
+                                       self.suppressed, self.later)
         except Exception:
             self.state = "failed"
+
+    async def finish(self, deadline):
+        """Spend only leftover shutdown time, never cancel or retry a disk write."""
+        if self.writer and not self.writer.done():
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining > 0:
+                with suppress(asyncio.CancelledError):
+                    await asyncio.wait({self.writer}, timeout=min(EXIT_GRACE, remaining))
 
     async def download(self, slot):
         if self.reader and not self.reader.done():
@@ -316,7 +351,7 @@ class Captures:
                    self.state, followup)
         else:
             job = retrieve, self.directory, 1 if slot == "latest" else int(slot)
-        self.reader = asyncio.create_task(asyncio.to_thread(*job))
+        self.reader = _worker(*job)
         # A disconnected client must not free admission while its worker runs.
         self.reader.add_done_callback(lambda t: None if t.cancelled() else t.exception())
         return await asyncio.shield(self.reader)

@@ -3,6 +3,8 @@
 import asyncio
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -11,9 +13,11 @@ import weakref
 
 from aiohttp.test_utils import make_mocked_request
 
-from clonker import admin_web, main
+from clonker import admin_web, device_config, main
+from clonker.net import http
 from clonker.system import diagnostics as d, diagnostic_catalog as events, reports
 from engineering.probes import test_action_history, test_fingerprints
+from engineering.probes.qualify_033 import MIXED, recipe
 
 
 class Reports(unittest.IsolatedAsyncioTestCase):
@@ -56,6 +60,63 @@ class Reports(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await task, 0)
         self.assertIsNone(d.incident_handler)
         self.assertIsNone(requests.reports.latest)
+
+    async def test_immediate_fatal_shutdown(self):
+        path = self.box.directory.parent / "private.json"
+        path.write_bytes(self.graph.candidate.canonical)
+        requests = main.Requests()
+
+        async def fail(owner, factory):
+            raise RuntimeError("canary 192.0.2.19")
+
+        with (patch.object(main, "_modes", fail), patch.object(reports, "FOLLOW", 60),
+              patch.object(main, "_boot_id", return_value="test-boot")):
+            async with asyncio.timeout(3):
+                self.assertEqual(await main.run(path, requests), 1)
+        self.assertEqual(requests.reports.state, "saved")
+        data = reports.retrieve(requests.reports.directory, 1)
+        self.assertIn(b"reason=APPLICATION_FAILED", data)
+        self.assertNotIn(b"canary", data)
+        self.assertNotIn(b"192.0.2.", data)
+        self.assertIn(b"SHUTDOWN_REQUESTED", data)
+        self.assertIn(b"RuntimeError", data)
+
+    async def test_shutdown_does_not_bypass_rate_limit(self):
+        self.box.attempt = reports.monotonic_ns()
+        d.incident(events.PAIR_UNRESOLVED, 1)
+        self.r._fatal()
+        await self.box.finish(self.r.deadline)
+        self.assertEqual(self.box.state, "rate-limited")
+        self.assertFalse(self.box.directory.exists())
+
+    async def test_expired_shutdown_budget(self):
+        self.box.writer = asyncio.create_task(asyncio.sleep(1))
+        try:
+            async with asyncio.timeout(.1):
+                await self.box.finish(asyncio.get_running_loop().time() - 1)
+            self.assertFalse(self.box.writer.done())
+        finally:
+            self.box.writer.cancel()
+
+    async def test_provider_coverage(self):
+        router = main.DeviceRouter(device_config.prepare(recipe(MIXED)))
+        self.addAsyncCleanup(router.close)
+        self.c.run_selected()
+        samples = self.box.snapshot("manual").samples
+        for name in ("denon", "roku", "http"):
+            owners = router.statistics(name)
+            self.assertTrue(owners)
+            samples[name] = (1, owners, None)
+        samples["denon"][1][0]["readiness"] = dict(read=1, write=1, owner=2, timer=3)
+        samples["lg"][1][0]["cleanup"] = dict(parent="retired", pointer="aborted")
+        samples["http"][1][0]["cleanup_error"] = http._error(OSError(5, "canary"))
+        self.assertEqual(set(samples), set(reports.PROVIDERS))
+        output = "\n".join(reports._providers(samples))
+        for field in ("action_id", "max_late_s", "timer", "releases", "errno=5", "aborted"):
+            self.assertIn(field, output)
+        for marker in ("omitted", "incomplete", "unavailable", "canary", "192.0.2.", "client_key"):
+            self.assertNotIn(marker, output)
+        await self.drain()
 
     async def test_unexpected_abandonment(self):
         with patch.object(self.router, "execute", side_effect=asyncio.CancelledError):
@@ -259,3 +320,35 @@ class Reports(unittest.IsolatedAsyncioTestCase):
                 gate.set()
             await self.box.reader
         self.assertIs(self.r.active, self.graph)
+
+
+class WorkerExit(unittest.TestCase):
+    def test_stalled_diagnostics_do_not_hold_process(self):
+        # A default executor job can outlive both the HTTP timeout and asyncio.run.
+        program = """
+import asyncio, threading
+from clonker.system import reports, diagnostic_catalog as events
+
+def block(*args):
+    print("blocked", flush=True)
+    threading.Event().wait()
+
+async def run():
+    box = reports.Captures("unused", lambda: ("boot", "run", None, 0))
+    reports.retain = reports.retrieve = block
+    box.trigger(events.LOOP_FAILED)
+    box.closing.set()
+    try:
+        await asyncio.wait_for(box.download("1"), .1)
+    except TimeoutError:
+        pass
+    await box.finish(asyncio.get_running_loop().time() + .05)
+    assert not box.writer.done()
+    print("leaving", flush=True)
+
+asyncio.run(run())
+print("exited", flush=True)
+"""
+        result = subprocess.run([sys.executable, "-c", program], timeout=3,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), ["blocked", "blocked", "leaving", "exited"])

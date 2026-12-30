@@ -8,7 +8,10 @@ on `assignment-078` for ChatGPT and owner review. Based on merged
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
 guide the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
 and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
-Review the proposed retention limits and acceptable loss window.
+[PR #83](https://github.com/djacobson/clonker-20000/pull/83) includes the
+[shutdown follow-up](investigations/078_CAPTURE.md#shutdown-review).
+Retention limits approved in principle. Review the bounded final wait and
+residual loss window.
 No equipment, deployment, live network or Pi trials. Owner performance
 acceptance remains open. Physical activation and OLED feedback are deferred.
 

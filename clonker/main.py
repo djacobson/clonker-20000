@@ -143,6 +143,7 @@ class Requests:
         self.pending_cleanup = None
         self.saving = self.writer = None
         self.writer_revision = None
+        self.reports = None
         self.conflict = self.retiring = self.failed = False
         self.request_mode(mode)
 
@@ -180,6 +181,8 @@ class Requests:
             self.wake.set()
             diagnostics.incident_handler = None
             diagnostics.emit(events.SHUTDOWN_REQUESTED)
+            if self.reports:
+                self.reports.closing.set()
 
     async def save(self, visit, revision, raw):
         """Submit immutable v5 JSON bytes, with editor revision supplied separately."""
@@ -511,7 +514,9 @@ async def run(path, requests, factory=None):
                 phase = "Administrative lifecycle failed"
                 await _modes(requests, factory)
     except (Exception, asyncio.CancelledError) as error:
-        diagnostics.emit(events.APPLICATION_FAILED, phase, type(error).__name__)
+        report = (diagnostics.incident if requests.active and isinstance(error, Exception)
+                  else diagnostics.emit)
+        report(events.APPLICATION_FAILED, phase, type(error).__name__)
         status = 1
     finally:
         requests.tick.cancel()
@@ -553,6 +558,7 @@ async def run(path, requests, factory=None):
                 diagnostics.emit(events.LATE_WRITE, outcome, phase, requests.writer_revision)
             except (Exception, asyncio.CancelledError) as error:
                 diagnostics.emit(events.WRITER_UNRESOLVED, type(error).__name__)
+        await requests.reports.finish(requests.deadline)
     return 1 if requests.failed else status
 
 

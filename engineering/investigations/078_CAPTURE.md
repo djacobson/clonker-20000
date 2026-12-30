@@ -42,7 +42,7 @@ and boot labels. The second send injects BrokenPipeError 32. Follow invocation
 The fixture shortens follow-up to 50 ms. Linux measurements belong to the
 cloud worker environment. Empty owner lists reflect the LG-only graph.
 
-CPython 3.12.14, 89/89 passed including 12 [capture tests](../probes/test_reports.py).
+Initial CPython 3.12.14 run, 89/89 passed including 12 [capture tests](../probes/test_reports.py).
 
 ```sh
 python -m unittest engineering.probes.{test_reports,test_diagnostics,test_action_history,test_fingerprints,qualify_033.Schema,qualify_033.Snapshot,qualify_034,qualify_035}
@@ -56,9 +56,42 @@ visit invalidation and cancellation while a worker stalls. A complete recipe
 ran during the stall. Used mocked requests and transports plus temporary
 files. The sandbox stalled even a minimal repeated asyncio thread handoff.
 The suite passed outside that sandbox. No device, deployment, live networking,
-browser, physical power-cut or Pi testing. Slow storage can occupy the worker
-past the request deadline. An already-running thread can delay executor
-shutdown. Provider code remains trusted to obey the short snapshot contract.
+browser, physical power-cut or Pi testing. Provider code remains trusted to
+obey the short snapshot contract.
+
+## Shutdown review
+
+On 26afdfe, an injected indefinitely blocked archive read reached the
+100 ms request timeout and returned from the main coroutine. A two-second
+subprocess watchdog still had to terminate it (124). Cancelling the await
+cannot stop an already running thread. `asyncio.run` shuts down its default
+executor after the application deadline. The same reproduction exited
+normally (0) with dedicated daemon jobs. Only diagnostic jobs changed.
+The two admission gates stay occupied while their respective workers run.
+A blocked worker can still prevent further work in its slot during that run.
+
+The original follow-up sleep could outlive an orderly fatal exit.
+Shutdown now wakes the existing writer and allows up to 500 ms of unused
+deadline after required cleanup. No retry or rate-limit bypass. A failure
+escaping the active application lifecycle now pins an incident before
+shutdown. Startup without a graph and ordinary cancellation remain outside
+this trigger. The [loss window](../../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
+still includes abrupt death and interrupted staging.
+
+Focused rerun on CPython 3.12.14 passed 46/46 including five new tests.
+
+```sh
+python -m unittest engineering.probes.{test_reports,test_diagnostics,test_action_history,test_fingerprints}
+```
+
+The fatal run preserved the primary and shutdown marker with a simulated
+60-second follow-up and retained exit status 1. Checked exhausted time,
+rate suppression and subprocess exit with retrieval and persistence both
+blocked. Compared all six provider samples across two offline graphs,
+including active progress, readiness, LG cleanup and sanitized HTTP errno.
+No required field was omitted in these samples. Checked credential, address,
+payload and exception canaries. Keep excluding sensitive facts at source.
+No additional transport trials or deployment.
 
 ## Consolidated Pi plan for owner authorization
 

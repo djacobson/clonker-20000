@@ -402,7 +402,9 @@ has a 4,096-value traversal budget and 32 KiB of text plus a truncation
 notice. Each report fits 1 MiB, dropping oldest history first. An empty
 owner list means none configured. Unavailable or omitted facts are marked.
 One CONFIG job and one automatic job may run concurrently. A disconnected
-browser cannot enqueue another job behind its stalled worker.
+browser cannot enqueue another job behind its stalled worker. Each admitted
+job runs in a short-lived daemon thread. This keeps blocked report I/O out
+of the default executor that asyncio joins at exit.
 
 The private configuration directory must have one application writer.
 Three 0600 reports rotate by modification time inside the 0700
@@ -411,10 +413,15 @@ renamed over the oldest slot when full and the directory synced.
 Ignore interrupted staging on read and reclaim it at the next write.
 Allow one attempt per five minutes per run and check the newest file time
 across restarts. A clock rollback can delay writing. RAM survives write
-errors until replacement or exit. There is no periodic flush, retry queue
-or shutdown wait for a pending incident. Power loss, rapid exit and rate
-limiting can leave the last incident only in RAM. A sync error after rename
-leaves durability uncertain.
+errors until replacement or exit. There is no periodic flush or retry queue.
+
+Orderly shutdown cuts short the follow-up window for an already pinned
+incident. Its writer proceeds under the usual rate limits while application
+cleanup runs. At the end, wait up to 500 ms for that writer within the
+remaining shutdown deadline. An ordinary stop creates no incident.
+Shortened follow-up can omit late cleanup. A blocked worker, expired
+deadline, rate limit or power loss can still cost the latest report.
+A sync error after rename leaves durability uncertain.
 
 #### Transport evidence
 
