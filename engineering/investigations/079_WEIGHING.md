@@ -1,7 +1,7 @@
 # 079 — Weighing the Black Box
 
 Owner plan for [D36–D47](../decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-after [078](078_CAPTURE.md). Pi execution, acceptance and Chapter 13 closeout remain open.
+after [078](078_CAPTURE.md). Initial Pi runs complete. Corrected Safari checks and owner acceptance remain open.
 No deployment or equipment access. Both stages use disposable data.
 
 ## Stage A · non-interactive
@@ -147,7 +147,24 @@ replaces all routed execution, blocks outbound connect/sendto and deletes
 its temporary directory at exit. No private configuration. Never use a
 live controller for this procedure.
 
-In the same Pi shell as above run
+For the targeted recheck use the reviewed PR checkout. No Stage A rerun
+is needed. In the isolated qualification environment run
+
+```bash
+cd ~/clonker-20000/qualification-079
+source ../venv/bin/activate
+git status --short
+git log -1 --oneline
+pgrep -af '[o]perate_079|[c]lonker.main'
+ss -ltnp 'sport = :9090'
+python -m pip install -r requirements.txt
+python -m pip check
+python -c 'import websockets; print(websockets.__version__)'
+```
+
+Stop on a stale wrapper, live controller, occupied port, wrong revision or
+dependency mismatch. Identify processes before taking any action. Expect
+websockets 16.0. Clear stale local forwards on the iPad. Then run
 
 ```bash
 python -B -m engineering.probes.operate_079
@@ -157,14 +174,17 @@ echo "application exit $?"
 1. Note the printed PID. Expect INFO startup, publication at revision
    `a2354e43` and actual RUN. In a second Pi shell set `pid` to that
    exact decimal PID and run `kill -USR1 "$pid"`. Expect CONFIG admin
-   available. On a workstation with the owner's configured Pi SSH alias
+   available. In Termius use local forwarding from iPad 127.0.0.1:9090
+   to Pi 127.0.0.1:9090 through the Pi SSH session. On a workstation with the owner's configured Pi SSH alias
    in `PI`, run `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:9090:127.0.0.1:9090 "$PI"`.
 2. Open <http://127.0.0.1:9090/> through the tunnel. Under Diagnostics
-   choose **Capture and download**. Keep the attachment private. Do not
+   reload the updated page and choose **Capture and download**. Confirm
+   Safari saves a readable clonker-capture.txt in Downloads. Keep it private. Do not
    edit, pair or save. Open <http://127.0.0.1:9090/remote.html> in a
    second tab. In Den press **Home** once. Expect admission and an
    INTERRUPTED warning with OSError. This is the only injected action.
 3. After two seconds download **Latest incident** then **Retained 1**.
+   Check Downloads for clonker-latest.txt and clonker-1.txt.
    If pending, retry after the follow-up. Match run, UTC, primary sequence
    and invocation. Expect saved versus archive snapshot, failed terminal
    and no cleanup error. Retained 2 and 3 should return 404 in this fresh
@@ -178,9 +198,10 @@ echo "application exit $?"
    Keep four downloads and a private checklist of console observations.
 5. Run `kill -USR2 "$pid"`, verify RUN and listener closure, then
    `kill -TERM "$pid"`. Expect orderly shutdown and exit 0. Close the SSH
-   tunnel with Ctrl-C. On any abort stop only the verified wrapper PID.
+   forward in Termius (Ctrl-C for workstation SSH). Repeat the process and
+   listener checks above and confirm shutdown events. On any abort stop only the verified wrapper PID.
 
-## Cloud checks and review item
+## Original cloud checks before corrections
 
 CPython 3.12.14, Linux. Completed the smoke command above with `--smoke`
 and separately exercised 16-batch capture and fault children. Profile ended
@@ -195,12 +216,119 @@ All three flagged a gap and lacked the matching TERMINAL. The first
 snapshot ends at interruption. Continued work generates more than 128
 records before the one-second follow-up, which takes only the newest 128.
 The driver records this separately in `incomplete` and `incident_terminals`.
-Review whether the bounded loss is acceptable or terminal preservation needs
-separate work. No production policy change here.
+The correction and replay below address this loss.
 
 Loopback bind failed in the restricted sandbox. With cloud loopback enabled,
 HTTP checks against the Stage B wrapper exercised startup, USR1, capture,
 Home, Latest, Retained 1, Back, recapture, USR2 and TERM (exit 0).
 The second manual report contained failed then completed terminals.
-Browser interaction, SSH tunnel, full five-round comparison, SD behavior
-and Pi acceptance remain unverified.
+These original cloud checks did not exercise Safari, SSH or Pi storage.
+
+## Owner Pi evidence
+
+Owner-reported summary only. Codex did not inspect original results files.
+The initial preflight lacked websockets 16.0. Synchronizing requirements
+resolved it. Raspberry Pi Zero 2 W, Python 3.13.5, ondemand governor,
+five complete rounds plus memory profile in 6 min 12 s. Exit 0, 38 JSONL
+records. CPU temperature rose from 36.5°C to 40.2°C, throttling 0x0 at
+both endpoints.
+
+| Median paired change from pre-diagnostics baseline | Result |
+|---|---:|
+| Admission p99 | +0.292 ms |
+| Execution entry p99 | +0.414 ms |
+| Command write p99 | +0.606 ms |
+| Dispatch lateness p99 | +0.221 ms |
+| Heartbeat p99 | +0.206 ms |
+| Median recipe | +3.854 ms |
+| CPU, percentage points of one core | +9.68 |
+| Additional RSS | ~1.46 MiB |
+
+**Recipe and CPU exceeded the proposed 2 ms and 5 percentage point
+investigation thresholds.** The owner finds ordinary responsiveness
+encouraging. These mixed results neither establish all criteria passed
+nor isolate rotary cost. Owner acceptance remains open.
+
+Profile held 4,096 entries with 14,259 overwrites. Growth was about
+11.8 KiB live and 60 KiB RSS. No routine diagnostic storage writes or
+observed heartbeat gaps above 100 ms. Console isolation held even with
+deliberately blocked DEBUG output. Manual captures, automatic persistence
+and three-slot rotation worked. All five fault rounds lost the matching
+terminal from general follow-up.
+
+With isolated simulated adapters, CONFIG opened through Termius local SSH
+forwarding in Safari. Test Remote worked. Capture returned HTTP 403
+“Untrusted request”. An empty curl POST with Origin matching
+http://127.0.0.1:9090 produced a valid report. Simulated Home failed and
+triggered automatic capture. Safari showed Latest and Retained 1 inline
+with matching incident identity and timestamps. Slots 2 and 3 correctly
+reported no incident. Back succeeded, both terminal records correlated,
+final depth was zero and revision and activation sequence stayed fixed.
+RUN closed the listener while the application continued. SIGTERM recorded
+shutdown events and exited 0 with no residual process or listener.
+
+## Corrections and Codex cloud verification
+
+The old form submitted a navigation under no-referrer, which can serialize
+Origin as null on POST. The rejected header was never captured. The server
+already supplied attachment filenames. Replace new tabs with same-origin
+fetch using same-origin referrer policy and explicit Blob downloads for all
+five buttons. Keep empty POST, GET retrieval, no-store and all server checks.
+A browser download request cannot guarantee a save. Confirm on iPad via
+Stage B above, including empty-slot errors without bogus files.
+
+One validated terminal reference survives eviction for the pinned
+invocation. No larger windows, additional writes or waits. Late evidence
+can reach RAM after the archive cutoff. See [retention](../../docs/ARCHITECTURE.md#diagnostic-capture-and-retention).
+No change to scheduling or transport. Ordinary append adds an identity
+check and terminal matching, so targeted replay covers the affected behavior
+without repeating the full timing matrix.
+
+Codex ran 48 tests successfully on cloud Python 3.12.14 with local sockets
+enabled (sandbox asyncio worker wakeups stalled), plus the fault child.
+
+```bash
+python -m unittest engineering.probes.test_{reports,action_history,diagnostics,fingerprints}
+python -IB engineering/probes/qualify_079.py child "$PWD" fault 16
+```
+
+Both Latest reads and Retained 1 contained the terminal and still reported
+the general gap. Headless Chromium against operate_079 saved named text
+downloads for Capture, Latest and 1, showed 404 errors for 2 and 3, and
+recaptured after Back. RUN closed the listener and TERM exited 0. Populated
+2 and 3 headers were tested via mocked HTTP. No Codex Pi or Safari trial.
+
+## Rotary decision
+
+Defer to physical controls as an approved engineering commitment. No flag
+or reduced mode shipped. The following inspection explains the scope.
+
+* Controls.volume calls activate, sharing source and action with other
+  activations. The comparison driver submits directly. Dispatcher request,
+  admission, dispatch, accepted operation and terminal event arguments,
+  recorder timestamps and immutable records are potential savings. Preserve
+  tickets, queue timestamps, admission, feedback and terminal callbacks.
+  Refusal, interruption and cancellation need action, direction, graph and
+  revision context even when early request records are skipped.
+* DeviceRouter can potentially omit ROUTE but binds invocation and step for
+  transport failures. Denon tracks aggregate execution times. Observation
+  gaps, eligibility, deadlines and previous commands drive pacing.
+* TCP can potentially skip successful TCP_WRITE argument expansion,
+  elapsed subtraction and emission. Operation times, longest send, byte
+  counts and receipts serve independent transport statistics and delivery
+  evidence. The write saves correlation because cleanup can outlive the
+  router binding. Neither invocation and step nor MVUP/MVDOWN identifies
+  a detent. Recipes can issue the same writes.
+
+A single emission guard would still construct arguments and lose failure
+context. Safe reduction needs propagation from controls through queued work
+and transport completion plus independent failure context before pinning.
+That exceeds a few local guards. Keep full instrumentation pending a single
+reversible engineering switch and matched baseline/full/reduced trials.
+Compare admission, execution, write latency, CPU and event volume with
+identical counts, ordering, reversals, delivery and failure visibility.
+Qualify slow detents, aggressive continuous rotation, abrupt reversals,
+immediate stopping and volume overshoot, queue response and backlog on
+physical controls in both modes. Target reduced instrumentation for proven
+detents only after measured benefit and owner acceptance. Keep full recipes,
+refusals, partial and uncertain delivery, recovery and incident evidence.

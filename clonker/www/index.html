@@ -305,13 +305,14 @@
                     Download private text reports. Retained incidents are newest first.
                     An empty slot returns “No such incident”.
                 </p>
-                <form class="utilities" method="post" action="/api/diagnostics/capture" target="_blank">
-                    <button type="submit">Capture and download</button>
-                    <a class="button-link" href="/api/diagnostics/latest" target="_blank">Latest incident</a>
-                    <a class="button-link" href="/api/diagnostics/1" target="_blank">Retained 1</a>
-                    <a class="button-link" href="/api/diagnostics/2" target="_blank">Retained 2</a>
-                    <a class="button-link" href="/api/diagnostics/3" target="_blank">Retained 3</a>
-                </form>
+                <div class="utilities" id="reports">
+                    <button type="button" data-slot="capture">Capture and download</button>
+                    <button type="button" data-slot="latest">Latest incident</button>
+                    <button type="button" data-slot="1">Retained 1</button>
+                    <button type="button" data-slot="2">Retained 2</button>
+                    <button type="button" data-slot="3">Retained 3</button>
+                </div>
+                <p id="report-status" role="status"></p>
             </section>
             <section class="panel">
                 <h2>
@@ -400,6 +401,38 @@
 
 <script>
         'use strict';
+        const reportButtons = document.querySelectorAll('#reports button');
+        async function downloadReport(event) {
+            const slot = event.currentTarget.dataset.slot;
+            const status = document.getElementById('report-status');
+            status.textContent = 'Preparing report…';
+            reportButtons.forEach(button => button.disabled = true);
+            try {
+                const response = await fetch('/api/diagnostics/' + slot, {
+                    method: slot === 'capture' ? 'POST' : 'GET',
+                    mode: 'same-origin', redirect: 'error', cache: 'no-store',
+                    referrerPolicy: 'same-origin'
+                });
+                if (!response.ok) {
+                    status.textContent = (await response.json()).error;
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(await response.blob());
+                link.download = 'clonker-' + slot + '.txt';
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+                status.textContent = 'Download requested. Check Downloads.';
+            } catch {
+                status.textContent = 'Download failed. Check CONFIG and retry.';
+            } finally {
+                reportButtons.forEach(button => button.disabled = false);
+            }
+        }
+        reportButtons.forEach(button => button.addEventListener('click', downloadReport));
+
         const CONFIG_VERSION = 5;
         const MAX_CONFIG_BYTES = 262144;
 

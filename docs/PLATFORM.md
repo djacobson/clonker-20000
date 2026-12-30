@@ -187,7 +187,9 @@ after uncertain or inactive results before restarting or saving again.
 
 During a trusted CONFIG visit, open **Diagnostics** on the editor page.
 The same LAN exposure applies to reports. Keep downloads private.
-Use one download at a time and return to RUN promptly.
+Use one download at a time and return to RUN promptly. Check Downloads
+for clonker-capture.txt, clonker-latest.txt or clonker-1.txt through
+clonker-3.txt. The editor shows request errors beside the buttons.
 
 * **Capture and download** takes a fresh snapshot without saving edits,
   restarting, replacing the graph or opening device connections.

@@ -125,6 +125,31 @@ class Reports(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.box.latest.reason, "TERMINAL")
         await self.box.writer
 
+    async def test_displaced_terminal(self):
+        d.incident(events.INTERRUPTED, 42, 2, "room", "device", "UNCERTAIN", "OSError", "execute")
+        d.emit(events.TERMINAL, 42, "uncertain", 2, 2, "UNCERTAIN", 4, True, 1)
+        for i in range(d.CAPACITY + 1):
+            d.emit(events.TERMINAL, 100+i, "completed", 1, None, "ACCEPTED", 0, False, 0)
+        await self.box.writer
+        self.assertEqual(len(self.box.later), 128)
+        for slot in ("latest", "1"):
+            data = await self.box.download(slot)
+            self.assertIn(b"gap before later events", data)
+            self.assertEqual(data.count(b"TERMINAL End i=42 reason=uncertain accepted=2 "
+                                        b"interrupted=2 outcome=UNCERTAIN unattempted=4 "
+                                        b"cleanup_failed=True"), 1)
+
+    async def test_late_terminal(self):
+        d.incident(events.CLEANUP_FAILED, 42, 0, "OSError")
+        d.incident(events.CLEANUP_FAILED, 43, 0, "OSError")
+        d.emit(events.TERMINAL, 43, "completed", 1, None, "ACCEPTED", 0, False, 0)
+        await self.box.writer
+        missing = b"terminal not observed for i=42"
+        self.assertIn(missing, await self.box.download("latest"))
+        d.emit(events.TERMINAL, 42, "cleanup_failed", 1, None, "ACCEPTED", 0, True, 0)
+        self.assertIn(b"End i=42 reason=cleanup_failed", await self.box.download("latest"))
+        self.assertIn(missing, await self.box.download("1"))
+
     async def test_combined(self):
         self.fault = 1
         self.c.run_selected()
@@ -258,13 +283,22 @@ class Reports(unittest.IsolatedAsyncioTestCase):
         await admin_web.protect(request, response)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         if status == 200:
-            self.assertIn("attachment", response.headers["Content-Disposition"])
+            self.assertEqual(response.headers["Content-Disposition"],
+                             f'attachment; filename="clonker-{slot}.txt"')
+            self.assertEqual(response.content_type, "text/plain")
+            self.assertEqual(response.charset, "utf-8")
             self.assertIn(reports.HEADER.encode(), response.body)
 
     async def test_routes(self):
         await self.request("GET", "capture", 405)
         await self.request("POST", "latest", 405)
         await self.request("POST", "capture", 403, origin=None)
+        await self.request("POST", "capture", 403, origin="null")
+        await self.request("POST", "capture", 403, origin="http://other")
+        loopback = admin_web.Visit(self.r, admin_web.settings("127.0.0.1", "127.0.0.0/8"))
+        with patch.object(self.r, "site", loopback), patch.object(self, "site", loopback):
+            await self.request("POST", "capture", 200, peer="127.0.0.1",
+                               host="127.0.0.1:9090", origin="http://127.0.0.1:9090")
         await self.request("GET", "latest", 403, origin="http://other")
         await self.request("GET", "latest", 403, peer="10.0.0.1")
         await self.request("GET", "1", 403, host="other")
@@ -277,6 +311,11 @@ class Reports(unittest.IsolatedAsyncioTestCase):
         await self.box.writer
         await self.request("GET", "latest", 200, origin=None)
         await self.request("GET", "1", 200)
+        with patch.object(reports, "WRITE_INTERVAL", 0):
+            for _ in range(2):
+                reports.retain(self.box.directory, await self.box.download("1"))
+        for slot in ("2", "3"):
+            await self.request("GET", slot, 200)
         self.assertIs(self.r.active, self.graph)
         self.r.request_mode(main.RUN)
         await self.request("GET", "latest", 503)

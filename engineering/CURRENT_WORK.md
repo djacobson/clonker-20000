@@ -9,11 +9,18 @@ at `01f8355` ([PR #83](https://github.com/djacobson/clonker-20000/pull/83)).
 govern the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
 and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
 
-Cloud smoke and controlled loopback only. Under sustained synthetic load
-the pinned primary survived but the follow-up lost its terminal. Review
-coverage alongside responsiveness. No Pi access, deployment or equipment
-trials. Await authorization, owner-supervised A/B results and acceptance
-before merging or closing Chapter 13. Physical activation and OLED deferred.
+[PR #84](https://github.com/djacobson/clonker-20000/pull/84) awaits owner review.
+Owner Zero 2 W simulation completed five rounds, profiling and initial CONFIG
+checks. Command responsiveness encouraging. CPU (+9.68 core percentage
+points) and recipe (+3.854 ms) exceeded investigation thresholds.
+[Results and follow-up](investigations/079_WEIGHING.md#owner-pi-evidence)
+cover the five displaced terminals, Safari 403 and inline retrieval.
+Cloud fault replay and Chromium checks passed after corrections. Repeat
+[Stage B](investigations/079_WEIGHING.md#stage-b--interactive-owner-supervised)
+on iPad and review overhead before acceptance and Chapter 13 closure.
+Full diagnostics remain enabled. Rotary reduction and physical comparisons
+are an approved physical controls commitment. No deployment or live trials.
+Physical activation and OLED deferred.
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.

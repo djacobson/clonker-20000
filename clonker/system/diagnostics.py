@@ -17,7 +17,7 @@ from threading import Thread, local
 from time import monotonic_ns
 from typing import NamedTuple
 
-from clonker.system.diagnostic_catalog import CATALOG, DISPATCH, Definition
+from clonker.system.diagnostic_catalog import CATALOG, DISPATCH, TERMINAL, Definition
 
 CAPACITY = 4096
 MAX_FIELDS = 8
@@ -45,6 +45,7 @@ class FlightRecorder:
     def __init__(self, capacity=CAPACITY):
         if capacity < 1:
             raise ValueError("Expected positive capacity")
+        self.pinned_invocation = self.terminal = None
         self._records = deque(maxlen=capacity)
         self.sequence = self.overwrites = self.rejected = 0
 
@@ -60,6 +61,9 @@ class FlightRecorder:
             record = Record(self.sequence + 1, monotonic_ns(), definition.number, args)
             full = len(self._records) == self._records.maxlen
             self._records.append(record)
+            if (definition is TERMINAL and self.pinned_invocation is not None
+                    and args[0] == self.pinned_invocation and self.terminal is None):
+                self.terminal = record
             self.sequence = record.sequence
             self.overwrites += full
             return record
@@ -156,6 +160,7 @@ def emit(definition, *args):
             console.offer(record)
         except Exception:
             console.dropped += 1
+    return record
 
 
 incident_handler = None
@@ -163,10 +168,10 @@ incident_handler = None
 
 def incident(definition, *args):
     """Components explicitly select significant events. Standalone use is RAM only."""
-    emit(definition, *args)
+    record = emit(definition, *args)
     if incident_handler is not None:
         try:
-            incident_handler(definition)
+            incident_handler(definition, record)
         except Exception:
             pass  # Never replace the component's own result.
 

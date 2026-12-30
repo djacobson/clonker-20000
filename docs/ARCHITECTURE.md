@@ -393,7 +393,11 @@ suppression count. Counts include multiple layers reporting the same
 failure. One second later, attach up to the newest 128 subsequent events
 across all owners. Check sequence gaps and correlate by invocation, owner,
 operation and generation. Long cleanup or recovery may fall outside that
-window. Use a manual capture for later context. It occupies a separate
+window. For a primary with an invocation, retain one matching TERMINAL
+independently of ring turnover. Show it separately if absent from both
+sections. Missing evidence at the report cutoff leaves the outcome unknown.
+A late terminal can update Latest in RAM until replacement or exit. The
+archive remains frozen at its original cutoff. Use a manual capture for later context. It occupies a separate
 slot and never writes history to storage.
 
 Workers render versioned UTF-8 text and sample Linux resources on demand.
