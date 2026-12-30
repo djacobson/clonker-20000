@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; application, GPIO and extended storage testing remain pending.
+**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Physical GPIO and OLED integration remain pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -9,6 +9,14 @@
 - Time zone: America/Chicago; synchronized clock; locale changed to en_US.UTF-8; global WLAN regulatory domain US.
 
 See the [official board specifications](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/).
+
+## Header interfaces
+
+The Zero exposes BCM offsets on `/dev/gpiochip0` (pinctrl-bcm2835).
+System Python has libgpiod v2 and smbus2. The isolated project environment
+cannot import either. Header I²C1 (BCM2 SDA, BCM3 SCL) still needs enabling.
+See the [owner inventory and proposed preparation](../engineering/investigations/081_NERVES.md)
+before changing anything. Current mux observations cannot establish boot safety.
 
 ## Initial measured resource baseline
 
