@@ -71,7 +71,8 @@ def verified(channel):
             and context.verify_mode == ssl.CERT_REQUIRED
             and context.verify_flags == policy.verify_flags
             and context.hostname_checks_common_name == policy.hostname_checks_common_name
-            and context.get_ca_certs(True) == policy.get_ca_certs(True)
+            # OpenSSL can enumerate identical trust stores in different orders.
+            and sorted(context.get_ca_certs(True)) == sorted(policy.get_ca_certs(True))
             and bool(tls.getpeercert()))
 
 

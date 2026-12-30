@@ -194,7 +194,12 @@ class Boundaries(Race):
         room = self.t.d.room
         home = room.actions["home"]
         recipe = replace(room.custom_actions[0], steps=(home, home))
-        self.t.d.room = replace(room, custom_actions=(recipe,))
+        # The dispatcher identifies the selected room by snapshot identity.
+        dispatcher = self.t.d
+        key = dispatcher.room_id(room)
+        dispatcher.room = replace(room, custom_actions=(recipe,))
+        dispatcher._config = replace(dispatcher._config,
+                                     rooms={**dispatcher._config.rooms, key: dispatcher.room})
         with self.cancel_on_return():
             self.t.c.run_selected()
             await asyncio.wait_for(self.t.d.join(), 2)

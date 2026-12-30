@@ -76,6 +76,7 @@ class Denon:
         self._volume_mode = volume_mode
         self._discrete_mode = discrete_mode
         self.endpoint = None
+        self.reports = 0
         self.pending = None
         self.eligible = 0.0
         self._previous = None
@@ -155,6 +156,7 @@ class Denon:
                     self._fragment = None
                 else:
                     self._fragment.append(byte)
+        self.reports += len(reports)
         return reports
 
     def _retire(self, outcome, error=None):

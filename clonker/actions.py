@@ -115,6 +115,7 @@ class Dispatcher:
         self._loop = asyncio.get_running_loop()
         self._config = config
         self._executor = executor
+        self._volume_observer = getattr(executor, "observe_volume", None)
         self._gestures = None
         self._feedback = feedback
         self._terminal = terminal
@@ -206,7 +207,15 @@ class Dispatcher:
                 and not self._branch(room, action_id, action)[0].configured):
             self._decision(invocation, "noop")
             return None
+        if self._volume_observer and action_id in ("volume-up", "volume-down"):
+            self._observe_volume(action, None)
         return self._admit(room, action_id, action, self._loop.time() + delay, invocation)
+
+    def _observe_volume(self, action, admitted):
+        try:
+            self._volume_observer(action, admitted)
+        except Exception:
+            pass  # A statistics failure must never change admission.
 
     def button_target(self, controls, command):
         """Bind the normalized input source on first native gesture."""
@@ -237,10 +246,12 @@ class Dispatcher:
             self._decision(invocation, "excluded", total)
             raise RuntimeError("Destination temporarily unavailable")
         try:
-            self._queue.admit(work)
+            item = self._queue.admit(work)
         except OverflowError:
             self._decision(invocation, "full", total)
             raise
+        if self._volume_observer and action_id in ("volume-up", "volume-down"):
+            self._observe_volume(action, item.admitted_at)
         self._decision(invocation, "queued", total)
         self._idle.clear()
         self.wake()

@@ -342,8 +342,8 @@ in sequence order and call `diagnostics.render(record)` off the control path.
 Production file workers forward warnings to the loop. Their timestamps mark
 loop receipt. The CLI displays INFO and above asynchronously with monotonic
 nanoseconds, event number and symbol. `--log-level DEBUG` includes successful
-execution. `--no-event-console` retains catalog events silently. Independent
-library and WebSocket logging can still interleave with worker output.
+execution. `--no-event-console` retains catalog events silently. WebSocket
+close warnings use this same path. The library wire logger stays disabled.
 
 Each normalized action or CONFIG Test Remote attempt has a process-local
 integer invocation. Request events identify source, published activation
@@ -366,7 +366,45 @@ On the loop, `diagnostics.providers.sample()` includes an `application`
 sample of current identity, mode, queue statistics, outstanding progress and
 control state. The provider follows a weak reference to the run and looks
 up the published graph at sample time. It returns None without a graph.
-Failure Fingerprinting, combined reports and remote retrieval remain planned.
+The same lookup serves named `denon`, `roku`, `http` and `lg` samples.
+Each returns a tuple of current owners with detached scalar statistics.
+An empty tuple means no matching owners. HTTP includes Roku sessions,
+joined by numeric owner. LG includes parent and pointer resource state.
+The `runtime` sample records the count and maximum positive lateness of
+a one-second loop callback. Each tick schedules from actual wake time.
+Short stalls between ticks can go unnoticed. This is a coarse health
+indicator. No periodic resource scan runs.
+
+#### Transport evidence
+
+The router binds invocation and step for the duration of execution.
+A weak task reference prevents an inherited context from labeling unrelated
+tasks or retaining callers. LG borrows the binding for registration and
+pointer setup, then clears it before passive reads. Autonomous Roku keyups
+and Denon idle reads have no action binding. Link later HTTP retirement by
+owner and operation, TCP by connection generation, and WebSocket by channel.
+LG channel events map parent and pointer to the registration generation.
+
+The Failure Fingerprinter is distributed across the owners. TCP copies the
+phase, byte certainty and errno before retirement. HTTP saves the first
+failed library phase on the operation and resolves delivery at the existing
+cancellation boundary. A status alone does not establish a complete response.
+WebSocket captures the original class and numeric code before translating
+to Failure. LG records delivery before invalidating a failed send. Later
+cleanup, release attempts and fresh connections have separate records.
+Provider failure tuples use catalog field order. They describe the latest
+failure of each kind and may predate current state. Recorder wrap and a
+later failure can still remove evidence. Incident pinning, combined reports
+and remote retrieval remain planned.
+
+Denon observations count configured native volume submissions including
+queue refusals. Reversals compare successive normalized directions on that
+receiver across gaps. Admission spacing uses successful queue timestamps.
+Execution spacing measures volume calls entering the receiver, including
+recipe commands. Both keep count, last timestamp and latest/min/max gap
+in seconds. TCP totals cover all commands. A short send leaves bytes to
+write, while a partial write ends with a nonempty prefix. Reports count
+complete nonempty unsolicited lines. No metric controls pacing.
 
 ### Diagnostic identity
 
