@@ -54,7 +54,12 @@ An unchanged save must leave active work and sessions alone. A changed save must
 
 **Preference.** Retain recognizable boundaries such as controls/ and display/. Decline the combined hardware.py in 006. GPIO input and OLED output have different responsibilities, and fewer files is no measure of success.
 
-**Open.** Module inventory, GPIO library, hardware dependency isolation and simulation interfaces. Direct action tests alone cannot qualify physical gesture timing.
+**Physical mode (approved design).** The CONFIG/RUN switch controls management
+access. A stable unassigned room inhibits new equipment commands while
+preserving releases and ongoing work. Prefer libgpiod Python v2 subject
+to platform verification. Share acquisition and decoding with the planned
+[standalone monitor](../investigations/080_MAPPING.md#standalone-control-monitor).
+Keep simulation independent of hardware dependencies. Direct action tests alone cannot qualify physical gesture timing.
 
 ## 5.1.07 — Dumb Queue
 
@@ -111,6 +116,12 @@ during unresolved holds before live configuration activation.
 
 **Decision.** Offer simple status messages. The display owns OLED access, replacement, expiration and refresh. Preserve overwrite and timed messages where practical so stale feedback gives way to current input.
 
+**Approved design.** A single independent worker serializes OLED access
+and consumes the latest pending state. Start with a 100 ms minimum refresh
+interval as an internal constant. Preserve visible intermediate choices
+where possible during scrolling. Use the DE-002 room header, blank after
+15 seconds idle and process the first command normally on wake.
+
 **Preference.** Avoid notification hierarchies, presentation frameworks and unnecessary queues. There is no established significant OLED performance problem in Clonker 10000. Measure before optimizing.
 
 **Open.** A supplied status function could let callers report feedback without depending on display hardware.
@@ -133,7 +144,7 @@ Preserve the [platform storage contract](../../docs/PLATFORM.md) for clonker/sys
 
 ## 5.1.11 — Application diagnostics and metrics
 
-**Decision.** Retain Flight Recorder, Failure Fingerprinting, physical diagnostic activation, remote retrieval, bounded history and meaningful application metrics. Capture primary failure context before cleanup or secondary errors obscure it. Subsystems define event meaning and useful measurements. Centralize common collection, retention and retrieval.
+**Decision.** Retain Flight Recorder, Failure Fingerprinting, CONFIG capture and retrieval, bounded history and meaningful application metrics. Capture primary failure context before cleanup or secondary errors obscure it. Subsystems define event meaning and useful measurements. Centralize common collection, retention and retrieval.
 
 Keep permanent numeric message IDs alongside descriptive symbolic identifiers and consistent subsystem and severity naming. Provide an obvious catalog entry point with human-readable descriptions and useful comments. Stable IDs are an intentional engineering convention. Decline the 006 suggestion to retain numbers only for decoder compatibility.
 
@@ -177,20 +188,25 @@ coverage and remaining work.
   noops. Plan private, atomic, rate-limited rotation with bounded off-loop
   work. No routine SD stream. Set write limits, burst rules and acceptable
   loss before persistence.
-* **D42. Optional historical secret handshake.** Allow immediate manual
-  capture without reboot using the physical CONFIG selector sequence
-  2 → 3 → 2 → 3 → 2 → 3. Preserve normal selection and ongoing actions.
+* **D42. Secret handshake (revised in [080](../investigations/080_MAPPING.md)).**
+  In physical CONFIG, controls/selectors.py recognizes stable room changes
+  2 → 3 → 2 → 3 → 2 → 3 within ten seconds and emits a purpose-independent
+  event. Its only application effect is a playful OLED message such as
+  “DAVID SENT ME”. Normal selection and ongoing actions continue. Retire
+  diagnostic activation entirely. No snapshot, persistence, access change,
+  new endpoint or reboot. D44 remains independent.
 * **D43. Existing SSH and Linux facilities.** Use tmux, existing mode
-  signals, OS inspection and tunneling where useful. Defer additional
+  signals in simulation, OS inspection and tunneling where useful. Defer additional
   signals, listeners and services.
 * **D44. Direct CONFIG capture and retrieval.** Allow capture by POST
   and read-only retrieval of saved slots by GET during an active CONFIG
-  visit under trusted LAN restrictions. No mandatory handshake or PIN.
+  visit under trusted LAN restrictions. No handshake or PIN required.
   Retain peer, Host and Origin checks. Require protected access outside
   that trust boundary. Exclude private configuration, addresses, payloads,
   keys and raw exceptions at source.
 * **D45. OLED incomplete-action feedback.** Derive a short, nonblocking
-  notice from the terminal recipe outcome. Identify the original room,
+  notice from the terminal recipe outcome. Choose its visual layout and
+  timing during physical OLED evaluation. Identify the original room,
   accepted progress, delivery uncertainty and unattempted suffix as
   applicable. A local send cannot establish observed equipment behavior.
 * **D46. Unified diagnostic event stream.** Emit each fact once regardless

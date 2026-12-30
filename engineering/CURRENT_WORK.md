@@ -1,16 +1,35 @@
-# Chapter 13 — Giving the Monster a Black Box
+# Chapter 14 — The Monster Grows Fingers
 
-## 079 — Weighing the Black Box
+## 080 — Mapping the Nervous System
 
-[Qualification results, criteria and limitations](investigations/079_WEIGHING.md)
-on `assignment-079`, based on merged [078](investigations/078_CAPTURE.md)
-at `01f8355` ([PR #83](https://github.com/djacobson/clonker-20000/pull/83)).
+[Investigation and provisional transfer sheet](investigations/080_MAPPING.md)
+reflect David’s review. He approved the approach and provisional map.
+D42 now preserves the selector gesture for OLED amusement only. Plan the
+standalone monitor first for wiring checks. Both board views confirmed.
+Retain panel controls, WAGOs and SH1106. Retire SERVICE/DEVICE outright.
+Next evidence is the standalone Pi inventory and electrical review.
+No implementation, wiring, deployment or equipment access authorized.
+Follow the [single-transplant roadmap](decisions/CHAPTER_ROADMAP.md#chapter-14--the-monster-grows-fingers).
+
+## Chapter 13 — Giving the Monster a Black Box
+
+David accepted all seven assignments. First-parent merges on main follow.
+
+| Assignment | PR | Merge |
+|---|---|---|
+| [073 Anatomy of the Black Box](investigations/073_BLACK_BOX.md) | [#78](https://github.com/djacobson/clonker-20000/pull/78) | `7678d24` |
+| [074 Visibility Without Interference](investigations/074_VISIBILITY.md) | [#79](https://github.com/djacobson/clonker-20000/pull/79) | `4962220` |
+| [075 Building the Black Box](investigations/075_FOUNDATION.md) | [#80](https://github.com/djacobson/clonker-20000/pull/80) | `6051212` |
+| [076 Connecting the Nervous System](investigations/076_ACTION_HISTORY.md) | [#81](https://github.com/djacobson/clonker-20000/pull/81) | `c4f4a58` |
+| [077 Fingerprinting the Gremlins](investigations/077_FINGERPRINTS.md) | [#82](https://github.com/djacobson/clonker-20000/pull/82) | `c58f28d` |
+| [078 Opening the Black Box](investigations/078_CAPTURE.md) | [#83](https://github.com/djacobson/clonker-20000/pull/83) | `01f8355` |
+| [079 Weighing the Black Box](investigations/079_WEIGHING.md) | [#84](https://github.com/djacobson/clonker-20000/pull/84) | `0b407ca` |
+
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
 govern the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
 and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
 
-[PR #84](https://github.com/djacobson/clonker-20000/pull/84) is ready for
-final owner acceptance. The owner completed [five Pi rounds and profiling](investigations/079_WEIGHING.md#owner-pi-evidence)
+The owner completed [five Pi rounds and profiling](investigations/079_WEIGHING.md#owner-pi-evidence)
 and [simulated Zero 2 W operational acceptance at `bd0f3dd`](investigations/079_WEIGHING.md#owner-operational-acceptance-at-bd0f3dd).
 Safari downloads, empty-slot errors, incident persistence and correlation,
 Back recovery, RUN transition and shutdown passed. Automated regression
@@ -19,8 +38,9 @@ covers terminal retention under recorder turnover.
 CPU (+9.68 core percentage points) and recipe (+3.854 ms) exceeded the
 investigation thresholds. Full diagnostics remain enabled. [Rotary
 optimization and physical comparisons](investigations/079_WEIGHING.md#rotary-decision)
-remain committed to physical controls. Chapter 13 awaits owner review.
-No deployment or live trials. Physical activation and OLED remain deferred.
+await physical measurements. GPIO and OLED integration remain untested.
+
+## Prior qualification
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
@@ -34,14 +54,6 @@ closed Chapter 12 on December 29, 2026. David verified all ten household
 Picture Cycles visually. Accept Linux LG for this application workload.
 Earlier scheduling excursions remain unexplained and nonblocking.
 Final handheld production qualification remains open.
-
-## Qualification gate
-
-Follow the [roadmap](decisions/CHAPTER_ROADMAP.md#production-observability-and-physical-controls).
-[Production diagnostics](decisions/APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics)
-must be ready before integrated Picture Cycle qualification using GPIO
-and the Custom Action rotary encoder. Individual GPIO and display
-bring-up can proceed independently.
 
 ## LG references
 

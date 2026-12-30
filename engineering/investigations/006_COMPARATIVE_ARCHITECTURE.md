@@ -215,7 +215,7 @@ Dependency direction: main constructs and connects everything. Hardware or simul
 
 ### Diagnostics and lifecycle
 
-system/logger:30–52, flight_recorder:12–46,163–186,205–272 and net/failure_diagnostics:215–408 justify more than console logging. Preserve 64-event history and three rotated backups as comparison points, provider snapshots, physical trigger and CONFIG download. physical:265–315 ties capture to reboot. Offer capture without reset for review.
+system/logger:30–52, flight_recorder:12–46,163–186,205–272 and net/failure_diagnostics:215–408 justify more than console logging. Preserve 64-event history and three rotated backups as comparison points, provider snapshots and CONFIG download. physical:265–315 ties Pico capture to reboot. [080](080_MAPPING.md) retires the proposed Linux physical trigger.
 
 Use standard logging with structured fields, a bounded in-memory deque and a separate retained first-failure record. Record boot and application run IDs, monotonic timestamps and optional wall time, input origin, room, config revision, task/step, session/role, protocol request ID, phase, budget, bytes known, exception/errno and outcome. Link cleanup and recovery to the original event. Capture before optional probes and prevent probe failure or history wrap from replacing it. Bound field sizes, redact private configuration and keys, and stream a consistent snapshot without blocking release service. Test slow clients and provider exceptions.
 

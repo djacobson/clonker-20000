@@ -24,9 +24,13 @@ Equipment owns its state. The remote keeps operational information such as holds
 ## Normalized controls
 
 Use `clonker.controls.Controls(dispatcher, feedback)` on the application loop.
-The source handles wiring, debounce, stable selector positions and wake
-filtering. A physical source must suppress input at an
-unassigned position. An invalid ID raises and leaves the prior selection intact.
+The planned physical source handles wiring, debounce and stable selector
+positions. An unassigned position inhibits new equipment commands while
+releases still reach their original targets. An invalid ID raises and
+leaves the prior selection intact. OLED idle never consumes a command.
+In physical mode the switch controls CONFIG/RUN. The planned
+[D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
+only shows a playful message. Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`

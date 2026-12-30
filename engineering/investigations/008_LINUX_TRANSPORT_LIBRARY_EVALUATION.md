@@ -90,7 +90,7 @@ A blocking baseline is cheap for standalone socket tests or a synchronous runner
 
 ### Observable evidence
 
-Keep permanent numeric IDs paired with descriptive symbolic identifiers in a documented catalog with severity and subsystem. Allocate once after catalog review, never recycle. Test a one-to-one mapping and stable decoding. Subsystems emit events to bounded Flight Recorder, metrics and separate Failure Fingerprinting. Preserve physical activation and remote retrieval. Capture primary exception, chain, errno or verification code, stage, attempt, role, session generation, opaque command ID, monotonic start/end, remaining budget and observed progress **before** cleanup. Link close failures and recovery separately. Count dropped events. Redact credentials, URLs containing tokens, payloads and raw exception text.
+Keep permanent numeric IDs paired with descriptive symbolic identifiers in a documented catalog with severity and subsystem. Allocate once after catalog review, never recycle. Test a one-to-one mapping and stable decoding. Subsystems emit events to bounded Flight Recorder, metrics and separate Failure Fingerprinting. Preserve remote retrieval. [080](080_MAPPING.md) supersedes the physical activation proposal. Capture primary exception, chain, errno or verification code, stage, attempt, role, session generation, opaque command ID, monotonic start/end, remaining budget and observed progress **before** cleanup. Link close failures and recovery separately. Count dropped events. Redact credentials, URLs containing tokens, payloads and raw exception text.
 
 | Boundary | Record when available | Limit |
 |---|---|---|

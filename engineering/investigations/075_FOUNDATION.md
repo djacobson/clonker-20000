@@ -81,7 +81,7 @@ The two original application regressions above were not repeated for review.
 
 Add invocation and terminal evidence, transport-owned fingerprints,
 Denon aggregates, provider coverage and loop observations. Then address
-incident pinning, safe CONFIG retrieval, physical activation and selective
+incident pinning, safe CONFIG retrieval and selective
 persistence. Use [074's measurement plan](074_VISIBILITY.md#measure-before-acceptance)
 once instrumentation is representative. No networking requalification,
 equipment access, deployment or changes to command behavior in this work.

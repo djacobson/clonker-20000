@@ -10,7 +10,12 @@ Two 18650 cells power the remote through a DFRobot DFR0969 with panel USB-C char
 
 ## Clonker 20000 plan
 
-Validate the Raspberry Pi Zero 2 W separately while preserving the original. The panel and mechanical controls are candidates for reuse. The original interfaces occupy 24 signal lines. Header access, mounting, harness adaptation, input levels and timing, display electrical compatibility and Linux mode behavior remain open.
+Retain the physical controls, SH1106 and shared ground and 3.3 V WAGOs.
+Retire SERVICE/DEVICE. Linux filesystem access and SSH remove its purpose.
+This leaves 21 inputs and two I²C signals. David confirmed both board
+orientations and prefers one wire-by-wire transplant after standalone
+checks. [080](../engineering/investigations/080_MAPPING.md) holds the
+provisional mapping and approval gates.
 
 Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. No wiring, fit or power path has been approved or tested for this integration.
 
