@@ -16,3 +16,10 @@ frozenlist==1.8.0
 multidict==7.2.1
 propcache==0.5.4
 yarl==1.25.1
+# Zero 2 W physical controls and SH1106 I2C stack
+gpiod==2.6.0 ; sys_platform == "linux"
+luma.oled==3.16.0
+luma.core==2.6.0
+Pillow==13.0.0
+smbus2==0.6.1
+cbor2==6.3.0
