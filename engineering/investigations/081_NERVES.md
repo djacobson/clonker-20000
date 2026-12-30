@@ -1,13 +1,29 @@
 # 081 — Inspecting the Monster’s Nerves
 
-Chapter 14 · Documentation only. ChatGPT review and David’s approval
-must precede platform changes or active tests. Keep the Zero unwired
-and donor intact. [080](080_MAPPING.md) merged in PR #85 at
-`e85eabd5e28049a5f914116a4451cf8b4c2027c6`. Its complete
-[transfer sheet](080_MAPPING.md#transfer-sheet-for-review), revised owner
-decisions, [standalone monitor](080_MAPPING.md#standalone-control-monitor)
-before application use and [separate transplant gate](080_MAPPING.md#gates-and-targeted-qualification)
-stand. No wiring, deployment or equipment control authorized.
+Chapter 14 · [080](080_MAPPING.md) merged in PR #85 at `e85eabd`.
+Retain its [separate transplant gate](080_MAPPING.md#gates-and-targeted-qualification).
+
+## Owner closeout
+
+After #86 merged at `a522e74`, David completed preparation on the
+unwired Zero identified below. He retained the isolated venv and added
+gpiod 2.6.0, luma.oled 3.16.0, luma.core 2.6.0, Pillow 13.0.0,
+smbus2 0.6.1 and cbor2 6.3.0 from precompiled wheels. No existing
+dependency upgrades or broken requirements. Post-reboot imports and
+dependency integrity passed. [Project pins](../../requirements.txt)
+now reflect this installation.
+
+David backed up /boot/firmware/config.txt to /boot/firmware/config.txt.pre081,
+uncommented `dtparam=i2c_arm=on` and created /etc/modules-load.d/clonker-081.conf
+containing `i2c-dev`. No unrelated boot edits. Reboot succeeded with
+/dev/i2c-1 present, BCM2 SDA1, BCM3 SCL1, default 100 kHz and all 21
+control GPIOs available.
+
+081-G used one libgpiod v2 request for all inputs with Direction.INPUT,
+Bias.PULL_UP, active_low=True and Edge.BOTH. Both attempts returned
+21/21 inactive with event fd 4. Release and reacquisition succeeded
+without sudo. No physical edge delivery, switch behavior or boot-time
+electrical safety established. Earlier inventory below predates preparation.
 
 ## Owner evidence, read-only 081-A and 081-B
 
@@ -39,16 +55,11 @@ stand. No wiring, deployment or equipment control authorized.
   Neither gpiod nor smbus2 imports there. Isolation explains the
   discrepancy without a broken system installation.
 
-## Recommendation
+## Original recommendation and rationale
 
-Keep the existing isolated venv. [Development](../../docs/DEVELOPMENT.md#pi-development-and-deployment-l13)
-uses one environment for dev and app, so changes affect both. The documented
-Pi-local bin/deploy.sh checks and fast-forwards app/main without launching
-it. Its source is outside this checkout. Do not rely on deploy to provision
-or roll back dependencies. [requirements.txt](../../requirements.txt)
-pins application dependencies separately. Leave it unchanged for this
-standalone proposal. Carry accepted versions into normal pinning when
-integrating hardware.
+Keep the existing isolated venv shared by dev and app.
+[Deployment](../../docs/DEVELOPMENT.md#pi-development-and-deployment-l13)
+fast-forwards app/main without launching it or managing dependencies.
 
 Using system-site-packages would reuse native, distro-maintained GPIO
 and SMBus packages and avoid building them if wheels disappeared.
@@ -71,10 +82,9 @@ Confirm resolution on the actual interpreter. If wheels fail, stop and
 review distro reuse before adding compilers, Python headers or image
 development libraries. No APT changes, scans or OS upgrades proposed.
 
-## Proposed owner sequence
+## Archived preparation procedure
 
-Run blocks separately in Bash after approval. Stop on errors or drift.
-Keep app and monitor stopped. No application launch or deployment.
+Completed. Do not repeat for monitor qualification.
 
 ### 1. Read-only baseline
 
@@ -174,31 +184,10 @@ cable capacitance (Standard-mode ≤1000 ns, Fast-mode ≤300 ns).
 Require clean transfers and measured refresh benefit under separate
 approval. No OLED transaction or speed increase here.
 
-### 5. Active standalone GPIO check, unwired only
+### 5. Active standalone GPIO check
 
-This temporarily claims inputs. Run as owner after verifying chip identity
-and availability. Leave bias as found. No prompts, output drive, edge
-stimulus or wait for activity.
-
-```bash
-python3 - <<'PY'
-import gpiod
-from gpiod.line import Direction, Edge
-pins = tuple(i for i in range(4, 28) if i not in (14, 15, 21))
-settings = gpiod.LineSettings(direction=Direction.INPUT, edge_detection=Edge.BOTH)
-for attempt in range(2):
-    with gpiod.request_lines("/dev/gpiochip0", consumer="clonker-081",
-                             config={pins: settings}) as request:
-        values = request.get_values()
-        assert request.fd >= 0 and len(values) == len(pins) == 21
-        print(request.fd, dict(zip(pins, values)))
-PY
-gpioinfo -c gpiochip0
-```
-
-Require both grouped reads, successful reacquisition after context exit
-and no remaining claims. Stop on busy lines, permissions or API errors.
-This cannot establish edge fidelity, bias, gestures or wiring safety.
+The [owner closeout](#owner-closeout) supersedes the original bias-as-found
+proposal. The executed test explicitly requested active-low pull-ups.
 
 ### Rollback
 

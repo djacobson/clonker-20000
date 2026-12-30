@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon, Roku and LG adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition remains planned.
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon, Roku and LG adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition runs independently in [the monitor](#physical-input-boundary).
 
 ## From input to equipment
 
@@ -24,13 +24,13 @@ Equipment owns its state. The remote keeps operational information such as holds
 ## Normalized controls
 
 Use `clonker.controls.Controls(dispatcher, feedback)` on the application loop.
-The planned physical source handles wiring, debounce and stable selector
+The standalone physical source handles wiring, debounce and stable selector
 positions. An unassigned position inhibits new equipment commands while
 releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
-In physical mode the switch controls CONFIG/RUN. The planned
+In physical mode the switch controls CONFIG/RUN. The
 [D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-only shows a playful message. Diagnostic capture and downloads stay independent.
+currently prints a playful message in the monitor. OLED feedback is planned. Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`
@@ -335,7 +335,7 @@ provide evidence. No module split or common base class is required.
 
 ## Application and feedback
 
-One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Future physical controls will keep pin assignments centralized and coordinate dedicated input handlers. The planned display will accept simple status messages and manage OLED updates, replacement and expiry.
+One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical acquisition and decoding run independently in the standalone monitor. The planned display will accept simple status messages and manage OLED updates, replacement and expiry.
 
 The process [Flight Recorder](../clonker/system/diagnostics.py) retains the
 latest 4,096 [catalog events](../clonker/system/diagnostic_catalog.py) in RAM.
@@ -673,3 +673,23 @@ timestamps. The [async driver](../clonker/devices/denon_async.py) maintains serv
 [Ordinary HTTP](NETWORKING_API.md#ordinary-asynchronous-http) uses direct asynchronous httpcore connections for one-shot and persistent sequential requests. Router integration covers cloud loopback.
 
 [HTTP ownership and scope](../engineering/decisions/APPLICATION_ARCHITECTURE.md#http-ownership-and-scope) separates adapter policy from shared connection management. Room selection routes new work. Healthy endpoint connections can survive a switch until normal idle expiration. Prefer explicit ownership and practical response checks. The CONFIG browser server uses aiohttp independently. Fixed, bounded command batches remain an experiment separate from sequential HTTP.
+
+## Physical input boundary
+
+[GPIO](../clonker/controls/gpio.py) owns one active-low request and feeds
+[Decoder](../clonker/controls/decode.py) in request order. Kernel monotonic
+timestamps drive replay. One asyncio reader and the next pending deadline
+cover bursts and idle periods. On detectable loss discard partial travel,
+pending gestures and CONFIG, then reseed without synthesizing presses.
+Sequence checks cannot establish electrical fidelity.
+
+[Schrödinger’s Switches](DEVELOPMENT.md#schrödingers-switches) is the
+only current consumer. A hold reports 250 ms since stable press on arrows
+and skips. Later integration must leave command admission, promotion and
+release ownership with Controls. Use Selectors.assigned_room for new
+commands, inhibit missing rooms and always allow release cleanup.
+Custom scroll is a local selection delta for the existing room list.
+Only the separate Run push requests execution. Physical CONFIG takes
+50 ms grounded and drops immediately on open. Its handshake event follows
+ordinary room feedback. See [D42](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
+and the [original timing and source analysis](../engineering/investigations/080_MAPPING.md#what-the-original-actually-does).

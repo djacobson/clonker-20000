@@ -63,6 +63,11 @@ Install Git and python3-venv using APT; create the environment with `python3 -m 
 
 Production: run `~/clonker-20000/bin/deploy.sh`. The local script checks main and a clean working tree, pulls fast-forward-only and reports previous/current commit. Clean no-op deployment and refusal of dirty checkout and non-main branch tested; no automatic app launch. For rollback, review the desired commit and deployment procedure with owner before changing checkout; no rollback tested.
 
+For a fresh Pi environment use `../venv/bin/python -m pip install --only-binary=:all: -r requirements.txt`
+from app/ and check with `../venv/bin/python -m pip check`. The shared
+venv already has the [six qualified hardware wheels](../engineering/investigations/081_NERVES.md#owner-closeout).
+Deployment does not provision the venv.
+
 Rapid experiments: Working Copy repository menu > SSH Command; server is the private Pi SSH endpoint, Remote is /home/clonker/clonker-20000/dev/, Local blank selects repository root. Verify host fingerprint. Command example: `../venv/bin/python deployment_test.py`. Initial upload, unchanged-file skip, new and modified file upload, remote execution and console output verified. Local deletion did NOT remove remote file; manually remove stale files or refresh disposable dev tree when needed. Blank Remote uploaded into home; explicitly set dev path. A validation error ("Cannot validate upload without visible presenter") occurred once; a fresh visible command session succeeded. Do not target app/ or runtime/. Remote changes may be downloaded; keep generated/private data outside synchronized tree. Test script removed after qualification.
 
 Termius snippets (target clonker-pizero, close session after running off), all tested:
@@ -98,3 +103,31 @@ an abrupt SSH disconnect while attached, but that case was not tested.
 ## Optimized baseline archive (L12)
 
 December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the larger card retains original partition sizes. Image was 31,914,983,424 bytes. Verify Only failed twice at different sectors, then passed after restarting Imager. Raw SHA-256 matched on repeated reads: 1D5C84EE2897AD436071E1E575794CC8DC3006F8D8A448B3B862C8AD156402AF. First multithreaded archive failed CRC; single-thread Normal LZMA2 v2 passed. Archive Clonker20000_Optimized_Baseline_2026-12-22-v2.7z (542,602,881 bytes), companion .sha256 created. Use -mmt=1 for future compression on this Lenovo, test with 7z t -scrcSHA256 and compare decompressed data hash to raw hash. Cause of intermittent failures unknown. Physical restore of this particular archive not tested; retain earlier verified recovery point and separate private copies. Linux-native offline imaging and SSH backups remain future investigations.
+
+## Schrödinger’s Switches
+
+Standalone Termius control check and consolidated unwired Zero qualification.
+Use the owner account with this revision in dev/, application stopped and
+donor untouched. No sudo, equipment, configuration file or OLED needed.
+For a permanent snippet on the installed revision substitute app/ for dev/.
+
+**First run and restart are interactive.** Neither run prompts for tokens
+or has a deadline. The only input each time is Ctrl-C after inspection.
+
+```sh
+cd ~/clonker-20000/dev && ../venv/bin/python -m clonker.controls.monitor
+```
+
+1. On the unwired Zero expect 13 released buttons including Mute and Run,
+   both A/B active bit pairs 00, Room open and RUN. Check names and BCM
+   numbers against [pins.py](../clonker/controls/pins.py). Expect quiet
+   idle. Press Ctrl-C once and verify “Stopped.” and return to the shell.
+2. Run the identical snippet again. Require immediate reacquisition,
+   the same baseline and quiet idle. Press Ctrl-C and verify clean exit
+   again. Record revision, both results and any errors. Stop on a busy
+   line, loss report, unexpected state, activity or traceback.
+
+An inactive input cannot distinguish an open contact from a missing wire.
+This checks startup and release only. Keep the [electrical preflight and
+separate transplant approval](../engineering/investigations/080_MAPPING.md#gates-and-targeted-qualification).
+Check actual controls after transfer with the application still stopped.

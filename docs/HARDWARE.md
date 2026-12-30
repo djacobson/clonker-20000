@@ -15,7 +15,8 @@ Retire SERVICE/DEVICE. Linux filesystem access and SSH remove its purpose.
 This leaves 21 inputs and two I²C signals. David confirmed both board
 orientations and prefers one wire-by-wire transplant after standalone
 checks. [080](../engineering/investigations/080_MAPPING.md) holds the
-provisional mapping and approval gates.
+provisional mapping and approval gates. Match the transplant diagram to the
+[BCM, header, terminal and color inventory](../clonker/controls/pins.py).
 
 Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. No wiring, fit or power path has been approved or tested for this integration.
 

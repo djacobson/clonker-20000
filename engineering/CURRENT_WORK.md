@@ -1,12 +1,18 @@
 # Chapter 14 — The Monster Grows Fingers
 
+## 082 — Giving the Monster a Nervous System
+
+Consolidates planned 082/083. Independent Linux input and
+[Schrödinger’s Switches](../docs/DEVELOPMENT.md#schrödingers-switches)
+await review and unwired owner qualification. No application connection,
+OLED worker or deployment. Preserve electrical preflight, separate
+transplant approval and deferred rotary comparisons.
+
 ## 081 — Inspecting the Monster’s Nerves
 
-David completed read-only 081-A/B on Trixie, ARM64, Python 3.13.5.
-[Evidence and proposed owner sequence](investigations/081_NERVES.md)
-await ChatGPT review and owner approval. System GPIO v2 exists outside
-the isolated venv. Header I²C1 remains disabled. No changes or bench
-claims yet. Electrical review and separate transplant approval remain open.
+PR #86 merged at `a522e74`. [David completed platform preparation and
+grouped acquisition](investigations/081_NERVES.md#owner-closeout).
+Physical edges, switches and boot safety remain open.
 
 ## 080 — Mapping the Nervous System (approved, #85 merged at `e85eabd`)
 

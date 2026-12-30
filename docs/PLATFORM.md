@@ -13,10 +13,11 @@ See the [official board specifications](https://www.raspberrypi.com/products/ras
 ## Header interfaces
 
 The Zero exposes BCM offsets on `/dev/gpiochip0` (pinctrl-bcm2835).
-System Python has libgpiod v2 and smbus2. The isolated project environment
-cannot import either. Header I²C1 (BCM2 SDA, BCM3 SCL) still needs enabling.
-See the [owner inventory and proposed preparation](../engineering/investigations/081_NERVES.md)
-before changing anything. Current mux observations cannot establish boot safety.
+The isolated project venv includes libgpiod v2 and the I²C display stack.
+Header I²C1 is enabled at 100 kHz on BCM2 SDA1 and BCM3 SCL1 via /dev/i2c-1.
+[Owner qualification](../engineering/investigations/081_NERVES.md#owner-closeout)
+verified grouped input acquisition and release without sudo. Edge delivery,
+display transfers and electrical safety remain open.
 
 ## Initial measured resource baseline
 
@@ -37,7 +38,7 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or GPIO test yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or physical switch test yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
 
 ## Initial boot timing (December 20, 2026)
 
