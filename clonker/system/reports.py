@@ -152,7 +152,7 @@ def _event(record):
             + d.render(record).replace("\n", " ").replace("\r", " "))
 
 
-def render(snapshot, directory, suppressed=0, state="manual", later=()):
+def render(snapshot, directory, suppressed=0, state="manual", later=(), invocation=None, terminal=None):
     utc = datetime.fromtimestamp(snapshot.wall / 1e9, timezone.utc)
     boot, run, revision, activation = snapshot.identity
     capacity, overwrites, rejected, dropped, errors = snapshot.counters
@@ -168,6 +168,11 @@ def render(snapshot, directory, suppressed=0, state="manual", later=()):
             followup.append("[incomplete: gap before later events]")
         followup.append("Later events across all owners (match invocation, owner or generation)")
         followup.extend(map(_event, later))
+    if invocation is not None:
+        if terminal is None:
+            followup.append(f"[incomplete: terminal not observed for i={invocation} at report cutoff]")
+        elif terminal not in later and terminal != snapshot.history[-1]:
+            followup.extend(("Separate incident terminal (outside general window)", _event(terminal)))
     lines.append("Flight Recorder through capture | sequence monotonic_ns ID symbol details")
     head = ("\n".join(lines) + "\n").encode()
     end = b"".join((line + "\n").encode() for line in followup)
@@ -269,8 +274,8 @@ def _worker(function, *args):
     return asyncio.wrap_future(result)
 
 
-def _archive(directory, snapshot, suppressed, later):
-    data = render(snapshot, directory.parent, suppressed, "archive snapshot", later)
+def _archive(directory, snapshot, suppressed, later, invocation, terminal):
+    data = render(snapshot, directory.parent, suppressed, "archive snapshot", later, invocation, terminal)
     return retain(directory, data)
 
 
@@ -297,7 +302,7 @@ class Captures:
                         self.identity(), ring.snapshot(), counts,
                         {n: (t, v, e) for n, t, v, e in d.providers.sample() if n in PROVIDERS})
 
-    def trigger(self, definition):
+    def trigger(self, definition, record=None):
         now = monotonic_ns()
         previous = self.last
         self.last = now
@@ -306,6 +311,11 @@ class Captures:
             self.suppressed += 1
             return
         self.latest = self.snapshot(definition.symbol)
+        # Only validated, invocation-bearing events can select a terminal.
+        self.invocation = (record.args[0] if record and definition.fields[:1] == ("invocation",)
+                           else None)
+        d.recorder.pinned_invocation = self.invocation
+        d.recorder.terminal = record if definition is d.TERMINAL else None
         self.suppressed = 0
         self.later = ()
         self.state = "pending"
@@ -327,7 +337,7 @@ class Captures:
                 return
             self.attempt = now
             self.state = await _worker(_archive, self.directory, self.latest,
-                                       self.suppressed, self.later)
+                                       self.suppressed, self.later, self.invocation, d.recorder.terminal)
         except Exception:
             self.state = "failed"
 
@@ -348,7 +358,7 @@ class Captures:
         elif slot == "latest" and self.latest:
             followup = self._followup() if self.state == "pending" else self.later
             job = (render, self.latest, self.directory.parent, self.suppressed,
-                   self.state, followup)
+                   self.state, followup, self.invocation, d.recorder.terminal)
         else:
             job = retrieve, self.directory, 1 if slot == "latest" else int(slot)
         self.reader = _worker(*job)

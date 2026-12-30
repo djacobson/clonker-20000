@@ -1,19 +1,26 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 078 — Opening the Black Box
+## 079 — Weighing the Black Box
 
-[Implementation, samples, offline results and consolidated Pi plan](investigations/078_CAPTURE.md)
-on `assignment-078` for ChatGPT and owner review. Based on merged
-[077](investigations/077_FINGERPRINTS.md) at `c58f28d` (PR #82).
+[Qualification results, criteria and limitations](investigations/079_WEIGHING.md)
+on `assignment-079`, based on merged [078](investigations/078_CAPTURE.md)
+at `01f8355` ([PR #83](https://github.com/djacobson/clonker-20000/pull/83)).
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-guide the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
+govern the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
 and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
-[PR #83](https://github.com/djacobson/clonker-20000/pull/83) includes the
-[shutdown follow-up](investigations/078_CAPTURE.md#shutdown-review).
-Retention limits approved in principle. Review the bounded final wait and
-residual loss window.
-No equipment, deployment, live network or Pi trials. Owner performance
-acceptance remains open. Physical activation and OLED feedback are deferred.
+
+[PR #84](https://github.com/djacobson/clonker-20000/pull/84) is ready for
+final owner acceptance. The owner completed [five Pi rounds and profiling](investigations/079_WEIGHING.md#owner-pi-evidence)
+and [simulated Zero 2 W operational acceptance at `bd0f3dd`](investigations/079_WEIGHING.md#owner-operational-acceptance-at-bd0f3dd).
+Safari downloads, empty-slot errors, incident persistence and correlation,
+Back recovery, RUN transition and shutdown passed. Automated regression
+covers terminal retention under recorder turnover.
+
+CPU (+9.68 core percentage points) and recipe (+3.854 ms) exceeded the
+investigation thresholds. Full diagnostics remain enabled. [Rotary
+optimization and physical comparisons](investigations/079_WEIGHING.md#rotary-decision)
+remain committed to physical controls. Chapter 13 awaits owner review.
+No deployment or live trials. Physical activation and OLED remain deferred.
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
