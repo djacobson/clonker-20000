@@ -676,20 +676,50 @@ timestamps. The [async driver](../clonker/devices/denon_async.py) maintains serv
 
 ## Physical input boundary
 
-[GPIO](../clonker/controls/gpio.py) owns one active-low request and feeds
-[Decoder](../clonker/controls/decode.py) in request order. Kernel monotonic
-timestamps drive replay. One asyncio reader and the next pending deadline
-cover bursts and idle periods. On detectable loss discard partial travel,
-pending gestures and CONFIG, then reseed without synthesizing presses.
-Sequence checks cannot establish electrical fidelity.
-
 [Schrödinger’s Switches](DEVELOPMENT.md#schrödingers-switches) is the
-only current consumer. A hold reports 250 ms since stable press on arrows
-and skips. Later integration must leave command admission, promotion and
-release ownership with Controls. Use Selectors.assigned_room for new
-commands, inhibit missing rooms and always allow release cleanup.
-Custom scroll is a local selection delta for the existing room list.
-Only the separate Run push requests execution. Physical CONFIG takes
-50 ms grounded and drops immediately on open. Its handshake event follows
-ordinary room feedback. See [D42](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-and the [original timing and source analysis](../engineering/investigations/080_MAPPING.md#what-the-original-actually-does).
+only current consumer. The modules in [controls](../clonker/controls/)
+share one asyncio loop.
+
+| Module | Responsibility |
+|---|---|
+| [pins.py](../clonker/controls/pins.py) | BCM assignments, header positions, terminal labels and wiring notes |
+| gpio.py | One active-low request, one fd reader, bounded batches of 64 edges, resynchronization and release |
+| decode.py | Apply edges in kernel order, advance due work against monotonic timestamps and coordinate the next quiet deadline |
+| buttons.py | All pushes including both knobs. Require 30 ms stable except 10 ms releases for arrows and skips |
+| encoders.py | Four net transitions per detent. Backtracking cancels travel and a diagonal jump clears it |
+| selectors.py | Seed a unique room, stabilize changes for 50 ms and retain through travel. Enter CONFIG after 50 ms grounded and exit immediately on open |
+| monitor.py | Print baselines, decoded changes and optional physical duration feedback |
+| `__init__.py` | Production Controls owns command admission, tap retirement, native promotion, cancellation and release coordination |
+
+### Physical duration and command promotion
+
+The monitor opts into `observe_hold(pin)` for arrows and skips.
+[Buttons](../clonker/controls/buttons.py) measures 250 ms from the stable
+press in the GPIO timeline. A stable release wins a tie. The default
+decoder schedules no such deadline and the ordinary event callback never
+receives a hold. For future integration pass only stable press and release
+edges for these keys to [Controls](../clonker/controls/__init__.py).
+Only Controls can promote after successful tap retirement and its own
+250 ms deadline from application press handling. A delayed batch can
+therefore show physical duration without establishing command eligibility.
+
+Use `Selectors.assigned_room` for new commands, inhibit missing rooms and
+always allow release cleanup. Custom scroll stays local. Only the separate
+Run push requests execution. Six stable room changes 2–3–2–3–2–3 within
+ten seconds in physical CONFIG produce one handshake after room feedback.
+See [D42](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
+and the [source analysis](../engineering/investigations/080_MAPPING.md#what-the-original-actually-does).
+
+### Recovery
+
+A request-wide gap can hide edges on any line. Forget uncertain line
+counters, keep tracking the global sequence and learn each line counter
+on its next observed edge, including discarded edges during recovery.
+A line-only discontinuity leaves other known counters intact.
+
+Discard partial travel, pending gestures and CONFIG on loss. Future
+consumers must end outstanding gestures on loss before accepting a new
+baseline. Recheck readiness after timestamping the grouped read and
+retry if activity raced it. An interrupt delivered later with a timestamp
+older than that baseline forces a fresh read. Never synthesize a press
+from a held startup level. Sequence checks cannot prove electrical fidelity.

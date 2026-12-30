@@ -2,7 +2,13 @@
 
 ## 082 — Giving the Monster a Nervous System
 
-Consolidates planned 082/083. Independent Linux input and
+[PR #87](https://github.com/djacobson/clonker-20000/pull/87) consolidates
+planned 082/083. [Module responsibilities and recovery](../docs/ARCHITECTURE.md#physical-input-boundary)
+cover separate buttons and encoders, monitor-only hold observation and
+cross-line sequence recovery. [Replay and fd tests](probes/test_controls.py)
+exercise this boundary. Production Controls retains sole promotion authority.
+
+Independent Linux input and
 [Schrödinger’s Switches](../docs/DEVELOPMENT.md#schrödingers-switches)
 await review and unwired owner qualification. No application connection,
 OLED worker or deployment. Preserve electrical preflight, separate

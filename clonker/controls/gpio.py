@@ -37,12 +37,18 @@ class Sequence:
 
     def __init__(self):
         self.total = 0
-        self.lines = {}
+        self.lines = dict.fromkeys(INPUTS, 0)
 
     def accept(self, edge):
         pin = edge.line_offset
-        valid = (edge.global_seqno == (self.total + 1) % 2**32 and
-                 edge.line_seqno == (self.lines.get(pin, 0) + 1) % 2**32)
+        valid = edge.global_seqno == (self.total + 1) % 2**32
+        if not valid:
+            # Missing edges could belong to any line. A level snapshot
+            # cannot restore counters. Relearn each on its next event.
+            self.lines.clear()
+        previous = self.lines.get(pin)
+        if previous is not None and edge.line_seqno != (previous + 1) % 2**32:
+            valid = False
         self.total = edge.global_seqno
         self.lines[pin] = edge.line_seqno
         return valid
@@ -54,6 +60,8 @@ async def baseline(request, sequence):
         await asyncio.sleep(.005)
         if not request.wait_edge_events(0):
             levels = snapshot(request)
+            # Fence the completed read before the last readiness check.
+            # A later-delivered older interrupt cannot safely be replayed.
             now = time.monotonic_ns()
             if not request.wait_edge_events(0):
                 return levels, now
@@ -62,7 +70,7 @@ async def baseline(request, sequence):
     raise RuntimeError("GPIO inputs did not settle")
 
 
-async def listen(emit, initial, opener=acquire):
+async def listen(emit, initial, opener=acquire, *, observe_hold=None):
     """Call initial(levels) at startup and each resync. Cancel to release."""
     loop = asyncio.get_running_loop()
     ready = asyncio.Event()
@@ -70,16 +78,16 @@ async def listen(emit, initial, opener=acquire):
     with opener() as request:
         while True:
             levels, now = await baseline(request, sequence)
-            decoder = Decoder(levels, now, emit)
+            decoder = Decoder(levels, now, emit, observe_hold=observe_hold)
             initial(levels)
             loop.add_reader(request.fd, ready.set)
             try:
-                await consume(request, decoder, sequence, ready)
+                await consume(request, decoder, sequence, ready, now)
             finally:
                 loop.remove_reader(request.fd)
 
 
-async def consume(request, decoder, sequence, ready):
+async def consume(request, decoder, sequence, ready, baseline_ns):
     """Drain bounded batches before advancing quiet timers to the current monotonic time."""
     loop = asyncio.get_running_loop()
     while True:
@@ -93,12 +101,14 @@ async def consume(request, decoder, sequence, ready):
                 pin = edge.line_offset
                 # Kernel edge names already reflect active_low.
                 active = edge.event_type == edge.Type.RISING_EDGE
-                if not sequence.accept(edge) or decoder.levels[pin] == active:
+                if (not sequence.accept(edge)
+                        or edge.timestamp_ns < baseline_ns
+                        or decoder.levels[pin] == active):
                     lost = True
                 if not lost:
                     decoder.edge(pin, active, edge.timestamp_ns)
             if lost:
-                decoder.emit("loss", None, "edge sequence or level discontinuity")
+                decoder.emit("loss", None, "sequence, timestamp or level discontinuity")
                 return
             await asyncio.sleep(0)
             continue

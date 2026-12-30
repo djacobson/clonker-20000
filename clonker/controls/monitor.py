@@ -6,7 +6,8 @@
 
 import asyncio
 
-from .decode import BUTTONS, CUSTOM, VOLUME
+from .buttons import BUTTONS, MONITOR_HOLD_NS
+from .encoders import CUSTOM, VOLUME
 from .gpio import CHIP, listen
 from .selectors import CONFIG, ROOMS, unique_room
 
@@ -39,9 +40,13 @@ def report(kind, pin, value):
         print(f"{BUTTONS[pin]} BCM {pin} {kind}")
 
 
+def held(pin):
+    print(f"{BUTTONS[pin]} BCM {pin} held {MONITOR_HOLD_NS // 1_000_000} ms")
+
+
 def main():
     try:
-        asyncio.run(listen(report, initial))
+        asyncio.run(listen(report, initial, observe_hold=held))
     except KeyboardInterrupt:
         print("\nStopped.")
     except (ImportError, OSError, RuntimeError, ValueError) as error:
