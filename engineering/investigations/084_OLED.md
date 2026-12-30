@@ -94,14 +94,26 @@ Cloud used installed Pillow 11.1.0 and made existing pure Python networking
 packages visible to 3.13 from the shared 3.12 site directory. No installs.
 The separate [unwired Pi entry point](../../docs/DEVELOPMENT.md#unwired-zero-qualification)
 adds an installed-stack case. Cloud returned exit 1 as expected for missing
-smbus2. Pin and driver compatibility await David's installed revision.
-The fake bus checks the injected SMBus block-write path. Managed Linux
-bus access, actual transfers and electrical behavior remain untested.
+smbus2. The fake bus checks the injected SMBus block-write path.
 
-[Future owner procedure and stop conditions](../../docs/DEVELOPMENT.md#wired-demonstration)
-require [electrical preflight and separate transplant approval](080_MAPPING.md#gates-and-targeted-qualification).
-Leave the donor installed. Verify 3.3 V supply, return, pull-ups, continuity,
-boot safety and BCM2 SDA (3), BCM3 SCL (5) before approved powered work.
+## 084-A owner closeout
+
+David used Clonker - Deploy in Termius after PR #88 merged. Fast-forward
+from `de20d6a` to `8258078f64ccdd0ede89b85a19599bf41e31b8bc`,
+main synchronized with origin/main and tree clean. The [installed command](../../docs/DEVELOPMENT.md#unwired-zero-qualification)
+passed all 22 tests in 2.527 seconds, final `OK`, in the actual Zero 2 W
+venv with the pinned stack including simulated SMBus SH1106 exercise.
+No actual I²C transactions. Donor undisturbed. No further unwired runs.
+
+One nonfatal upstream warning at `luma/oled/device/init.py` line 199
+for future dependency review only. Leave packages and warning intact.
+
+> Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+
+Physical transfers and panel behavior remain untested.
+[Wired demonstration](../../docs/DEVELOPMENT.md#wired-demonstration)
+requires the [085 gates](085_SURGERY.md).
+
 Target 1.3-inch 128×64 SH1106 at 0x3C on /dev/i2c-1, unchanged 100 kHz.
 Check offset, readability, blanking, release and actual transfer and final
 selection latency. Later measure with slow peers during integration.

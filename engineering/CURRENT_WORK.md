@@ -1,14 +1,19 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 084 — Giving the Monster a Face
+## 085 — Preparing for Surgery
 
-[PR #88](https://github.com/djacobson/clonker-20000/pull/88) incorporates
-[owner-approved refinements](investigations/084_OLED.md#linux-choices).
-[Unwired software qualification](../docs/DEVELOPMENT.md#unwired-zero-qualification)
-awaits the reviewed installed revision. Wired exercise remains gated.
-Fake hardware only. No deployment, integration or I²C authorization.
-Keep the donor intact. Preserve [electrical preflight and separate
-transplant approval](investigations/080_MAPPING.md#gates-and-targeted-qualification).
+[Bench checklist and approval gates](investigations/085_SURGERY.md)
+supersede provisional ground notes in 080 and pins.py. Review only.
+Donor intact. Electrical preflight, any powered platform measurements,
+transfer, first power and standalone exercises require separate approvals.
+No production integration.
+
+## 084-A — Closed
+
+[PR #88](https://github.com/djacobson/clonker-20000/pull/88) merged at
+`8258078f64ccdd0ede89b85a19599bf41e31b8bc`. David deployed and
+[passed all 22 installed Zero tests](investigations/084_OLED.md#084-a-owner-closeout).
+No real I²C traffic. Unwired software qualification complete.
 
 ## 082 — Giving the Monster a Nervous System
 

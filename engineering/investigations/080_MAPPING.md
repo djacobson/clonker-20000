@@ -1,4 +1,5 @@
 # 080 — Mapping the Nervous System
+> Historical proposal. Use [085](085_SURGERY.md) for all transfer instructions.
 
 Chapter 14 — The Monster Grows Fingers · Engineering review at Linux
 `0b407ca` · **Provisional. No wiring or implementation approval.**
@@ -144,13 +145,9 @@ to move every ground or add feeds.
 | R19 | VS | No transfer | — | — | — | — |
 | R20 | VB | No transfer | — | — | — | — |
 
-For the diagram annotate each populated G by continuity to shared bus A
-→ L05/9 GND, bus B → L13/25 GND, or separate OLED → R03/6 GND if
-present. Trace V to shared 3.3 V WAGO → L09/17 3V3 and independent OLED
-VCC → L01/1 3V3 if separate. If fed from the WAGO, retain that branch
-and leave pin 1 free. Same rule for shared OLED return and pin 6.
-Record actual fan-out before drawing lines. Never parallel extra feeds
-by inference. Check R13 (Pico analog ground vicinity) against the board.
+**Historical only.** [085](085_SURGERY.md) supersedes this provisional
+sheet and its ground and power assumptions. Use its confirmed locations
+and separate approval gates for all bench planning.
 
 **Static audit.** 13 switches including the two pushes + 4 phases + 3
 room contacts + 1 mode = 21 inputs. With I²C, 14 left and 9 right

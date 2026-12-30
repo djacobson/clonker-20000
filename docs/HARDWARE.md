@@ -12,11 +12,11 @@ Two 18650 cells power the remote through a DFRobot DFR0969 with panel USB-C char
 
 Retain the physical controls, SH1106 and shared ground and 3.3 V WAGOs.
 Retire SERVICE/DEVICE. Linux filesystem access and SSH remove its purpose.
-This leaves 21 inputs and two I²C signals. David confirmed both board
-orientations and prefers one wire-by-wire transplant after standalone
-checks. [080](../engineering/investigations/080_MAPPING.md) holds the
-provisional mapping and approval gates. Match the transplant diagram to the
-[BCM, header, terminal and color inventory](../clonker/controls/pins.py).
+Use the [085 bench checklist](../engineering/investigations/085_SURGERY.md)
+for David’s confirmed views, WAGO topology, exact transfer order and gates.
+[Linux pins.py](../clonker/controls/pins.py) governs all 23 signals.
+Its provisional ground comment is superseded. Physical 9 returns the OLED,
+25 and 39 return the buses and 17 supplies the retained OLED supply WAGO.
 
 Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. No wiring, fit or power path has been approved or tested for this integration.
 
