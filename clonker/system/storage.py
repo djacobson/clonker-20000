@@ -9,12 +9,11 @@ ValueError. Recovery never repairs, promotes or consumes a file.
 """
 
 import errno
-import logging
 import os
 import tempfile
 from pathlib import Path
 
-_log = logging.getLogger(__name__)
+from clonker.system import diagnostic_catalog as events, diagnostics
 
 
 def read_validated(path, limit, validate, *, strict=False):
@@ -39,7 +38,7 @@ def read_validated(path, limit, validate, *, strict=False):
             if strict and isinstance(error, OSError) and not isinstance(error, FileNotFoundError):
                 raise
             # Parser exceptions may contain credentials.
-            _log.warning("Rejected %s (%s)", candidate, type(error).__name__)
+            diagnostics.file_event(events.FILE_REJECTED, suffix or "primary", type(error).__name__)
     raise RuntimeError(f"No valid file or backup for {primary}")
 
 
@@ -100,4 +99,4 @@ def replace_bytes(destination, contents, validate):
             try:
                 temporary.unlink(missing_ok=True)
             except OSError as error:
-                _log.warning("Temporary cleanup failed (%s)", type(error).__name__)
+                diagnostics.file_event(events.TEMP_CLEANUP, type(error).__name__)

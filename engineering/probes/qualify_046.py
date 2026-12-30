@@ -9,6 +9,7 @@ import sys
 import tempfile
 from unittest.mock import AsyncMock, patch
 
+from engineering.probes.catalog_capture import capture
 from clonker import config_json, main
 from clonker.controls import Controls
 from clonker.main import CONFIG, RUN
@@ -66,6 +67,21 @@ class Lifecycle(Loopback):
         self.r.request_mode(mode)
         await until(lambda: self.r.actual == mode)
 
+    async def test_application_provider(self):
+        def sample():
+            return next(value for name, _, value, error in main.diagnostics.providers.sample()
+                        if name == "application" and error is None)
+
+        graph = await self.launch()
+        ticket = graph.dispatcher.submit("home", delay=60)
+        stats = sample()
+        self.assertEqual(stats["identity"], self.r.identity)
+        self.assertEqual(stats["queue"]["pending"], 1)
+        self.assertEqual(stats["controls"]["room"], ticket.room_id)
+        self.assertEqual(stats["progress"][0][:3], (ticket, 0, "pending"))
+        self.assertEqual(await self.finish(), 0)
+        self.assertIsNone(sample())
+
     async def test_cycles(self):
         before = asyncio.all_tasks()
         graph = await self.launch()
@@ -110,7 +126,7 @@ class Lifecycle(Loopback):
 
     async def test_exhaustion(self):
         self.path.write_text('{"client_key":"secret-canary"}')
-        with self.assertLogs() as logs:
+        with capture() as logs:
             self.assertEqual(await main.run(self.path, self.r, self.listener), 1)
         self.assertNotIn("secret-canary", str(logs.output))
         self.assertIn("Restore", str(logs.output))
@@ -125,7 +141,7 @@ class Lifecycle(Loopback):
         raw = json.dumps(self.data, ensure_ascii=False).encode()
         config_json.from_json(raw)
         self.path.write_bytes(raw)
-        with self.assertLogs() as logs:
+        with capture() as logs:
             self.assertEqual(await main.run(self.path, self.r), 1)
         self.assertIn("editor limits", str(logs.output))
         self.assertEqual(self.path.read_bytes(), raw)
@@ -147,7 +163,7 @@ class Lifecycle(Loopback):
         self.write()
         with patch.object(main, "Controls", side_effect=ValueError("secret-canary")), \
                 patch.object(main.Dispatcher, "close") as dispatch, \
-                patch.object(self.router, "close") as close, self.assertLogs() as logs:
+                patch.object(self.router, "close") as close, capture() as logs:
             self.assertEqual(await main.run(self.path, self.r), 1)
         dispatch.assert_awaited_once()
         close.assert_awaited_once()
@@ -197,7 +213,7 @@ class Lifecycle(Loopback):
         first = self.listener()
         first.start.side_effect = OSError("secret-canary")
         self.r.request_mode(CONFIG)
-        with self.assertLogs() as logs:
+        with capture() as logs:
             await self.launch(lambda: first if not first.close.await_count else self.listener())
             await until(lambda: self.r.actual == RUN)
             first.close.assert_awaited_once()
@@ -221,7 +237,7 @@ class Lifecycle(Loopback):
         first.start.side_effect = start
         first.close.side_effect = drain.wait
         await self.launch(lambda: first if not first.close.await_count else self.listener())
-        with self.assertLogs():
+        with capture():
             self.r.request_mode(CONFIG)
             await until(lambda: first.start.await_count)
             if during_close:
@@ -286,7 +302,7 @@ class Lifecycle(Loopback):
         if phase == "closing":
             self.r.request_mode(RUN)
             await until(lambda: site.close.await_count)
-        with self.assertLogs(), patch.object(graph.dispatcher, "close",
+        with capture(), patch.object(graph.dispatcher, "close",
                                              wraps=graph.dispatcher.close) as dispatch:
             self.task.cancel()
             await until(lambda: not self.r.accepting and site.close.await_count)
@@ -314,7 +330,7 @@ class Lifecycle(Loopback):
         await self.launch()
         await self.mode(CONFIG)
         site = self.r.admin
-        with self.assertLogs(), patch.object(self.r.wake, "clear", side_effect=RuntimeError):
+        with capture(), patch.object(self.r.wake, "clear", side_effect=RuntimeError):
             self.r.request_mode(CONFIG)
             self.assertEqual(await asyncio.wait_for(self.task, 2), 1)
         site.close.assert_awaited_once()
@@ -364,7 +380,7 @@ class Lifecycle(Loopback):
     async def test_timeout(self):
         site = self.listener()
         site.start.side_effect = asyncio.Event().wait
-        with patch.object(main, "START", .02), self.assertLogs():
+        with patch.object(main, "START", .02), capture():
             await self.launch(lambda: site)
             self.r.request_mode(CONFIG)
             await until(lambda: site.close.await_count)
@@ -391,7 +407,7 @@ class Lifecycle(Loopback):
         site = self.r.admin
         drain = asyncio.Event()
         site.close.side_effect = drain.wait
-        with patch.object(main, "CLEANUP", .02), self.assertLogs():
+        with patch.object(main, "CLEANUP", .02), capture():
             self.r.request_mode(RUN)
             await until(lambda: site.close.await_count)
             self.r.shutdown()
@@ -407,7 +423,7 @@ class Lifecycle(Loopback):
         site = self.r.admin
         drain = asyncio.Event()
         site.close.side_effect = drain.wait
-        with patch.object(main, "CLEANUP", .02), self.assertLogs():
+        with patch.object(main, "CLEANUP", .02), capture():
             self.r.request_mode(RUN)
             await until(lambda: self.r.active is None)
             cleanup = self.r.pending_cleanup
@@ -425,7 +441,7 @@ class Lifecycle(Loopback):
         release = asyncio.Event()
         with patch.object(graph.dispatcher, "close", side_effect=release.wait) as dispatch, \
                 patch.object(graph.router, "close", wraps=graph.router.close) as close, \
-                patch.object(main, "RETIRE", .01), self.assertLogs():
+                patch.object(main, "RETIRE", .01), capture():
             self.r.shutdown()
             await until(lambda: dispatch.await_count)
             await asyncio.sleep(.03)
@@ -438,7 +454,7 @@ class Lifecycle(Loopback):
     async def test_failed_dispatch_drain(self):
         graph = await self.launch()
         with patch.object(graph.dispatcher, "close", side_effect=RuntimeError), \
-                patch.object(graph.router, "close") as close, self.assertLogs():
+                patch.object(graph.router, "close") as close, capture():
             self.assertEqual(await self.finish(), 1)
             close.assert_not_called()
         await graph.dispatcher.close()

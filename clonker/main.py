@@ -14,13 +14,14 @@ permit publication of a prepared replacement.
 import argparse
 import asyncio
 import logging
+import weakref
 from pathlib import Path
 import signal
 from typing import NamedTuple
 from uuid import UUID, uuid4
 
 from clonker import config_json, device_config
-from clonker.actions import Dispatcher
+from clonker.actions import Dispatcher, next_invocation
 from clonker.controls import Controls
 from clonker.device_router import DeviceRouter
 from clonker.system import diagnostic_catalog as events, diagnostics
@@ -29,7 +30,6 @@ from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 RUN, CONFIG = "run", "config"
 # Provisional seconds pending measurements on the controller.
 READ, START, CLEANUP, RETIRE, STOP = 10, 5, 5, 10, 30
-_log = logging.getLogger(__name__)
 
 
 class Identity(NamedTuple):
@@ -49,7 +49,7 @@ def _boot_id():
             raise ValueError
         return str(boot)
     except (OSError, ValueError) as error:
-        _log.warning("Linux boot_id unavailable (%s)", type(error).__name__)
+        diagnostics.file_event(events.BOOT_UNAVAILABLE, type(error).__name__)
         return "unavailable"
 
 
@@ -65,7 +65,7 @@ def _candidate(raw, *, saving=False):
     try:
         canonical = config_json.to_json(data).encode("utf-8")
     except ValueError:
-        _log.error("Cannot represent configuration within editor limits")
+        diagnostics.file_event(events.EDITOR_LIMIT)
         if saving:
             # A schema-valid external document may contain edits the editor
             # cannot represent. Do not silently replace it from a fallback.
@@ -150,8 +150,7 @@ class Requests:
         return Identity(self.boot_id, self.run_id, revision, self.activation_sequence)
 
     def _log_identity(self, event):
-        _log.info("Application %s boot_id=%s run_id=%s active_revision=%s activation_sequence=%d",
-                  event, *self.identity)
+        diagnostics.emit(events.IDENTITY, event, *self.identity)
 
     @property
     def admin(self):
@@ -201,7 +200,7 @@ class Requests:
             return "failed", "file budget"
         # Keep a separate handle even if the save reports uncertainty.
         self.writer_revision = candidate.revision
-        self.writer = asyncio.create_task(asyncio.to_thread(
+        self.writer = asyncio.create_task(diagnostics.file_task(
             _persist, self.path, previous, candidate.canonical))
         done, _ = await asyncio.wait([self.writer], timeout=remaining)
         if not done:
@@ -219,7 +218,7 @@ class Requests:
         deadline = asyncio.get_running_loop().time() + READ
         try:
             async with asyncio.timeout_at(deadline):
-                matches = await asyncio.to_thread(_check_disk, self.path, previous)
+                matches = await diagnostics.file_task(_check_disk, self.path, previous)
         except (OSError, RuntimeError):
             return SaveResult("failed", phase="read")
         if not matches:
@@ -232,7 +231,7 @@ class Requests:
         try:
             replacement = await _build(self, candidate)
         except Exception as error:
-            _log.error("Replacement preparation failed (%s)", type(error).__name__)
+            diagnostics.emit(events.PREPARE_FAILED, type(error).__name__)
             return SaveResult("failed", phase="prepare")
 
         self.accepting = False
@@ -252,11 +251,11 @@ class Requests:
             elif outcome == "conflict":
                 self.conflict = True
         except (Exception, asyncio.CancelledError) as error:
-            _log.error("Save %s failed (%s)", phase, type(error).__name__)
+            diagnostics.emit(events.SAVE_FAILED, phase, type(error).__name__)
             outcome = "inactive" if outcome == "durable" else "uncertain"
 
         revision = candidate.revision if outcome == "inactive" else None
-        _log.warning("Save %s phase=%s persisted=%s", outcome, phase, revision)
+        diagnostics.emit(events.SAVE_STATUS, outcome, phase, revision)
         if outcome in ("inactive", "uncertain"):
             self._fatal()
         await _discard(self, replacement.dispatcher, replacement.router)
@@ -274,18 +273,30 @@ class Requests:
     def _fatal(self):
         self.failed = True
         self.shutdown()
-        _log.error("Inspect storage and equipment before restart")
+        diagnostics.emit(events.INSPECT)
 
     def control(self, method, *args):
         """Pass a trusted Controls method and its normalized input."""
         # After global cancellation, release only clears the local edge latch.
         if not self.accepting and not (self.active and method is Controls.release):
+            diagnostics.emit(events.CONTROL_CLOSED, next_invocation(), self.activation_sequence)
             raise RuntimeError("Command admission closed")
         return method(self.active.controls, *args)
 
 
-def _feedback(phase, room, subject, ticket):
-    diagnostics.emit(events.CONTROL_PHASE, phase)
+_current = None
+
+
+def _statistics():
+    requests = _current() if _current else None
+    graph = requests.active if requests else None
+    if graph:
+        return dict(identity=requests.identity, mode=requests.actual,
+                    queue=graph.dispatcher.status(), progress=graph.dispatcher.progress(),
+                    controls=graph.controls.status())
+
+
+diagnostics.providers.register("application", _statistics)
 
 
 async def _cleanup(site, startup=None):
@@ -310,7 +321,7 @@ async def _leave(requests):
             requests.pending_cleanup = None
         else:
             requests.shutdown()
-            _log.error("Administrative cleanup overdue, closure uncertain")
+            diagnostics.emit(events.ADMIN_OVERDUE)
 
 
 async def _enter(requests, factory):
@@ -327,7 +338,7 @@ async def _enter(requests, factory):
         requests.startup.result()
         requests.startup = None
     except Exception as error:
-        _log.error("Administrative startup failed (%s)", type(error).__name__)
+        diagnostics.emit(events.ADMIN_START_FAILED, type(error).__name__)
         if requests.generation == generation:
             requests.desired = RUN
         if requests.site is not None:
@@ -402,7 +413,7 @@ async def _retire(requests, dispatcher, router):
     except TimeoutError:
         if not task.done():
             requests.shutdown()
-            _log.error("Retirement overdue, continuing protected cleanup")
+            diagnostics.emit(events.RETIRE_OVERDUE)
             await _observe(requests, task, requests.deadline)
         raise
 
@@ -411,7 +422,7 @@ async def _discard(requests, dispatcher, router):
     try:
         await _retire(requests, dispatcher, router)
     except (Exception, asyncio.CancelledError) as error:
-        _log.error("Idle cleanup failed (%s)", type(error).__name__)
+        diagnostics.emit(events.IDLE_FAILED, type(error).__name__)
         requests._fatal()
 
 
@@ -419,9 +430,10 @@ async def _build(requests, candidate):
     router = dispatcher = None
     try:
         router = DeviceRouter(candidate.config, lg_control=True)
-        dispatcher = Dispatcher(candidate.config, router)
+        dispatcher = Dispatcher(candidate.config, router, graph=requests.activation_sequence + 1,
+                                revision=candidate.revision)
         router.wake = dispatcher.wake
-        controls = Controls(dispatcher, _feedback)
+        controls = Controls(dispatcher)
         if requests.active is not None:
             # Success does not yield between selection capture and the save gate.
             old = requests.active.dispatcher
@@ -446,14 +458,16 @@ async def _settle(requests):
 
 async def run(path, requests, factory=None):
     """Return a process status after a single startup and retirement."""
+    global _current
+    _current = weakref.ref(requests)
     requests.path = Path(path)
     status = 0
     phase = "Configuration unavailable. Restore a reviewed private v5 file"
     try:
-        requests.boot_id = await asyncio.to_thread(_boot_id)
+        requests.boot_id = await diagnostics.file_task(_boot_id)
         requests._log_identity("startup")
         async with asyncio.timeout(READ):
-            candidate = await asyncio.to_thread(
+            candidate = await diagnostics.file_task(
                 read_validated, path, config_json.MAX_CONFIG_BYTES, _candidate)
         phase = "Graph construction failed"
         if requests.deadline is None:
@@ -465,7 +479,7 @@ async def run(path, requests, factory=None):
                 phase = "Administrative lifecycle failed"
                 await _modes(requests, factory)
     except (Exception, asyncio.CancelledError) as error:
-        _log.error("%s (%s)", phase, type(error).__name__)
+        diagnostics.emit(events.APPLICATION_FAILED, phase, type(error).__name__)
         status = 1
     finally:
         requests.shutdown()
@@ -473,24 +487,23 @@ async def run(path, requests, factory=None):
             try:
                 await _leave(requests)
             except (Exception, asyncio.CancelledError) as error:
-                _log.error("Administrative cleanup failed (%s)", type(error).__name__)
+                diagnostics.emit(events.ADMIN_CLEANUP_FAILED, type(error).__name__)
                 status = 1
         try:
             await _settle(requests)
         except (Exception, asyncio.CancelledError) as error:
-            _log.error("Save settlement failed (%s)", type(error).__name__)
+            diagnostics.emit(events.SETTLEMENT_FAILED, type(error).__name__)
             status = 1
         try:
             # A missed settlement deadline does not transfer graph ownership.
             # A file worker alone has no graph references.
             if requests.saving is not None and not requests.saving.done():
-                _log.error("Save still owns graph cleanup. Inspect equipment before restart")
+                diagnostics.emit(events.SAVE_OVERDUE)
                 status = 1
             elif requests.active is not None and not requests.retiring:
                 await _retire(requests, requests.active.dispatcher, requests.active.router)
         except (Exception, asyncio.CancelledError) as error:
-            _log.error("Retirement failed (%s). Inspect equipment before restart",
-                       type(error).__name__)
+            diagnostics.emit(events.RETIRE_FAILED, type(error).__name__)
             status = 1
         requests._log_identity("shutdown")
         requests.active = None
@@ -498,16 +511,15 @@ async def run(path, requests, factory=None):
             try:
                 await _observe(requests, requests.pending_cleanup, requests.deadline)
             except (Exception, asyncio.CancelledError) as error:
-                _log.error("Administrative closure unverified (%s)", type(error).__name__)
+                diagnostics.emit(events.ADMIN_UNVERIFIED, type(error).__name__)
         writer = requests.writer
         if writer is not None:
             try:
                 await _observe(requests, writer, requests.deadline)
                 outcome, phase = writer.result()
-                _log.error("Late writer outcome=%s phase=%s proposed=%s",
-                           outcome, phase, requests.writer_revision)
+                diagnostics.emit(events.LATE_WRITE, outcome, phase, requests.writer_revision)
             except (Exception, asyncio.CancelledError) as error:
-                _log.error("Writer unresolved (%s)", type(error).__name__)
+                diagnostics.emit(events.WRITER_UNRESOLVED, type(error).__name__)
     return 1 if requests.failed else status
 
 
@@ -520,7 +532,7 @@ async def _serve(settings, lan=None):
         # Context and exception text can include arbitrary command data.
         nonlocal failed
         failed = True
-        _log.error("Unhandled loop failure (%s)", type(context.get("exception")).__name__)
+        diagnostics.emit(events.LOOP_FAILED, type(context.get("exception")).__name__)
         requests.shutdown()
 
     loop.set_exception_handler(fatal)
@@ -561,13 +573,11 @@ def main():
     if not settings.config.is_absolute() or not settings.config.name:
         parser.error("--config requires an absolute file path")
     logging.basicConfig(level=logging.INFO)
-    _log.setLevel(settings.log_level)
-    logging.getLogger("clonker.device_router").setLevel(settings.log_level)
     if not settings.no_event_console:
         try:
             diagnostics.console = diagnostics.Console(logging.getLevelNamesMapping()[settings.log_level])
         except Exception as error:
-            _log.warning("Diagnostic console unavailable (%s)", type(error).__name__)
+            diagnostics.emit(events.CONSOLE_UNAVAILABLE, type(error).__name__)
     try:
         return asyncio.run(_serve(settings, lan))
     finally:

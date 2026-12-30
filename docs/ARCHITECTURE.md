@@ -145,7 +145,7 @@ idea.
 
 ## Action Dispatcher
 
-Construct [Dispatcher(config, executor, capacity=128, feedback=None)](../clonker/actions.py)
+Construct [Dispatcher(config, executor, capacity=128, feedback=None, terminal=None)](../clonker/actions.py)
 on the running asyncio loop. One instance serves one prepared snapshot.
 Execution has simulation and loopback coverage.
 
@@ -160,12 +160,22 @@ Execution has simulation and loopback coverage.
   rejects without eviction. Fully unconfigured Fundamentals return None
   before admission even at capacity. A partially configured toggle with
   outstanding work may need a place until its branch is known. A blank
-  branch retires silently without execution or prediction change.
+  branch retires as a noop without execution or prediction change.
 - Show selection and admission feedback locally. An optional synchronous
   `feedback(operation, result)` receives attempted step outcomes before
   cleanup, including the original room and predicted direction for mute
   text on acceptance. Keep it short. Display replacement, expiry and
   acknowledgment belong to the display and controls.
+- Optional synchronous `terminal(summary)` observes each admitted ticket once
+  on retirement, including pending removal, pairing exclusion, a blank branch
+  and cancellation before task entry. Keep this observer short and passive.
+  `Terminal` carries the ticket, reason, accepted prefix length, zero-based
+  interrupted index if any, last current-step outcome, unattempted count
+  and a separate cleanup failure flag. An interrupted step consumes one
+  position even with uncertain delivery. Pending work has no current result.
+  A cleanup failure can follow a fully accepted action. Future incomplete
+  action notices can use this summary independently of recorder retention.
+  Rejections and local noops without tickets end at the admission decision.
 
 ### Scheduling and execution contract
 
@@ -325,16 +335,37 @@ One asyncio loop coordinates synchronous decisions and asynchronous work. Bound 
 
 The process [Flight Recorder](../clonker/system/diagnostics.py) retains the
 latest 4,096 [catalog events](../clonker/system/diagnostic_catalog.py) in RAM.
-Mode requests, actual modes, shutdown requests and control feedback survive
-graph replacement until overwritten or process exit. On the application loop,
-use `diagnostics.emit(events.MODE_REQUESTED, mode)` with an approved catalog
+Mode changes and graph replacement leave this history intact. Use
+`diagnostics.emit(events.MODE_REQUESTED, mode)` with an approved catalog
 definition and safe scalar fields. Inspect `diagnostics.recorder.snapshot()`
-in sequence order and call `diagnostics.render(record)` for message text.
+in sequence order and call `diagnostics.render(record)` off the control path.
+Production file workers forward warnings to the loop. Their timestamps mark
+loop receipt. The CLI displays INFO and above asynchronously with monotonic
+nanoseconds, event number and symbol. `--log-level DEBUG` includes successful
+execution. `--no-event-console` retains catalog events silently. Independent
+library and WebSocket logging can still interleave with worker output.
 
-The CLI displays INFO and above asynchronously with monotonic nanoseconds,
-event number and symbol. `--log-level DEBUG` includes control phases.
-`--no-event-console` retains catalog events silently. Existing ordinary
-logging remains independent and may interleave with worker output.
+Each normalized action or CONFIG Test Remote attempt has a process-local
+integer invocation. Request events identify source, published activation
+sequence, revision, captured room key, validated action ID and resolved type.
+Unknown input and rejected HTTP envelopes omit untrusted values. A promoted
+down has its own invocation linked to the tap. The opaque ticket keeps its
+identity across recipe steps. DeviceRouter receives it on `Operation` and
+uses a separate process-local LG owner number across endpoint aliases.
+No equipment addresses, command data or display names enter the history.
+
+Depth counts all outstanding work. Dispatch age starts at original admission.
+First dispatch age includes any initial delay. Later age includes previous
+steps and waits. Lateness uses the current step's due time on Linux's
+monotonic clock. A programmed wait starts at acceptance and overlaps cleanup.
+Requeue records identify actual continuations. A pending removal can interrupt
+a wait. A local pointer send establishes no physical state. Read LG receipts
+before translated results, cleanup errors and terminal summaries.
+
+On the loop, `diagnostics.providers.sample()` includes an `application`
+sample of current identity, mode, queue statistics, outstanding progress and
+control state. The provider follows a weak reference to the run and looks
+up the published graph at sample time. It returns None without a graph.
 Failure Fingerprinting, combined reports and remote retrieval remain planned.
 
 ### Diagnostic identity
@@ -368,7 +399,7 @@ python -m clonker.main --config /absolute/path/to/private.json
 
 [Main](../clonker/main.py) accepts local `--mode run|config` (default run)
 and `--log-level INFO|DEBUG` (default INFO). No implicit file location.
-DEBUG adds control phases without command data. The application waits
+DEBUG adds control and action events without command data. The application waits
 for input after startup. There is no physical source yet.
 With [local LAN settings](PLATFORM.md#administrative-access) each CONFIG
 visit starts one [aiohttp site](NETWORKING_API.md#configuration-http)

@@ -146,8 +146,9 @@ transmission only. Record observed TV behavior separately. See the
 ### Black Box decisions
 
 The owner approved the following decisions after [073](../investigations/073_BLACK_BOX.md)
-and [074](../investigations/074_VISIBILITY.md). [Implementation status](../investigations/075_FOUNDATION.md)
-distinguishes the foundation from planned capabilities.
+and [074](../investigations/074_VISIBILITY.md). See the [foundation](../investigations/075_FOUNDATION.md) and
+[application history](../investigations/076_ACTION_HISTORY.md) for current
+coverage and remaining work.
 
 * **D36. Passive bounded RAM recorder.** Record continuously across RUN,
   CONFIG and graph changes. Start with 4,096 deque entries. Measure coverage

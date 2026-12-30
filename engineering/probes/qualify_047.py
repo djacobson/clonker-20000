@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from functools import partial
 import errno
 import json
+from logging import INFO
 import os
 from pathlib import Path
 import signal
@@ -18,6 +19,7 @@ import unittest
 from unittest.mock import patch
 from uuid import UUID
 
+from engineering.probes.catalog_capture import capture
 from clonker import config_json, main
 from clonker.controls import Controls
 from clonker.system import storage
@@ -287,7 +289,7 @@ class Saves(Loopback):
         await self.old.dispatcher.join()
         peer = await self.wire(b"MUON")
         with patch.object(os, "replace", side_effect=OSError(errno.EROFS, "secret-canary")), \
-                self.assertLogs() as logs:
+                capture() as logs:
             result = await self.submit()
         self.assertNotIn("secret-canary", str(logs.output))
         self.assertEqual(result.status, "failed")
@@ -379,7 +381,7 @@ class Saves(Loopback):
             raise RuntimeError("secret-canary")
 
         with patch.object(main, "Controls", fail), patch.object(self.router, "close") as close, \
-                self.assertLogs() as logs:
+                capture() as logs:
             self.assertEqual((await self.submit()).phase, "prepare")
             close.assert_awaited_once()
         self.assertNotIn("secret-canary", str(logs.output))
@@ -438,7 +440,7 @@ class Saves(Loopback):
     async def test_failed_activation(self):
         await self.start_config()
         with patch.object(self.r, "_publish", side_effect=RuntimeError), \
-                self.assertLogs("clonker.main", level="INFO") as logs:
+                capture("main", INFO) as logs:
             result = await self.submit()
             self.assertEqual(await self.finish(), 1)
         self.assertTrue(result.saved)
@@ -596,7 +598,7 @@ class Saves(Loopback):
             if (target, phase) == ("primary", "directory sync"):
                 raise OSError(errno.EIO, "secret-canary")
 
-        with instrument(fail), self.assertLogs(level="INFO") as logs:
+        with instrument(fail), capture(level=INFO) as logs:
             self.assertEqual((await self.submit()).status, "uncertain")
             self.assertEqual(await self.finish(), 1)
         self.assertNotIn("secret-canary", str(logs.output))
@@ -678,10 +680,11 @@ class Saves(Loopback):
         await lifecycle.until(entered.is_set)
         try:
             with patch.object(self.old.dispatcher, "close") as dispatch, \
-                    patch.object(self.old.router, "close") as router, self.assertLogs() as logs:
-                self.r.shutdown()
-                self.r.deadline = asyncio.get_running_loop().time()
-                self.assertEqual(await self.finish(), 1)
+                    patch.object(self.old.router, "close") as router:
+                with capture() as logs:
+                    self.r.shutdown()
+                    self.r.deadline = asyncio.get_running_loop().time()
+                    self.assertEqual(await self.finish(), 1)
                 self.assertFalse(self.r.saving.done())
                 self.assertIn("Save still owns", str(logs.output))
                 release.set()
@@ -728,7 +731,7 @@ class Saves(Loopback):
     async def test_identity_publications(self):
         self.assertEqual(self.r.identity.activation_sequence, 0)
         with patch.object(main, "_boot_id", wraps=main._boot_id) as boot, \
-                self.assertLogs("clonker.main", level="INFO") as logs:
+                capture("main", INFO) as logs:
             await self.start_config()
             first = self.r.identity
             self.assertEqual(first.active_revision, self.rev)
@@ -765,7 +768,7 @@ class Saves(Loopback):
         for failure in (PermissionError("secret-canary"), "secret-canary"):
             r = main.Requests()
             with patch.object(Path, "read_text", side_effect=[failure]), \
-                    self.assertLogs("clonker.main", level="INFO") as logs:
+                    capture("main", INFO) as logs:
                 task = asyncio.create_task(main.run(self.path, r))
                 try:
                     await lifecycle.until(lambda: r.accepting)
@@ -806,7 +809,7 @@ class Saves(Loopback):
 
     async def test_startup_failure_identity(self):
         self.path.write_bytes(b'{"client_key":"secret-canary"}')
-        with self.assertLogs(level="INFO") as logs:
+        with capture(level=INFO) as logs:
             self.assertEqual(await main.run(self.path, self.r), 1)
         output = "\n".join(logs.output)
         self.assertLess(output.index("Application startup"), output.index("Rejected"))

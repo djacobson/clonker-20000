@@ -32,6 +32,49 @@ class Diagnostics(unittest.TestCase):
             9101: "HTTP_EXCHANGE_FAILED", 9102: "HTTP_CANCELLED",
             20001: "MODE_REQUESTED", 20002: "MODE_ACTIVE",
             20003: "SHUTDOWN_REQUESTED", 20004: "CONTROL_PHASE",
+            20101: "ACTION_REQUEST",
+            20102: "ADMISSION",
+            20103: "DISPATCH",
+            20104: "OPERATION",
+            20105: "INTERRUPTED",
+            20106: "CLEANUP_FAILED",
+            20107: "CONTINUE",
+            20108: "TERMINAL",
+            20109: "STOP",
+            20110: "CONTROL_INPUT",
+            20111: "ROUTE",
+            20112: "LG_RECEIPT",
+            20113: "LG_FAULT",
+            20114: "LG_CLEANUP",
+            20115: "LG_RETIRE_FAILED",
+            20116: "PAIR_UNRESOLVED",
+            20117: "FILE_REJECTED",
+            20118: "TEMP_CLEANUP",
+            20119: "REMOTE_REJECTED",
+            20120: "CONTROL_CLOSED",
+            20121: "RECOVERED_WRITE",
+            20122: "TERMINAL_OBSERVER_FAILED",
+            20005: "BOOT_UNAVAILABLE",
+            20006: "EDITOR_LIMIT",
+            20007: "IDENTITY",
+            20008: "PREPARE_FAILED",
+            20009: "SAVE_FAILED",
+            20010: "SAVE_STATUS",
+            20011: "INSPECT",
+            20012: "ADMIN_OVERDUE",
+            20013: "ADMIN_START_FAILED",
+            20014: "RETIRE_OVERDUE",
+            20015: "IDLE_FAILED",
+            20016: "APPLICATION_FAILED",
+            20017: "ADMIN_CLEANUP_FAILED",
+            20018: "SETTLEMENT_FAILED",
+            20019: "SAVE_OVERDUE",
+            20020: "RETIRE_FAILED",
+            20021: "ADMIN_UNVERIFIED",
+            20022: "LATE_WRITE",
+            20023: "WRITER_UNRESOLVED",
+            20024: "LOOP_FAILED",
+            20025: "CONSOLE_UNAVAILABLE",
         })
         for note in Diagnostic:
             self.assertEqual(catalog.CATALOG[note].symbol, note.name)
@@ -74,7 +117,7 @@ class Diagnostics(unittest.TestCase):
     def test_filter_and_timestamp(self):
         output = StringIO()
         d.console = d.Console(stream=output)
-        main._feedback("press", None, None, None)
+        d.emit(catalog.CONTROL_PHASE, "press")
         main.Requests()
         d.console.close()
         phase, request = self.ring.snapshot()
@@ -168,7 +211,8 @@ print("join returned", flush=True)
             await modes
 
         asyncio.run(cycle())
-        self.assertEqual([d.render(r) for r in self.ring.snapshot()], [
+        self.assertEqual([d.render(r) for r in self.ring.snapshot()
+                          if r.number != catalog.IDENTITY.number], [
             "Requested mode=run", "Actual mode=run admin=unavailable",
             "Requested mode=config", "Actual mode=config admin=unavailable",
             "Requested mode=run", "Actual mode=run admin=unavailable",

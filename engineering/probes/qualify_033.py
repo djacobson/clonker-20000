@@ -6,6 +6,7 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from engineering.probes.catalog_capture import capture
 from clonker import config_json as wire, device_config as runtime
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -217,7 +218,7 @@ class Startup(unittest.TestCase):
             at_limit = LG.read_bytes().ljust(wire.MAX_CONFIG_BYTES)
             path.write_bytes(at_limit)
             self.assertNotIn("room-3", runtime.load(path).rooms)
-            with self.assertLogs("clonker.system.storage", level="WARNING"):
+            with capture("storage"):
                 for bad in (b"{", b"{}", b"\xff", at_limit + b" "):
                     path.write_bytes(bad)
                     self.assertIn("room-3", runtime.load(path).rooms)

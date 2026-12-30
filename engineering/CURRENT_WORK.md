@@ -1,18 +1,20 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 075 — Building the Black Box
+## 076 — Connecting the Nervous System
 
-[Foundation and local evidence](investigations/075_FOUNDATION.md) on
-`assignment-075` for ChatGPT and owner review. Owner approved
+[Application evidence and synthetic Picture Cycle](investigations/076_ACTION_HISTORY.md)
+on `assignment-076` for ChatGPT and owner review. Based on merged
+[075](investigations/075_FOUNDATION.md) at `6051212` (PR #80).
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-from [073](investigations/073_BLACK_BOX.md) and
-[074](investigations/074_VISIBILITY.md). Catalog, RAM history, optional
-live console and provider registration implemented. [PR #80](https://github.com/djacobson/clonker-20000/pull/80)
-includes the owner-confirmed decision mapping and a correction for blocked
-diagnostic stderr at interpreter exit. Legacy logs remain synchronous. No deployment,
-equipment access or Pi qualification. Next address action correlation,
-terminal progress and primary failures before capture and retrieval.
-The production observability gate remains open.
+guide the work. Invocation tickets, admission and execution history,
+terminal summaries, application log migration and a current graph provider
+are implemented. Local controlled and loopback evidence only. No deployment,
+equipment access or Pi qualification.
+
+Next connect transport-native failure and recovery evidence to the operation
+ticket and step. Denon aggregates, incident retention, CONFIG retrieval,
+physical activation and OLED feedback remain open. Keep the production
+observability gate and [074 measurement plan](investigations/074_VISIBILITY.md#measure-before-acceptance).
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.

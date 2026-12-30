@@ -8,15 +8,16 @@ Emit only allowlisted facts, never payloads, credentials or raw exceptions.
 Only immutable events cross to the optional console thread. No persistence.
 """
 
+import asyncio
 import logging
 import os
 from collections import deque
 from queue import Full, Queue
-from threading import Thread
+from threading import Thread, local
 from time import monotonic_ns
 from typing import NamedTuple
 
-from clonker.system.diagnostic_catalog import CATALOG, Definition
+from clonker.system.diagnostic_catalog import CATALOG, DISPATCH, Definition
 
 CAPACITY = 4096
 MAX_FIELDS = 8
@@ -75,7 +76,12 @@ def render(record):
     if definition is None:
         return f"Unknown event {record.number}"
     try:
-        return definition.template % record.args
+        text = definition.template % record.args
+        if definition is DISPATCH:
+            now = record.time_ns / 1e9
+            admitted, due = record.args[2:4]
+            text += f" age_ms={(now - admitted)*1000:.3f} late_ms={(now - due)*1000:.3f}"
+        return text
     except Exception:
         return f"Cannot render {definition.symbol} ({record.number})"
 
@@ -137,12 +143,43 @@ console = None
 
 
 def emit(definition, *args):
-    record = recorder.append(definition, args)
+    try:
+        record = recorder.append(definition, args)
+    except Exception:
+        return
     if record is not None and console is not None:
         try:
             console.offer(record)
         except Exception:
             console.dropped += 1
+
+
+_worker = local()
+
+
+async def file_task(function, *args):
+    """Keep rare file-worker warnings on the single recorder writer."""
+    loop = asyncio.get_running_loop()
+
+    def run():
+        _worker.loop = loop
+        try:
+            return function(*args)
+        finally:
+            del _worker.loop
+
+    return await asyncio.to_thread(run)
+
+
+def file_event(definition, *args):
+    loop = getattr(_worker, "loop", None)
+    if loop is None:
+        emit(definition, *args)
+    else:
+        try:
+            loop.call_soon_threadsafe(emit, definition, *args)
+        except Exception:
+            pass  # A late warning must never fail a file operation.
 
 
 class Providers:
