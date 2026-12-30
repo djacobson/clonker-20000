@@ -3,7 +3,7 @@
 Owner plan for [D36–D47](../decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
 after [078](078_CAPTURE.md). Pi performance qualification and the
 [corrected Safari exercise](#owner-operational-acceptance-at-bd0f3dd) are complete.
-Assignment 079 is ready for final owner acceptance with the CPU and recipe
+David accepted assignment 079 (merged PR #84) with the CPU and recipe
 threshold overruns recorded below.
 No deployment or equipment access. Both stages use disposable data.
 
@@ -250,7 +250,7 @@ both endpoints.
 **Recipe and CPU exceeded the proposed 2 ms and 5 percentage point
 investigation thresholds.** The owner finds ordinary responsiveness
 encouraging. These mixed results neither establish all criteria passed
-nor isolate rotary cost. Owner acceptance remains open.
+nor isolate rotary cost. David accepted these limitations at Chapter 13 closeout.
 
 Profile held 4,096 entries with 14,259 overwrites. Growth was about
 11.8 KiB live and 60 KiB RSS. No routine diagnostic storage writes or

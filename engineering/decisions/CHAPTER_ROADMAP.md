@@ -1,4 +1,4 @@
-# Chapters 10–12 roadmap
+# Chapters 10–14 roadmap
 
 The owner approved application infrastructure before LG in Assignment 044.
 This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
@@ -101,27 +101,19 @@ even a clean integrated run given the intermittent history.
 
 ## Production observability and physical controls
 
-Begin the next chapter by reviewing migrated diagnostics and the Clonker
-10000 Flight Recorder and Failure Fingerprinter against the
-[diagnostics decision](APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics).
-Preserve useful capabilities. Identify gaps before proposing infrastructure.
-Prefer simple solutions using Linux facilities and mature libraries.
+Chapter 13 closed with owner acceptance of 073–079 through PR #84.
+[079](../investigations/079_WEIGHING.md) records Pi costs and simulated
+operation. Keep full diagnostics enabled through physical qualification.
 
-Production diagnostic readiness is an owner prerequisite for integrated
-Picture Cycle qualification through physical GPIO and the Custom Action
-rotary encoder. Individual GPIO and display bring-up may proceed independently.
-Evaluate the following during the review.
+## Chapter 14 — The Monster Grows Fingers
 
-* Check permanent numeric diagnostic IDs and module catalogs. Assess bounded,
-  low-overhead Flight Recorder history and automatic failure snapshots that
-  preserve preceding activity. Limit persistence and SD card writes.
-* Trace physical input through Custom Action execution, dispatcher, Dumb Queue,
-  recipe steps and transport. Separate command timing from programmed waits.
-  Correlate Linux resource and scheduling evidence with the same activity.
-* Capture LG registration, parent and pointer ownership, reuse, retirement
-  and recovery. Distinguish local pointer transmission from observed TV
-  behavior. Classify failures precisely, including uncertain delivery and
-  the abandoned recipe suffix.
-* Evaluate OLED indication for incomplete Custom Actions and secure diagnostic
-  download through the existing configuration interface, preferably without
-  reboot. Qualify the diagnostics with controlled fault injection.
+1. Review [080](../investigations/080_MAPPING.md) and collect standalone
+   platform evidence. Resolve electrical, fit and software risks before
+   David authorizes a single transplant.
+2. After implementation approval, exercise isolated input and display
+   paths with replay and bench checks. Transfer once after wiring approval.
+3. Enable groups incrementally in software with equipment isolated.
+   Verify CONFIG access, capture and incomplete feedback under load.
+4. With separate equipment approval, qualify physical gestures and Picture
+   Cycle end to end. Use measured rotary results to decide on experiments.
+   Battery continuity, shutdown margin and runtime remain a separate track.
