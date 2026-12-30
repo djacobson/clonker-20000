@@ -3,8 +3,8 @@
 Chapter 14 — The Monster Grows Fingers · Engineering review at Linux
 `0b407ca` · **Provisional. No wiring or implementation approval.**
 
-Recommend keeping David's allocation intact subject to the platform and
-electrical gates below. Moving SPI-labelled wires now buys nothing if SPI
+David approved the general approach and provisional allocation subject
+to the platform and electrical gates below. Moving SPI-labelled wires now buys nothing if SPI
 is unused. Keeping the serial pair together preserves a recovery option.
 The owner has confirmed both views, retention of the controls, SH1106 and
 WAGOs, and retirement of SERVICE/DEVICE. Linux storage and SSH remove its
@@ -64,8 +64,8 @@ at its earlier revision. These are code observations, not new measurements.
   physical CONFIG resets progress. After timeout a new 2 can start again.
   The original shows REBOOTING!, waits, tries a manual snapshot and
   reloads/resets. The separate 1/2 alternating sequence toggles sleep.
-  Preserve the former gesture for capture only per D42. Omit both reset
-  and sleep machinery.
+  Linux preserves only recognition of the 2/3 sequence and uses the
+  event for OLED humor under revised D42.
 * **Pixels.** `display/oled.py:21–88,142–249,254–396` uses 0x3C,
   400 kHz, two-column offset and a small uppercase bitmap alphabet
   including :) and :( as single glyphs, ? fallback and final dot on
@@ -300,8 +300,17 @@ A 1024-byte frame needs at least 92 ms at 100 kHz or 23 ms at 400 kHz
 including ACK bits before framing and commands. Pico speed does not set
 Linux speed. Start at verified bus settings. Use one serialized off-loop
 worker for rendering and blocking bus access, one replaceable pending
-state and monotonic expiry. Never enqueue every detent. Avoid stale timer
-clears by checking generation. On errors record bounded evidence, back off,
+state and monotonic expiry. Use a simple internal minimum refresh interval
+constant, initially 100 ms. While turning the knob, render the latest choice
+at each eligible refresh without waiting for motion to stop. David enjoys
+seeing intermediate choices flicker by. Skip superseded states when busy
+and show the final choice promptly. Tune only after measuring visible
+updates, bus time and control responsiveness. No HTML setting, per-detent
+queue or additional scheduler. Restore normal polarity and blank after
+15 seconds idle. Wake with the next message and process its command normally.
+Avoid stale timer clears by checking generation.
+
+On errors record bounded evidence, back off,
 retain control operation and repaint latest state on recovery. Bound
 shutdown waiting and test a stalled bus (cancelling an await cannot stop
 an ioctl). Blank and close on normal exit. Compare idle/load CPU, RSS,
@@ -337,32 +346,32 @@ No new scheduler, device knowledge or network waits in either boundary.
    imported Custom IDs as Test Remote does ([DE-005](../DEFERRED_ENHANCEMENTS.md)).
 3. In physical mode start RUN, request CONFIG only on stable low (trial
    50 ms), invalidate promptly on high or loss. Use Requests.request_mode
-   and existing listener lifecycle, no second server. Propose physical
-   authority over CLI/signals in this mode, retaining simulated operation
-   separately. Require physical provenance throughout D42. Observe room
-   changes independently of room configuration, preserve ordinary selection
-   and running work. Show capture success/failure without blocking.
-   [Captures.download](../../clonker/system/reports.py) currently takes a
-   **new** snapshot on POST capture. Factor out manual snapshot creation,
-   retain one handshake snapshot in RAM and propose a distinct read-only
-   CONFIG download for that frozen record. Preserve fresh POST, automatic
-   incident slots, access guards and write limits. No gesture requirement
-   for normal downloads. Approve retrieval semantics before changing API.
+   and existing listener lifecycle. The physical switch is authoritative
+   in physical mode. Keep CLI and signal mode selection for simulation.
+
+   In `clonker/controls/selectors.py` recognize the historical six changes
+   described above only while physically in CONFIG. Use monotonic event
+   times, independent of configured room assignments. Emit one generic
+   handshake event on success and reset the recognizer. Keep its purpose
+   outside the selector module. Handle it after ordinary room feedback
+   so the final selection does not immediately erase the joke. Its sole
+   effect is an OLED message such as “DAVID SENT ME” (split across lines
+   if needed). Preserve normal selection and ongoing actions. No diagnostic
+   trigger, snapshot, persistence, reboot or new endpoint. Existing CONFIG
+   capture and downloads are unchanged.
 4. In main._build attach Controls feedback for immediate local state
    and Dispatcher terminal observer for D45. Track Custom identity at
    admission against the originating graph (one-step recipes count).
    Use ticket.room_id and original label even after switching rooms.
-   For DE-002, use a small room header over large room-specific
-   commands and selections, including failures. Keep startup, management
-   and system errors global. Preserve acknowledgment as admission only.
-   For an uncertain third of five show e.g. “DEN · INCOMPLETE” above
-   “2/5 OK”, “3 ?” and “2 UNSENT” in a fitted compact layout. OK means
-   accepted steps only. Derive from Terminal.accepted, interrupted
+   Apply approved DE-002 with a small room header above large room-specific
+   commands and selections. Keep startup, management and system errors
+   global. Inversion acknowledges admission only. Preserve nonblocking
+   incomplete-action feedback from Terminal.accepted, interrupted
    (zero-based), outcome and unattempted. Distinguish cancellation,
-   failure and cleanup failure. Avoid claiming observed TV success.
-   Give incomplete feedback a short visible interval (trial 3 s),
-   allow fresh deliberate input to replace it, ignore stale completions
-   that would erase it and keep full details in diagnostics.
+   uncertainty and cleanup failure without claiming observed TV success.
+   Decide wording, layout and duration on the physical OLED. Revisit
+   [additional OLED ideas](../DEFERRED_ENHANCEMENTS.md#de-007--further-oled-ideas)
+   only after migration.
 5. Keep full D36–D47 evidence. Correlate sampled edge-to-detent timing,
    selection, press, ticket, terminal, transport and capture in qualification.
    Count gaps, invalid transitions and rejected events separately. Avoid
@@ -370,6 +379,30 @@ No new scheduler, device knowledge or network waits in either boundary.
    found CPU and recipe threshold overruns in simulation. It did not
    isolate encoder cost. Defer diagnostic reduction, Denon adaptive pacing
    and Roku volume experiments until measured physical behavior warrants them.
+
+## Standalone control monitor
+
+Plan a permanent troubleshooting tool for initial post-transplant wiring
+checks and future repairs. Proposed invocation from the repository root
+with the production application stopped is `python3 tools/control_monitor.py`.
+Implementation belongs to a later assignment.
+
+Reuse production `controls/pins.py`, input acquisition, debounce, selector
+logic and quadrature decoding. Print directly to the terminal.
+
+* Show initial room selector (including invalid or ambiguous input) and
+  CONFIG/RUN states. Print subsequent transitions of both selectors.
+* Report named button presses and releases with BCM GPIO numbers,
+  including both encoder pushes.
+* Identify each encoder and print signed detents and direction, for example
+  `Volume +1 clockwise` and `Custom Action -1 counterclockwise`.
+
+No device configuration, dispatcher, networking, equipment access or OLED
+dependency. No timed exercises, confirmation tokens or qualification
+framework. Ctrl-C must stop acquisition cleanly and release all GPIO
+resources. Verify by restarting the monitor after exit. An idle high on a
+pulled-up input cannot distinguish a passive open contact from a disconnected
+wire. Actuate every contact and check continuity separately if uncertain.
 
 ## Gates and targeted qualification
 
@@ -405,23 +438,32 @@ missed releases, spontaneous actions, unsafe supply or unstable capture.
    and photos for rollback. Before power check continuity end to end,
    adjacent shorts, ground integrity, resistance between rails and no
    connection to 5 V. Use protected bench power, equipment isolated.
-4. **One assembly, software stages.** Start monitor-only with safe input
-   bias on all contacts. Boot held/released, invalid selector and both
-   modes. Require no launch, synthetic press or transient listener.
-   Check all 13 buttons against labels, bounce, fast repeats and held
-   startup release. With recording peers verify single tap, sustained
+4. **One assembly, software stages.** With the application stopped use
+   the [standalone monitor](#standalone-control-monitor) first. Check
+   initial selector states, every position and transition, all 13 buttons
+   against labels and BCM numbers, bounce, fast repeats and both knobs
+   in both directions. Exit before starting the isolated application.
+   Boot held/released, invalid selector and both modes. Require no launch,
+   synthetic press or transient listener. Verify held startup release.
+   With recording peers verify single tap, sustained
    hold, original release through room change, blank mappings and queue
    refusal. Exercise selector breaks, overlaps, missing rooms and save.
-   Check CONFIG opens once, RUN invalidates, wrong/slow sequences fail,
-   correct handshake captures once without disrupting work. Match frozen
-   sequence to download and verify RUN denies access.
+   Check CONFIG opens once and RUN invalidates. Verify startup on 2 does
+   not count. Reject wrong order, timeout, interrupted CONFIG and simulated
+   entry. Six valid changes within ten seconds should produce one event
+   and one joke, with ordinary selection and ongoing work intact. Verify
+   no capture, persistence or reboot from the event. Independently exercise
+   existing CONFIG capture and downloads without a handshake and confirm
+   RUN denies access.
 5. **Knobs and OLED.** Compare counted clicks each way on both encoders
    (start with 20 slow each, then fast bursts, partial reversals and
    abrupt stops) to raw trace, signed counts and admissions. Require
    exact counts and direction, no phantom movement, gaps or stuck keys.
    Check mute, wrap, empty selection and one Run per push. Confirm actual
    SH1106 at expected address using targeted access, edges of screen,
-   font fit, room header, inversion, rapid replacement, expiry and wake.
+   font fit, room header, inversion and intermediate choices during fast
+   rotation. Verify final choice, 15 s expiry and first-command execution
+   on wake. Evaluate incomplete-action presentation on the panel.
    Inject stalls/errors safely without hot unplugging. Measure input to
    visible feedback p50/p99/max with idle, slow and absent peers, capture
    and CONFIG load. Compare last visible choice to executed choice.
@@ -441,9 +483,8 @@ interruption in 005 rules out assuming safe continuity. Keep it off the
 GPIO bench. Separately qualify power transfer under load, shutdown energy
 margin, storage recovery, thermal behavior and runtime.
 
-**Requested ChatGPT and owner review.** Confirm the provisional map after
-inventory and traced returns, approve binding/dependency choices and
-implementation scope, settle physical mode precedence, invalid-room
-inhibition, frozen capture retrieval and display timing/layout. Require
-David's separate transplant decision after standalone checks and separate
-permission for deployment and live trials. No production changes in 080.
+**Remaining review.** Confirm platform compatibility for the preferred
+libgpiod Python v2 and proposed display dependencies. Review traced returns,
+standalone evidence and the annotated drawing before David’s separate
+transplant decision. Implementation, deployment and live trials require
+separate authorization. No production changes in 080.

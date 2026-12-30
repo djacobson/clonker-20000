@@ -12,7 +12,10 @@ See the [dispatcher contract](../docs/ARCHITECTURE.md#scheduling-and-execution-c
 
 ## DE-002 — Consistent OLED room header
 
-**Deferred to OLED and UI design.** The owner favors the tiny room header above the large message in historical custom-action selection displays. Extend that style to all room-specific command messages through the OLED abstraction where practical. Consider the command's room when the selector has moved. Review exceptions for startup, configuration, global status and errors. Check fit and readability on the physical display.
+**Approved for migration in [080](investigations/080_MAPPING.md).** Use a small
+room heading above large room-specific messages, including Custom Action
+selection. Use the originating room for command feedback. Keep global
+status separate. Check fit and readability on the SH1106.
 
 ## DE-003 — Optional Denon adaptive volume pacing
 
@@ -44,3 +47,8 @@ losing recipes or changing the meaning of their IDs.
 and the Clonker 10000 site. Establish a separate site associated with this
 repository so Linux examples and recipes can evolve independently. Point
 the Clonker 20000 editor there once the site is available.
+
+## DE-007 — Further OLED ideas
+
+**After the Clonker 20000 migration.** Revisit David’s additional OLED
+feature ideas with him then. No additional features enter migration scope.

@@ -112,8 +112,10 @@ operation. Keep full diagnostics enabled through physical qualification.
    David authorizes a single transplant.
 2. After implementation approval, exercise isolated input and display
    paths with replay and bench checks. Transfer once after wiring approval.
-3. Enable groups incrementally in software with equipment isolated.
-   Verify CONFIG access, capture and incomplete feedback under load.
+3. Verify wiring first with the standalone control monitor and the
+   application stopped. Then qualify groups incrementally with equipment
+   isolated. Check the OLED handshake separately from CONFIG access,
+   diagnostic downloads and incomplete feedback under load.
 4. With separate equipment approval, qualify physical gestures and Picture
    Cycle end to end. Use measured rotary results to decide on experiments.
    Battery continuity, shutdown margin and runtime remain a separate track.

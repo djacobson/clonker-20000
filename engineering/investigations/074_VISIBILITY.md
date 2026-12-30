@@ -130,14 +130,13 @@ URLs and private configuration. Peer subnet and Host checks plus Origin
 
 For a trusted LAN accepting that exposure, drop 073’s proposed mandatory
 physical unlock and code exchange. Otherwise require protected access before
-enabling download. Keep physical activation per §5.1.11. The historical
-2→3→2→3→2→3 sequence is an optional way to freeze evidence immediately
-before browser access, without reload or delaying controls. SSH complements
+enabling download. [080](080_MAPPING.md) retires the proposed physical
+capture trigger. The selector event has no diagnostic or access role.
+SSH complements
 this with tmux, mode signals, OS inspection and tunneling. Defer a new signal,
 listener or service. A stalled loop can delay capture.
 
-**Owner choices** include LAN trust and protection, physical trigger and
-OLED feedback, default console coverage, catalog and export conventions,
+**Owner choices** include LAN trust and protection, OLED feedback, default console coverage, catalog and export conventions,
 Denon counters, retention horizon, burst reset and persistence limits,
 and acceptable latency, CPU and memory deltas. These recommendations
 supersede no approved decision.

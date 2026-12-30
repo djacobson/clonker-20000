@@ -165,7 +165,7 @@ local evidence exists but no continuous production record connects it.
    default, mute history and Roku braking choices (DE-001/003/004).
 
 3. **Shared capture and retention.** Use one bounded request path for
-   automatic faults, gesture and optional SSH-triggered loop signal.
+   automatic faults and direct CONFIG requests (updated per D42–D44).
    Keep first incident per burst plus suppression counts and a separate
    latest manual RAM slot. Reserve automatic capacity under manual load.
    Capture failures, uncertainty and unexpected abandonment immediately.
@@ -189,28 +189,11 @@ local evidence exists but no continuous production record connects it.
    No continuous SD writes. Disk full, read-only media or a slow worker
    must leave control and RAM download usable.
 
-4. **Live operator access.** Observe the historical sequence on physical
-   events independently of configured room assignments. Preserve normal
-   selection and captured work. Replace delay/reload with OLED capture
-   status. Do not let software CONFIG synthesize physical presence.
-   SSH can request the same manual snapshot via an audited unused signal
-   using `loop.add_signal_handler` (USR1/2 already switch modes, INT/TERM
-   stop). Register before use. A stalled loop can delay all these triggers.
-
-   Reuse [Visit.allowed/handle/route](../../clonker/admin_web.py) only.
-   Offer the familiar read-only `/api/flight-recorder` attachment and
-   explicit bounded automatic slots, never arbitrary paths or capture on GET.
-   Require active CONFIG, trusted peer network, Host/Origin checks and a
-   short physical unlock for both types. Current GET permits absent Origin.
-   A gesture alone cannot identify the browser. Propose an OLED one-time
-   code exchanged by same-origin POST with attempt limits for a short
-   visit-bound HttpOnly SameSite=Strict session. No secrets in URLs.
-   Recheck visit before sending, revoke on exit, bound size/concurrency
-   and slow writes, disable caching. Allowlist fields before storage.
-   Exclude keys, payloads, URLs, private addresses, raw exceptions and
-   configuration. Plain HTTP still exposes traffic to LAN observers.
-   Restrict to trusted private LAN or require protected access such as an
-   SSH tunnel for sensitive use. No RUN endpoint or additional listener.
+4. **Live operator access.** The original gesture and physical unlock
+   proposals are superseded by [D42–D44](../decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions).
+   Use the [existing CONFIG facilities](../../docs/PLATFORM.md#diagnostic-downloads).
+   The historical Pico sequence above is retained solely as a selector
+   event for playful OLED feedback in Linux.
 
 5. **Consolidated readiness gate.** Add focused deterministic cases with
    each change, then one combined simulated regression using existing
@@ -242,10 +225,8 @@ local evidence exists but no continuous production record connects it.
 * Choose automatic triggers including cancellations, gap-only alerts and
   overflow, burst window, durable slot/byte/write limits and acceptable
   loss window. Is manual persistence ever required?
-* Confirm gesture reuse, normal room changes during entry, OLED priority
-  and duration, and whether engineering signal activation is worthwhile.
-* Confirm the LAN trust boundary, unlock/session policy and whether
-  encrypted retrieval is required. Physical controls and display availability,
+* [080](080_MAPPING.md) resolves gesture reuse independently of diagnostics.
+  D44 governs LAN access. OLED presentation awaits physical evaluation.
   Pi overhead and achievable persistence latency remain unverified.
 
 Static source and prior reports only. No implementation, equipment access,

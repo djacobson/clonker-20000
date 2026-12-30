@@ -3,7 +3,9 @@
 ## 080 — Mapping the Nervous System
 
 [Investigation and provisional transfer sheet](investigations/080_MAPPING.md)
-await ChatGPT review and David’s approval. Both board views confirmed.
+reflect David’s review. He approved the approach and provisional map.
+D42 now preserves the selector gesture for OLED amusement only. Plan the
+standalone monitor first for wiring checks. Both board views confirmed.
 Retain panel controls, WAGOs and SH1106. Retire SERVICE/DEVICE outright.
 Next evidence is the standalone Pi inventory and electrical review.
 No implementation, wiring, deployment or equipment access authorized.
