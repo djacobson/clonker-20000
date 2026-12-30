@@ -37,6 +37,16 @@ Treat these attributes and operation records as read-only.
 | `connect`, `write` | Latest records or `None`. They survive detachment. A fresh connection resets write history. Keep references before replacement. |
 | `received`, `last_receive` | Total bytes read and most recent read time since fresh begin, initially zero and `None`. |
 
+For a detached scalar summary after a turn, read
+`(session.generation, session.writes, session.partial_writes, session.max_send)`.
+Generation identifies a connection attempt across sessions. Totals span
+the session lifetime. Writes count finished attempts including cancellation,
+partials count incomplete nonempty prefixes and max_send is the longest
+individual send in seconds across finished attempts. Inspect `session.failure`
+and `session.close_failure` separately using the
+[catalog](../clonker/system/diagnostic_catalog.py) field order for 9001 and 9002.
+Either is None until observed. A later success keeps this evidence.
+
 Both records expose `started`, `deadline`, `ended` (initially `None`) and `outcome` (`"pending"`, `"complete"`, `"failed"` or `"cancelled"`). Write statistics start with `requested` payload bytes, zero `accepted` bytes, zero send `calls` and zero `longest_send` duration in seconds. These counters stay zero for connect.
 
 **Completion means local byte acceptance.** Even a failed operation can have accepted some or all bytes. Only protocol evidence can confirm remote execution. There is no automatic replay.
@@ -97,7 +107,7 @@ Inherits the full [Session](#session) contract. The constructor selects the poli
 | `"blocking"` | True native blocking. **A call can stall indefinitely, preventing cooperative cancellation, deadline enforcement and other work by the owner.** Readiness can go stale. |
 | Positive `float` ≤ 2147483.647 | CPython waits synchronously on a nonblocking descriptor. Each call's timeout in seconds is capped by any remaining pending budget, including reads during writes. |
 
-Invalid modes (including integer timeouts) raise `ValueError` before admission. Blocking and timeout connects run inside `begin`. Polling is separate from native calls. Even `service(0)` can wait inside one, and `until` cannot interrupt it. Reusable exits restore nonblocking mode, including for transfer. Native timeout or mode change failure retires the stream and propagates the error (including possible `RuntimeError`). If restoration fails after the final send, the write can still show `"complete"`. Note 9001 includes that write record. Secondary close notes (9002) include the exception class and OS error text when available.
+Invalid modes (including integer timeouts) raise `ValueError` before admission. Blocking and timeout connects run inside `begin`. Polling is separate from native calls. Even `service(0)` can wait inside one, and `until` cannot interrupt it. Reusable exits restore nonblocking mode, including for transfer. Native timeout or mode change failure retires the stream and propagates the error (including possible `RuntimeError`). If restoration fails after the final send, the write can still show `"complete"`. Note 9001 includes that write record. Secondary close notes (9002) include the exception class and errno. Notes omit endpoint and OS error text.
 
 ### Runnable loopback examples
 
@@ -257,6 +267,11 @@ async def trial(session):
   cleanup_elapsed and cleanup_error may update later. A complete exchange can
   still have failed cleanup. Never infer native byte acceptance or remote execution.
   A failed send may have taken effect.
+- On the owning loop, `stats = session.statistics()` gives a detached
+  summary. Inspect `stats["failure"]` (9101/9102 field order) alongside
+  `stats["failure_budget"]` (generation, deadline seconds, status at failure).
+  Compare with `stats["cleanup"]` and `stats["fenced"]` for current recovery.
+  The latest retirement can belong to a later operation.
 - The exchange must finish validation **and stream exit** strictly before
   the absolute deadline. `validated_at` is the loop time at that check.
   A late waiter cannot invalidate a timely success. Cancellation still
@@ -394,6 +409,11 @@ A ticket promises no adapter support, transmission or equipment result.
 See [admission evidence](../engineering/investigations/049_TEST_REMOTE.md).
 
 ## Direct WebSockets
+
+On a transport fault, `channel.failure` retains the safe 9201 fields
+from before translation. For example, `channel.failure[3:7]` gives stage,
+kind, original exception class name and numeric code when present.
+Inspect `channel.cleanup` separately after scope exit.
 
 Use `clonker.net.websocket.open_channel(uri, deadline, *, context=None,
 server_hostname=None)` on the application loop. One coroutine owns the

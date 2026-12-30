@@ -18,6 +18,10 @@ from ipaddress import IPv4Address
 
 import httpcore
 
+from clonker.net import evidence
+from clonker.system import diagnostic_catalog as catalog
+from clonker.system.diagnostics import emit
+
 
 class RetirementError(RuntimeError):
     """The generation remains fenced. Inspect last and recovery_required."""
@@ -72,6 +76,7 @@ class Operation:
     overdue: bool = False
     cleanup_started: float = 0
     cleanup_elapsed: float = 0
+    primary: tuple | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,10 +89,10 @@ class Response:
 def _error(exc):
     # Avoid retaining traceback graphs, peer text or request targets.
     cause = exc.__cause__ or exc.__context__
-    detail = type(exc).__name__
+    detail = evidence.kind(exc)
     if cause:
-        detail += " from " + type(cause).__name__
-    return f"{detail} errno={getattr(cause or exc, 'errno', None)}"[:160]
+        detail += " from " + evidence.kind(cause)
+    return f"{detail} errno={evidence.errno(exc)}"[:128]
 
 
 def _check_head(response, limits):
@@ -152,6 +157,9 @@ class Session:
         self._on_retired = on_retired
         self.limits = limits
         self.last = self.last_failure = self.last_retirement = None
+        self.owner_id = evidence.number()
+        self.failure = self.failure_budget = None
+        self.reuses = 0
         self.generation = 0
         self._loop = asyncio.get_running_loop()
         self._busy = self._failed = False
@@ -161,6 +169,20 @@ class Session:
     @property
     def recovery_required(self):
         return self._failed or self._cleanup is not None
+
+    def statistics(self):
+        op = self.last
+        retired = self.last_retirement
+        return dict(owner=self.owner_id, generation=self.generation, reuses=self.reuses,
+                    retained=self._connection is not None, busy=self._busy,
+                    fenced=self.recovery_required, failure=self.failure,
+                    failure_budget=self.failure_budget,
+                    operations=op.number if op else 0, phase=op.phase if op else None,
+                    status=op.status if op else None, elapsed_s=op.elapsed if op else None,
+                    retirement=retired.retirement if retired else None,
+                    cleanup=retired.cleanup if retired else None,
+                    overdue=retired.overdue if retired else False,
+                    cleanup_error=retired.cleanup_error if retired else None)
 
     def _admit(self):
         if self._loop is not asyncio.get_running_loop() or self._busy:
@@ -216,6 +238,10 @@ class Session:
                 writer.exception()
         await self._retiring.aclose()
 
+    def _retirement_event(self, op):
+        emit(catalog.HTTP_RETIREMENT, self.owner_id, op.number, op.generation,
+             op.retirement, op.cleanup, op.cleanup_error or None, op.overdue, op.cleanup_elapsed)
+
     def _settled(self, task):
         self._alarm.cancel()
         op = self._owner
@@ -227,9 +253,11 @@ class Session:
             self.last_failure = op
             self._cleanup = None
             self._failed = True
+            self._retirement_event(op)
             return  # Keep the fence even if the library already reports CLOSED.
         self._retiring = None
         op.cleanup = "closed"
+        self._retirement_event(op)
         self._cleanup = None
         if self._on_retired is not None:
             self._on_retired()  # Signal availability even after autonomous idle expiry.
@@ -284,6 +312,9 @@ class Session:
                     url.origin, keepalive_expiry=self.limits.idle, retries=0)
             self._owner = op
             op.generation = self.generation
+            self.reuses += op.reused
+            emit(catalog.HTTP_START, *evidence.action(), self.owner_id, op.number,
+                 op.generation, op.reused, op.deadline)
             writer = self._loop.create_task(self._exchange(op, method, url, headers, body, discard))
             await asyncio.wait({writer}, timeout=op.deadline - self._loop.time())
             if not writer.done():
@@ -298,15 +329,24 @@ class Session:
             self.last_failure = op
             op.failure_phase = op.phase
             op.error = _error(exc)
-            op.event = 9102 if isinstance(exc, asyncio.CancelledError) else 9101
-            op.outcome = "cancelled" if isinstance(exc, asyncio.CancelledError) else "failed"
+            cancelled = isinstance(exc, asyncio.CancelledError)
+            event = catalog.HTTP_CANCELLED if cancelled else catalog.HTTP_EXCHANGE_FAILED
+            op.event = event.number
+            op.outcome = "cancelled" if cancelled else "failed"
+            reason = op.outcome
             if self._connection:
-                reason = op.outcome
                 # Snapshot before retirement can yield. Never wait for a reply
                 # after cancellation or mistake a parsed head for completion.
-                if (isinstance(exc, asyncio.CancelledError) and writer is not None
+                if (cancelled and writer is not None
                         and writer.done() and not writer.cancelled() and writer.exception() is None):
                     op.outcome = "complete"
+            delivery = ("response" if op.outcome == "complete" else
+                        "uncertain" if op.possible_send else "unsent")
+            primary = op.primary or (op.failure_phase, evidence.kind(exc), evidence.errno(exc))
+            self.failure = (*evidence.action(), self.owner_id, op.number, *primary, delivery)
+            self.failure_budget = op.generation, op.deadline, op.status
+            emit(event, *self.failure)
+            if self._connection:
                 self._retire(reason, writer)
                 try:
                     await self._observe(self.limits.cleanup)
@@ -318,6 +358,8 @@ class Session:
             return result
         finally:
             op.elapsed = self._loop.time() - start
+            emit(catalog.HTTP_RESULT, *evidence.action(), self.owner_id, op.number,
+                 op.generation, op.outcome, op.status, op.elapsed)
             self._busy = False
 
     def _stale(self):
@@ -334,6 +376,12 @@ class Session:
             if "response_closed" not in name:
                 op.trace = name
                 op.phase = name.split(".")[1]
+            # A failed send may be followed by response processing or stream
+            # cleanup. Preserve the first native failure without retaining exc.
+            if name.endswith(".failed") and op.primary is None:
+                error = info.get("exception")
+                if isinstance(error, Exception):
+                    op.primary = op.phase, evidence.kind(error), evidence.errno(error)
             if ".send_request_" in name:
                 if name.endswith(".started") and self._loop.time() >= op.deadline:
                     raise TimeoutError("HTTP deadline before send")

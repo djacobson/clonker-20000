@@ -22,6 +22,10 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketExce
 from websockets.protocol import State
 from websockets.uri import parse_uri
 
+from clonker.net import evidence
+from clonker.system import diagnostic_catalog as catalog
+from clonker.system.diagnostics import emit
+
 
 class Failure(Exception):
     def __init__(self, stage, kind, code=None):
@@ -39,7 +43,7 @@ _silent = logging.Logger(__name__)
 _silent.disabled = True
 
 
-async def _bounded(stage, deadline, operation, *args):
+async def _bounded(channel, stage, deadline, operation, *args):
     if not math.isfinite(deadline):
         raise ValueError("Expected finite deadline")
     try:
@@ -47,20 +51,26 @@ async def _bounded(stage, deadline, operation, *args):
             raise TimeoutError
         async with asyncio.timeout_at(deadline):
             return await operation(*args)
-    except TimeoutError:
-        raise Failure(stage, "timeout") from None
-    except ssl.SSLCertVerificationError as exc:
-        raise Failure(stage, "certificate", exc.verify_code) from None
-    except ssl.SSLError as exc:
-        raise Failure(stage, "tls", exc.errno) from None
-    except InvalidStatus as exc:
-        raise Failure(stage, "upgrade", exc.response.status_code) from None
-    except ConnectionClosed as exc:
-        raise Failure(stage, "closed", exc.rcvd.code if exc.rcvd else 1006) from None
-    except OSError as exc:
-        raise Failure(stage, "io", exc.errno) from None
-    except WebSocketException:
-        raise Failure(stage, "protocol") from None
+    except (OSError, WebSocketException) as exc:
+        if isinstance(exc, TimeoutError):
+            failure = Failure(stage, "timeout")
+        elif isinstance(exc, ssl.SSLCertVerificationError):
+            failure = Failure(stage, "certificate", exc.verify_code)
+        elif isinstance(exc, ssl.SSLError):
+            failure = Failure(stage, "tls", exc.errno)
+        elif isinstance(exc, InvalidStatus):
+            failure = Failure(stage, "upgrade", exc.response.status_code)
+        elif isinstance(exc, ConnectionClosed):
+            failure = Failure(stage, "closed", int(exc.rcvd.code) if exc.rcvd else 1006)
+        elif isinstance(exc, OSError):
+            failure = Failure(stage, "io", evidence.errno(exc))
+        else:
+            failure = Failure(stage, "protocol")
+        channel.failure = (*evidence.action(), channel.number, stage, failure.kind,
+                           evidence.kind(exc), failure.code, deadline)
+        failure.fingerprint = channel.failure
+        emit(catalog.WS_FAILED, *channel.failure)
+        raise failure from None
 
 
 class Cleanup(Enum):
@@ -72,6 +82,8 @@ class Cleanup(Enum):
 
 class Channel:
     def __init__(self, connection):
+        self.number = evidence.number()
+        self.failure = None
         self._ws = connection
         self._cleanup = Cleanup.PENDING
 
@@ -97,10 +109,10 @@ class Channel:
     async def send(self, message, deadline):
         if not isinstance(message, (str, bytes)):
             raise TypeError("Expected text or bytes")
-        await _bounded("send", deadline, self._ws.send, message)
+        await _bounded(self, "send", deadline, self._ws.send, message)
 
     async def receive(self, deadline):
-        return await _bounded("receive", deadline, self._ws.recv)
+        return await _bounded(self, "receive", deadline, self._ws.recv)
 
 
 async def _close(ws):
@@ -159,7 +171,12 @@ async def _retire(channel, operation):
         channel._cleanup = worker.result()
     if channel.cleanup is Cleanup.UNRESOLVED or channel._ws.state is not State.CLOSED:
         channel._cleanup = Cleanup.UNRESOLVED
-        logging.getLogger(__name__).warning("WebSocket close unresolved")
+    if channel.cleanup is Cleanup.RETIRED:
+        code = channel.close_code
+        emit(catalog.WS_CLOSE, channel.number, channel.cleanup.value,
+             int(code) if isinstance(code, int) else None)
+    elif channel.cleanup is Cleanup.UNRESOLVED:
+        emit(catalog.WS_WARNING, "unresolved", channel.number)
     if interrupted:
         raise asyncio.CancelledError
 
@@ -186,28 +203,33 @@ async def open_channel(uri, deadline, *, context=None, server_hostname=None):
     opening = _Direct(uri, proxy=None, compression=None, ping_interval=None,
                       logger=_silent, open_timeout=None, close_timeout=.4,
                       max_size=8192, max_queue=4, write_limit=8192, **options)
+    channel = Channel(None)
+    started = asyncio.get_running_loop().time()
     try:
-        ws = await _bounded("open", deadline, lambda: opening)
+        ws = await _bounded(channel, "open", deadline, lambda: opening)
     except BaseException as error:
         # websockets 16 aborts failed HTTP handshakes without waiting for
         # connection_lost. No protocol exists yet on a failed TCP/TLS dial.
         if hasattr(opening, "connection"):
-            channel = Channel(opening.connection)
+            channel._ws = opening.connection
             error.channel = channel
             try:
                 await _retire(channel, _aborted(opening.connection))
+                if channel.cleanup is Cleanup.ABORTED:
+                    emit(catalog.WS_CLOSE, channel.number, channel.cleanup.value, None)
             except asyncio.CancelledError as interrupted:
                 interrupted.channel = channel
                 raise
         raise
 
-    channel = Channel(ws)
+    channel._ws = ws
+    emit(catalog.WS_OPEN, *evidence.action(), channel.number, asyncio.get_running_loop().time() - started)
     try:
         yield channel
     finally:
         primary = sys.exception()
         await _retire(channel, _close(ws))
         if channel.cleanup is Cleanup.ABORTED:
-            logging.getLogger(__name__).warning("WebSocket close aborted")
+            emit(catalog.WS_WARNING, "aborted", channel.number)
         if channel.cleanup is not Cleanup.RETIRED and primary is None:
             raise Failure("close", channel.cleanup.value, ws.close_code)

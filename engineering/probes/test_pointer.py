@@ -4,6 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import threading
 import unittest
+from .catalog_capture import capture
 from unittest.mock import patch
 
 from websockets.asyncio.server import serve
@@ -305,7 +306,7 @@ class Discovery(Certificates, unittest.IsolatedAsyncioTestCase):
 
         async with self.setup_peer() as (peer, session):
             peer.decision = "approve"
-            with patch.object(websocket, "_close", unresolved), self.assertLogs(websocket.__name__) as logs:
+            with patch.object(websocket, "_close", unresolved), capture("net.websocket") as logs:
                 with self.assertRaisesRegex(RuntimeError, "primary"):
                     async with session.child(end()):
                         raise RuntimeError("primary")

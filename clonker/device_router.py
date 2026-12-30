@@ -18,7 +18,7 @@ from clonker.actions import Outcome, Policy, Result
 from clonker.device_config import Toggle
 from clonker.devices import denon, lg_webos, roku
 from clonker.devices.denon_async import Receiver
-from clonker.net import http, wake_on_lan
+from clonker.net import evidence, http, wake_on_lan
 from clonker.system import diagnostic_catalog as events
 from clonker.system.diagnostics import emit
 
@@ -136,6 +136,12 @@ class DeviceRouter:
             for key, command in _commands(room) if command.configured
         }
 
+    def statistics(self, component):
+        if component == "lg":
+            return tuple(dict(owner=self._owner_ids[o], **o.statistics()) for o in self._lg.values())
+        owners = {"denon": self._receivers, "http": self._http, "roku": self._roku}
+        return tuple(o.statistics() for o in owners[component].values() if o)
+
     def begin_pairing(self, dispatcher, endpoint):
         host, _ = lg_webos.destination(endpoint)
         if self._closed or self._pairing is not None:
@@ -210,6 +216,11 @@ class DeviceRouter:
                       session=self._http[endpoint],
                       target=data["path"].encode("utf-8", "surrogatepass"))
 
+    def observe_volume(self, command, admitted):
+        route = self._routes.get(id(command))
+        if route and route.receiver and route.native in ("MVUP", "MVDOWN"):
+            route.receiver.observe(route.native, admitted)
+
     def button_target(self, command):
         route = self._routes.get(id(command))
         if route and route.owner and route.native in roku.BUTTONS:
@@ -234,6 +245,13 @@ class DeviceRouter:
         invocation = getattr(operation.ticket, "invocation", None)
         step = operation.step if operation.step is not None else 0
         emit(events.ROUTE, invocation, step)
+        token = evidence.bind(invocation, step)
+        try:
+            return await self._execute(operation, invocation, step)
+        finally:
+            evidence.reset(token)
+
+    async def _execute(self, operation, invocation, step):
         if self._closed:
             raise RuntimeError("Router closed")
         command = operation.command

@@ -12,6 +12,10 @@ Only complete 2xx replies acknowledge keys. They cannot prove physical state.
 import asyncio
 from dataclasses import dataclass
 
+from clonker.net import evidence
+from clonker.system import diagnostic_catalog as catalog
+from clonker.system.diagnostics import emit
+
 from clonker.actions import Outcome, Result
 from clonker.net.http import RetirementError, Session
 
@@ -100,6 +104,13 @@ class Roku:
         self.last_release = self.last_failure = None
         self.unknown = set()
 
+    def statistics(self):
+        return dict(owner=self.session.owner_id, starts=self.starts, extensions=self.extensions,
+                    reversals=self.reversals, releases=self.attempts, unknown=len(self.unknown),
+                    volume=self.volume is not None, button=self.button is not None,
+                    release_pending=bool(self._worker),
+                    last_failure=self.last_failure[1].outcome.name if self.last_failure else None)
+
     def _next(self):
         if not self.volume:
             return self.button
@@ -147,6 +158,8 @@ class Roku:
         self.attempts += 1
         self.last_release = (hold.key, hold.attempts, hold.due, self._now() - hold.due)
         result = await self._request(self.session, "POST", b"/keyup/" + hold.key.encode())
+        emit(catalog.ROKU_RELEASE, getattr(self.session, "owner_id", None),
+             hold.attempts, self.last_release[-1], result.outcome.name)
         if result.outcome is not Outcome.ACCEPTED:
             self.last_failure = (self.last_release, result)
             if hold.attempts <= len(RETRIES):

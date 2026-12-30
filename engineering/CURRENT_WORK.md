@@ -1,20 +1,20 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 076 — Connecting the Nervous System
+## 077 — Fingerprinting the Gremlins
 
-[Application evidence and synthetic Picture Cycle](investigations/076_ACTION_HISTORY.md)
-on `assignment-076` for ChatGPT and owner review. Based on merged
-[075](investigations/075_FOUNDATION.md) at `6051212` (PR #80).
+[Transport evidence and controlled histories](investigations/077_FINGERPRINTS.md)
+on `assignment-077` for ChatGPT and owner review. Based on merged
+[076](investigations/076_ACTION_HISTORY.md) at `c4f4a58` (PR #81).
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-guide the work. Invocation tickets, admission and execution history,
-terminal summaries, application log migration and a current graph provider
-are implemented. Local controlled and loopback evidence only. No deployment,
+guide the work. Transport owners capture primary failures and separate
+cleanup, recovery and background work. Denon aggregates and current graph
+providers are in place. Offline and loopback evidence only. No deployment,
 equipment access or Pi qualification.
 
-Next connect transport-native failure and recovery evidence to the operation
-ticket and step. Denon aggregates, incident retention, CONFIG retrieval,
-physical activation and OLED feedback remain open. Keep the production
-observability gate and [074 measurement plan](investigations/074_VISIBILITY.md#measure-before-acceptance).
+Next address incident retention, combined report generation and CONFIG
+retrieval. Physical activation, OLED feedback and persistence remain open.
+Keep the production observability gate and
+[074 measurement plan](investigations/074_VISIBILITY.md#measure-before-acceptance).
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
@@ -71,5 +71,5 @@ Retain the [original uncertain interruption](investigations/041_CANCELLATION.md)
 
 Preserve qualified defaults. Roku volume selection awaits physical encoder
 evaluation. Repeat gesture boundaries, room changes and saturation with
-physical controls. Revisit aggregate Denon diagnostics with the owner
-during Flight Recorder work.
+physical controls. Evaluate Denon spacing and reversals with
+physical input during later qualification.

@@ -22,6 +22,10 @@ import re
 import ssl
 import sys
 
+from clonker.net import evidence
+from clonker.system import diagnostic_catalog as catalog
+from clonker.system.diagnostics import emit
+
 from clonker.net.websocket import (
     Cleanup, Failure, _RETIRE_LIMIT, _collect, _wait_retirement, open_channel,
 )
@@ -200,7 +204,16 @@ async def _connection(endpoint, key, waiting=None, progress=None, owner=None):
     async with _owned(owner, "parent", uri, deadline, options) as channel:
         if progress:
             progress("TLS verified. WSS connected." if secure else "WS connected.")
-        acquired = await _register(channel, rid, secure, key, deadline, waiting, progress)
+        emit(catalog.LG_CHANNEL, "parent", rid, channel.number)
+        try:
+            acquired = await _register(channel, rid, secure, key, deadline, waiting, progress)
+        except RegistrationError as error:
+            if owner is not None:
+                owner.registration_failure = (
+                    *evidence.action(), rid, "registration", "not started",
+                    evidence.kind(error), None, deadline)
+                emit(catalog.LG_PRIMARY, *owner.registration_failure)
+            raise
         yield channel, rid, acquired
     # A pairing key is provisional until both the peer and TCP close cleanly.
     if key is None and not channel.closed_normally:
@@ -223,8 +236,13 @@ async def _owned(owner, role, uri, deadline, options):
             yield channel
     finally:
         if channel is None:
-            channel = getattr(sys.exception(), "channel", None)
+            error = sys.exception()
+            channel = getattr(error, "channel", None)
+            if owner is not None and isinstance(error, Failure) and hasattr(error, "fingerprint"):
+                owner.transport_failure = error.fingerprint
         if owner is not None and channel is not None:
+            if channel.failure:
+                owner.transport_failure = channel.failure
             owner.cleanup[role] = channel.cleanup
             if channel.cleanup not in (Cleanup.RETIRED, Cleanup.ABORTED):
                 owner._unresolved[role] = channel
@@ -248,6 +266,8 @@ class Ownership:
     """Retain cleanup evidence even when cancellation masks a close failure."""
 
     def __init__(self):
+        self.failure = self.transport_failure = None
+        self.registration_failure = self.reader_failure = None
         self.cleanup = {}
         self._unresolved = {}
 
@@ -290,12 +310,14 @@ class Adapter(Ownership):
         finally:
             self._busy = False
 
-    async def _serve(self, deadline, ready):
+    async def _serve(self, deadline, ready, action):
+        evidence.bind(*action)
         try:
             async with self.registered() as channel:
                 if ready.cancelled():
                     return
                 session = _Session(self, channel, self.generation, self._device.endpoint, deadline)
+                evidence.bind(None, None)  # Reader lifetime is independent of setup.
                 ready.set_result(session)
                 try:
                     await session.read()
@@ -316,7 +338,7 @@ class Adapter(Ownership):
     @asynccontextmanager
     async def _scope(self, deadline, *, retained=False):
         ready = asyncio.get_running_loop().create_future()
-        task = asyncio.create_task(self._serve(deadline, ready))
+        task = asyncio.create_task(self._serve(deadline, ready, evidence.action()))
         # Also retrieve a late failure if the session exits before this task.
         task.add_done_callback(_collect)
         try:
@@ -353,6 +375,14 @@ class Transmission:
     outcome = "not started"
     stage = "registration"
     generation = request_id = None
+    failure = None
+
+    def fingerprint(self, owner, error, deadline):
+        if self.failure is None:
+            code = error.code if isinstance(error, Failure) else evidence.errno(error)
+            self.failure = owner.failure = (*evidence.action(), self.generation, self.stage,
+                                            self.outcome, evidence.kind(error), code, deadline)
+            emit(catalog.LG_PRIMARY, *self.failure)
 
 
 class SessionError(Exception):
@@ -486,15 +516,22 @@ class _Session:
         if not self.active or not self._channel.is_open:
             raise SessionError("Parent retired")
 
+    def _invalid_message(self, cause):
+        self.owner.reader_failure = (None, None, self.generation, "parent read",
+                                     None, cause, None, self.deadline)
+        emit(catalog.LG_PRIMARY, *self.owner.reader_failure)
+
     async def read(self):
         try:
             while self.active:
                 raw = await self._channel.receive(self.deadline)
                 self.parent_activity = asyncio.get_running_loop().time()
                 if not isinstance(raw, str):
+                    self._invalid_message("binary")
                     break
                 msg = json.loads(raw, object_pairs_hook=_unique, parse_constant=_invalid_constant)
                 if not isinstance(msg, dict):
+                    self._invalid_message("non-object")
                     break
                 rid = msg.get("id")
                 ticket = self.pending.get(rid) if isinstance(rid, str) else None
@@ -511,8 +548,10 @@ class _Session:
         except asyncio.CancelledError:
             if self.active:
                 raise
-        except (Failure, ValueError, RecursionError):
-            pass
+        except Failure:
+            pass  # The channel already recorded the native cause.
+        except (ValueError, RecursionError) as error:
+            self._invalid_message(evidence.kind(error))
         finally:
             self.invalidate()
 
@@ -553,7 +592,9 @@ class _Session:
                         self.parent_activity = asyncio.get_running_loop().time()
                         if uri != _POINTER:
                             self.last_use = self.parent_activity
-                    except BaseException:
+                    except BaseException as error:
+                        if receipt is not None:
+                            receipt.fingerprint(self.owner, error, deadline)
                         # Transmission uncertain. Fence this parent before unlocking.
                         self.invalidate()
                         raise
@@ -598,19 +639,22 @@ class _Session:
                 raise SessionError("Pointer retired")
             async with _owned(self.owner, "pointer", uri, deadline, options) as child:
                 self.check(deadline)
+                emit(catalog.LG_CHANNEL, "pointer", self.generation, child.number)
                 if self.attempt != attempt or not child.is_open:
                     raise SessionError("Pointer retired")
                 yield child
         finally:
             self.attempt = None
 
-    async def _maintain(self, ready, deadline):
+    async def _maintain(self, ready, deadline, action):
         """Own the child scope from discovery through the last local write."""
+        evidence.bind(*action)
         try:
             async with self._child(deadline, ready) as child:
                 if ready.cancelled():
                     return
                 self.pointer = child
+                evidence.bind(None, None)
                 ready.set_result(child)
                 try:
                     while self.active:
@@ -645,7 +689,8 @@ class _Session:
         # The caller holds the fair writer through setup. The child task
         # borrows that admission for discovery and owns all child reads.
         ready = asyncio.get_running_loop().create_future()
-        worker = self.maintenance = asyncio.create_task(self._maintain(ready, deadline))
+        worker = self.maintenance = asyncio.create_task(
+            self._maintain(ready, deadline, evidence.action()))
         worker.add_done_callback(self._collected)
         try:
             child = await asyncio.shield(ready)
@@ -690,7 +735,8 @@ class _Session:
                     self.last_use = self.pointer_activity = asyncio.get_running_loop().time()
                     receipt.outcome = "local"
                     return receipt
-                except BaseException:
+                except BaseException as error:
+                    receipt.fingerprint(self.owner, error, deadline)
                     finished.set()
                     self.sending = None
                     await self._stop_child()
@@ -708,9 +754,40 @@ class Commands:
         self._stack = AsyncExitStack()
         self._session = None
 
+    def statistics(self):
+        s = self._session
+        return dict(generation=self.adapter.generation, active=bool(s and s.active),
+                    pending=len(s.pending) if s else 0, pointer=bool(s and s.pointer),
+                    ignored=s.ignored if s else 0, unsolicited=s.unsolicited if s else 0,
+                    maintenance_failures=s.maintenance_failures if s else 0,
+                    last_use_s=s.last_use if s else None, failure=self.adapter.failure,
+                    parent_activity_s=s.parent_activity if s else None,
+                    pointer_activity_s=s.pointer_activity if s else None,
+                    transport_failure=self.adapter.transport_failure,
+                    registration_failure=self.adapter.registration_failure,
+                    reader_failure=self.adapter.reader_failure,
+                    unresolved=self.adapter.unresolved,
+                    cleanup={k: v.value for k, v in self.adapter.cleanup.items()})
+
     async def execute(self, data, receipt):
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + SETUP
+        started = loop.time()
+        deadline = started + SETUP
+        reused = self._session is not None and self._session.active
+        pointer_reused = bool(reused and data["kind"] == "pointer"
+                              and self._session.pointer and self._session.pointer.is_open)
+        try:
+            await self._execute(data, receipt, deadline)
+        except BaseException as error:
+            if not isinstance(error, RegistrationError):
+                receipt.fingerprint(self.adapter, error, deadline)
+            raise
+        finally:
+            emit(catalog.LG_COMMAND, *evidence.action(), receipt.generation, reused,
+                 pointer_reused,
+                 receipt.outcome, loop.time() - started)
+
+    async def _execute(self, data, receipt, deadline):
         async with asyncio.timeout_at(deadline):
             if self._session is None or not self._session.active:
                 await self.close()

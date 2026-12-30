@@ -98,7 +98,9 @@ class Transport(unittest.TestCase):
                 with self.assertRaises(ConnectionResetError) as caught:
                     c.service(monotonic() + 1)
             assert [n[:4] for n in caught.exception.__notes__] == ["9001", "9002"]
-            assert "cleanup=OSError 'injected'" in caught.exception.__notes__[1]
+            assert "cleanup=OSError" in caught.exception.__notes__[1]
+            assert "injected" not in str(caught.exception.__notes__)
+            assert "127.0.0.1" not in str(caught.exception.__notes__)
             assert c.endpoint is None
 
     def test_pending(self):

@@ -33,14 +33,22 @@ CONTROL_PHASE = Definition(20004, "CONTROL_PHASE", "main", DEBUG,
                            ("phase",), "Control phase=%s")
 
 # Existing native notes. Their operation objects still own the details.
-TCP_OPERATION_FAILED = Definition(9001, "TCP_OPERATION_FAILED", "net.tcp", ERROR,
-                                  (), "TCP setup, service or deadline failure")
-TCP_CLOSE_FAILED = Definition(9002, "TCP_CLOSE_FAILED", "net.tcp", ERROR,
-                              (), "TCP close attempt failed")
-HTTP_EXCHANGE_FAILED = Definition(9101, "HTTP_EXCHANGE_FAILED", "net.http", ERROR,
-                                  (), "HTTP exchange failed")
-HTTP_CANCELLED = Definition(9102, "HTTP_CANCELLED", "net.http", INFO,
-                            (), "HTTP exchange cancelled")
+TCP_OPERATION_FAILED = Definition(
+    9001, "TCP_OPERATION_FAILED", "net.tcp", ERROR,
+    ("invocation", "step", "generation", "phase", "exception", "errno", "deadline_s", "delivery"),
+    "TCP setup, service or deadline failure invocation=%s step=%s generation=%s phase=%s exception=%s errno=%s deadline_s=%s delivery=%s")
+TCP_CLOSE_FAILED = Definition(
+    9002, "TCP_CLOSE_FAILED", "net.tcp", ERROR,
+    ("generation", "exception", "errno"),
+    "TCP close attempt failed generation=%s exception=%s errno=%s")
+HTTP_EXCHANGE_FAILED = Definition(
+    9101, "HTTP_EXCHANGE_FAILED", "net.http", ERROR,
+    ("invocation", "step", "owner", "operation", "phase", "exception", "errno", "delivery"),
+    "HTTP exchange failed invocation=%s step=%s owner=%s operation=%s phase=%s exception=%s errno=%s delivery=%s")
+HTTP_CANCELLED = Definition(
+    9102, "HTTP_CANCELLED", "net.http", INFO,
+    ("invocation", "step", "owner", "operation", "phase", "exception", "errno", "delivery"),
+    "HTTP exchange cancelled invocation=%s step=%s owner=%s operation=%s phase=%s exception=%s errno=%s delivery=%s")
 
 # Invocation and execution. Steps and interrupted positions are zero based.
 ACTION_REQUEST = Definition(
@@ -219,7 +227,83 @@ CONSOLE_UNAVAILABLE = Definition(
     ("cause",),
     "Diagnostic console unavailable (%s)")
 
+TCP_CONNECTED = Definition(
+    9003, "TCP_CONNECTED", "net.tcp", DEBUG,
+    ("invocation", "step", "owner", "generation", "elapsed_s"),
+    "TCP connected invocation=%s step=%s owner=%s generation=%s elapsed_s=%s")
+TCP_WRITE = Definition(
+    9004, "TCP_WRITE", "net.tcp", DEBUG,
+    ("invocation", "step", "generation", "reused", "accepted", "requested", "outcome", "elapsed_s"),
+    "TCP write invocation=%s step=%s generation=%s reused=%s accepted=%s requested=%s outcome=%s elapsed_s=%s")
+TCP_RETIRED = Definition(
+    9005, "TCP_RETIRED", "net.tcp", DEBUG,
+    ("generation", "received"),
+    "TCP retired generation=%s received=%s")
+HTTP_RESULT = Definition(
+    9103, "HTTP_RESULT", "net.http", DEBUG,
+    ("invocation", "step", "owner", "operation", "generation", "outcome", "status", "elapsed_s"),
+    "HTTP result invocation=%s step=%s owner=%s operation=%s generation=%s outcome=%s status=%s elapsed_s=%s")
+HTTP_RETIREMENT = Definition(
+    9104, "HTTP_RETIREMENT", "net.http", DEBUG,
+    ("owner", "operation", "generation", "reason", "cleanup", "error", "overdue", "elapsed_s"),
+    "HTTP retirement owner=%s operation=%s generation=%s reason=%s cleanup=%s error=%s overdue=%s elapsed_s=%s")
+HTTP_START = Definition(
+    9105, "HTTP_START", "net.http", DEBUG,
+    ("invocation", "step", "owner", "operation", "generation", "reused", "deadline_s"),
+    "HTTP exchange invocation=%s step=%s owner=%s operation=%s generation=%s reused=%s deadline_s=%s")
+WS_FAILED = Definition(
+    9201, "WS_FAILED", "net.websocket", DEBUG,
+    ("invocation", "step", "channel", "stage", "kind", "exception", "code", "deadline_s"),
+    "WebSocket failure invocation=%s step=%s channel=%s stage=%s kind=%s exception=%s code=%s deadline_s=%s")
+WS_OPEN = Definition(
+    9202, "WS_OPEN", "net.websocket", DEBUG,
+    ("invocation", "step", "channel", "elapsed_s"),
+    "WebSocket open invocation=%s step=%s channel=%s elapsed_s=%s")
+WS_CLOSE = Definition(
+    9203, "WS_CLOSE", "net.websocket", DEBUG,
+    ("channel", "state", "code"),
+    "WebSocket close channel=%s state=%s code=%s")
+WS_WARNING = Definition(
+    9204, "WS_WARNING", "net.websocket", WARNING,
+    ("state", "channel"),
+    "WebSocket close %s channel=%s")
+LG_CHANNEL = Definition(
+    9301, "LG_CHANNEL", "devices.lg_webos", DEBUG,
+    ("role", "generation", "channel"),
+    "LG channel role=%s generation=%s channel=%s")
+LG_COMMAND = Definition(
+    9302, "LG_COMMAND", "devices.lg_webos", DEBUG,
+    ("invocation", "step", "generation", "reused", "pointer_reused", "delivery", "elapsed_s"),
+    "LG command invocation=%s step=%s generation=%s reused=%s pointer_reused=%s delivery=%s elapsed_s=%s")
+LG_PRIMARY = Definition(
+    9303, "LG_PRIMARY", "devices.lg_webos", DEBUG,
+    ("invocation", "step", "generation", "stage", "delivery", "exception", "code", "deadline_s"),
+    "LG failure invocation=%s step=%s generation=%s stage=%s delivery=%s exception=%s code=%s deadline_s=%s")
+ROKU_RELEASE = Definition(
+    9304, "ROKU_RELEASE", "devices.roku", DEBUG,
+    ("owner", "attempt", "late_s", "outcome"),
+    "Roku release owner=%s attempt=%s late_s=%s outcome=%s")
+DENON_FAILED = Definition(
+    9305, "DENON_FAILED", "devices.denon_async", DEBUG,
+    ("invocation", "step", "generation", "exception", "delivery", "deadline_s"),
+    "Denon interrupted invocation=%s step=%s generation=%s exception=%s delivery=%s deadline_s=%s")
+
 DEFINITIONS = (
+    TCP_CONNECTED,
+    TCP_WRITE,
+    TCP_RETIRED,
+    HTTP_RESULT,
+    HTTP_RETIREMENT,
+    HTTP_START,
+    WS_FAILED,
+    WS_OPEN,
+    WS_CLOSE,
+    WS_WARNING,
+    LG_CHANNEL,
+    LG_COMMAND,
+    LG_PRIMARY,
+    ROKU_RELEASE,
+    DENON_FAILED,
     MODE_REQUESTED,
     MODE_ACTIVE,
     SHUTDOWN_REQUESTED,

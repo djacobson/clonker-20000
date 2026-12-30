@@ -12,6 +12,7 @@ from websockets.asyncio.server import serve
 from clonker import admin_web, device_config, main
 from clonker.devices import lg_webos as lg
 from clonker.net.websocket import Failure, open_channel
+from .catalog_capture import capture
 from .den_tls import owners
 from .qualify_033 import recipe
 from .qualify_046 import until
@@ -338,8 +339,7 @@ class Session(Certificates, unittest.IsolatedAsyncioTestCase):
 
         for decision, expected in (("approve", Failure), ("refuse", lg.Rejected)):
             async with Peer(decision).run() as peer:
-                with patch.object(ClientConnection, "close", stuck_close), self.assertLogs(
-                        "clonker.net.websocket", level="WARNING") as logs:
+                with patch.object(ClientConnection, "close", stuck_close), capture("net.websocket") as logs:
                     with self.assertRaises(expected) as caught:
                         await lg.pair(address(peer), lambda end: None)
                 self.assertIn("close aborted", logs.output[0])

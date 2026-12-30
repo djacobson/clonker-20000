@@ -10,6 +10,7 @@ from clonker.actions import Outcome
 from clonker.controls import Controls
 from clonker.devices import lg_webos as lg
 from clonker.net.websocket import Channel
+from clonker.system import diagnostics, diagnostic_catalog as events
 from .qualify_033 import recipe
 from .qualify_036 import DIRECT
 from .qualify_046 import until
@@ -190,6 +191,8 @@ class Application(Certificates, RemoteFixture):
         self.assertFalse(self.sun.targets)
 
     async def test_idle_loss(self):
+        ring = diagnostics.FlightRecorder()
+        self.enterContext(patch.object(diagnostics, "recorder", ring))
         await self.start()
         await self.action(room=SUN)
         await self.button(self.sun)
@@ -200,6 +203,15 @@ class Application(Certificates, RemoteFixture):
         await self.action(room=SUN)
         await self.button(self.sun)
         self.assertEqual(self.sun.registrations, 2)
+        opened = [r.args for r in ring.snapshot() if r.number == events.WS_OPEN.number]
+        self.assertEqual(len(opened), 4)
+        self.assertIsNotNone(opened[0][0])
+        self.assertEqual(opened[0][:2], opened[1][:2])
+        self.assertNotEqual(opened[0][0], opened[2][0])
+        self.assertTrue(any(r.number == events.WS_FAILED.number and r.args[:2] == (None, None)
+                            and r.args[2] == opened[0][2] and r.args[6] == 1011
+                            for r in ring.snapshot()))
+        self.assertEqual(ring.rejected, 0)
 
     async def test_failed_save_then_delayed_replacement(self):
         await self.start()

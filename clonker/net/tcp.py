@@ -16,6 +16,10 @@ from dataclasses import dataclass
 from enum import IntEnum
 from time import monotonic
 
+from clonker.net import evidence
+from clonker.system import diagnostic_catalog as catalog
+from clonker.system.diagnostics import emit
+
 
 class Diagnostic(IntEnum):
     """TCP error catalog. Permanent IDs shared with probe 009."""
@@ -58,6 +62,12 @@ class Session:
     """
 
     def __init__(self):
+        self.owner_id = evidence.number()
+        self.generation = 0
+        self.connections = self.writes = self.partial_writes = 0
+        self.short_sends = self.close_failures = 0
+        self.max_send = 0.0
+        self.failure = self.close_failure = None
         self._sock = None
         self.endpoint = None
         self.connect = self.write = None
@@ -119,6 +129,7 @@ class Session:
             return self.connect
         self.retire()
         self.endpoint = (host, port)
+        self.generation = evidence.number()
         self.connect = Operation(monotonic(), deadline)
         self.write = self.last_receive = None
         self.received = 0
@@ -131,11 +142,25 @@ class Session:
                 raise OSError(code, os.strerror(code))
             self._check()
             if not code:
-                self.connect.finish("complete")
+                self._connected()
             return self.connect
         except BaseException as error:
             self._fail(error, "connect")
             raise
+
+    def _connected(self):
+        self.connect.finish("complete")
+        self.connections += 1
+        emit(catalog.TCP_CONNECTED, *evidence.action(), self.owner_id, self.generation,
+             self.connect.ended - self.connect.started)
+
+    def _record_write(self):
+        op = self.write
+        self.writes += 1
+        self.partial_writes += 0 < op.accepted < op.requested
+        self.max_send = max(self.max_send, op.longest_send)
+        emit(catalog.TCP_WRITE, *self._write_action, self.generation, self._reused,
+             op.accepted, op.requested, op.outcome, op.ended - op.started)
 
     def _require_idle(self):
         if not self.connected or self.pending:
@@ -150,6 +175,9 @@ class Session:
         now = monotonic()
         if deadline <= now:
             raise TimeoutError("expired write request")
+        # Cleanup can cancel this write after the router leaves its action.
+        self._write_action = evidence.action()
+        self._reused = self.write is not None
         self.write = Operation(now, deadline, len(data))
         self._data = memoryview(data)
         return self.write
@@ -192,7 +220,7 @@ class Session:
                 if not mask & select.POLLOUT:
                     raise ConnectionError("unexpected connect event")
                 self._check()
-                self.connect.finish("complete")
+                self._connected()
                 return None
 
             chunk = None
@@ -236,10 +264,13 @@ class Session:
             raise ConnectionError("zero send")
         if count:
             op.accepted += count
+            if op.accepted < op.requested:
+                self.short_sends += 1
         self._check()
         if op.accepted == op.requested:
             op.finish("complete")
             self._data = None
+            self._record_write()
 
     def _fail(self, error, phase):
         op = self.pending
@@ -250,9 +281,15 @@ class Session:
         elif phase == "send":
             # Native mode restoration can fail after the last byte.
             op = self.write
+        delivery = "unsent" if op else None
+        if op and op.accepted:
+            delivery = "local" if op.outcome == "complete" else "uncertain"
+        self.failure = (*evidence.action(), self.generation, phase, evidence.kind(error),
+                        evidence.errno(error), op.deadline if op else None, delivery)
+        emit(catalog.TCP_OPERATION_FAILED, *self.failure)
         diagnostic = Diagnostic.TCP_OPERATION_FAILED
         error.add_note(f"{diagnostic.value} {diagnostic.name} {phase=} "
-                       f"at={monotonic()} endpoint={self.endpoint} operation={op} "
+                       f"at={monotonic()} generation={self.generation} operation={op} "
                        f"received={self.received} last_receive={self.last_receive}")
         self.retire(error)
 
@@ -267,19 +304,26 @@ class Session:
         """Cancel and detach before one close. Never wait for peer shutdown."""
         if self.pending and self.pending.outcome == "pending":
             self.pending.finish("cancelled")
+        if self._data is not None:
+            self._record_write()
         sock, self._sock = self._sock, None
         self.endpoint = self._data = None
         if sock is not None:
             try:
                 sock.close()
             except OSError as cleanup:
+                self.close_failures += 1
+                self.close_failure = self.generation, evidence.kind(cleanup), evidence.errno(cleanup)
+                emit(catalog.TCP_CLOSE_FAILED, *self.close_failure)
                 diagnostic = Diagnostic.TCP_CLOSE_FAILED
-                note = f"{diagnostic.value} {diagnostic.name} at={monotonic()} errno={cleanup.errno}"
+                note = f"{diagnostic.value} {diagnostic.name} at={monotonic()} errno={self.close_failure[-1]}"
                 if primary is None:
                     cleanup.add_note(note)
                     raise
-                detail = cleanup.strerror if isinstance(cleanup.strerror, str) else ""
-                primary.add_note(f"{note} cleanup={type(cleanup).__name__} {detail[:160]!r}")
+                primary.add_note(f"{note} cleanup={evidence.kind(cleanup)}")
+
+            else:
+                emit(catalog.TCP_RETIRED, self.generation, self.received)
 
     def __enter__(self):
         return self

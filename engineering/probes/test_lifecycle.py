@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 import unittest
+from .catalog_capture import capture
 from unittest.mock import patch
 
 from websockets.asyncio.client import ClientConnection
@@ -227,7 +228,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             raise TimeoutError
 
         async with self.pair() as (peer, owner):
-            with self.assertLogs(websocket.__name__), patch.object(websocket, "_close", fault):
+            with capture("net.websocket"), patch.object(websocket, "_close", fault):
                 with self.assertRaisesRegex(RuntimeError, "primary"):
                     async with owner.session(end()) as session:
                         await session.prepare(end())
@@ -245,7 +246,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             await asyncio.Future()
 
         async with self.pair() as (peer, owner):
-            with patch.object(ClientConnection, "close", stall), self.assertLogs(websocket.__name__):
+            with patch.object(ClientConnection, "close", stall), capture("net.websocket"):
                 with self.assertRaises(Failure):
                     async with owner.registered() as channel:
                         self.assertIs(channel.cleanup, Cleanup.PENDING)
@@ -680,7 +681,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
 
         async with self.pair() as (peer, owner), owner.session(end()) as session:
             await session.prepare(end())
-            with patch.object(websocket, "_close", fault), self.assertLogs(websocket.__name__):
+            with patch.object(websocket, "_close", fault), capture("net.websocket"):
                 await peer.child.close(1011)
                 await entered.wait()
                 with self.assertRaises(lg.SessionError):
@@ -733,7 +734,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
             raise TimeoutError
 
         async with self.pair(process_request=reject) as (peer, owner), owner.session(end()) as session:
-            with patch.object(websocket, "_aborted", fault), self.assertLogs(websocket.__name__):
+            with patch.object(websocket, "_aborted", fault), capture("net.websocket"):
                 with self.assertRaises(Failure) as error:
                     await acquire(session)
             self.assertEqual(error.exception.kind, "upgrade")
@@ -897,7 +898,7 @@ class Lifecycle(Certificates, unittest.IsolatedAsyncioTestCase):
         async with self.pair() as (peer, owner):
             with patch.object(websocket, "_close", stalled), patch.object(websocket, "_RETIRE_LIMIT", .2):
                 try:
-                    with self.assertLogs(websocket.__name__), self.assertRaisesRegex(ValueError, "primary"):
+                    with capture("net.websocket"), self.assertRaisesRegex(ValueError, "primary"):
                         async with owner.registered() as channel:
                             raise ValueError("primary")
                     self.assertIs(channel.cleanup, Cleanup.UNRESOLVED)

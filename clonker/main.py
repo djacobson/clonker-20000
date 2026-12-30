@@ -125,6 +125,8 @@ class Requests:
     """Loop-local notifications and admission. One instance per run."""
 
     def __init__(self, mode=RUN):
+        self.loop_samples = 0
+        self.max_late_s = 0.0
         self.run_id = str(uuid4())
         self.boot_id = "unavailable"
         self.activation_sequence = 0
@@ -296,7 +298,29 @@ def _statistics():
                     controls=graph.controls.status())
 
 
+def _component(name):
+    requests = _current() if _current else None
+    if requests and requests.active:
+        return requests.active.router.statistics(name)
+
+
+def _runtime():
+    requests = _current() if _current else None
+    if requests:
+        return dict(samples=requests.loop_samples, max_late_s=requests.max_late_s)
+
+
+def _tick(loop, requests, due):
+    now = loop.time()
+    requests.loop_samples += 1
+    requests.max_late_s = max(requests.max_late_s, now - due)
+    requests.tick = loop.call_at(now + 1, _tick, loop, requests, now + 1)
+
+
 diagnostics.providers.register("application", _statistics)
+diagnostics.providers.register("runtime", _runtime)
+for _name in ("denon", "http", "roku", "lg"):
+    diagnostics.providers.register(_name, lambda name=_name: _component(name))
 
 
 async def _cleanup(site, startup=None):
@@ -460,6 +484,9 @@ async def run(path, requests, factory=None):
     """Return a process status after a single startup and retirement."""
     global _current
     _current = weakref.ref(requests)
+    loop = asyncio.get_running_loop()
+    due = loop.time() + 1
+    requests.tick = loop.call_at(due, _tick, loop, requests, due)
     requests.path = Path(path)
     status = 0
     phase = "Configuration unavailable. Restore a reviewed private v5 file"
@@ -482,6 +509,7 @@ async def run(path, requests, factory=None):
         diagnostics.emit(events.APPLICATION_FAILED, phase, type(error).__name__)
         status = 1
     finally:
+        requests.tick.cancel()
         requests.shutdown()
         if requests.site is not None:
             try:
