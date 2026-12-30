@@ -4,6 +4,7 @@ import asyncio
 import gc
 from unittest.mock import patch
 
+from engineering.probes.catalog_capture import capture
 from clonker import main
 from clonker.actions import Outcome
 from clonker.controls import Controls
@@ -359,7 +360,7 @@ class Application(Certificates, RemoteFixture):
         await self.start()
         owner = self.graph.router._lg[lg.destination(address(self.sun))]
         with patch.object(owner, "execute", side_effect=RuntimeError(KEY + self.sun.target)):
-            with self.assertLogs("clonker.device_router", "WARNING") as log:
+            with capture() as log:
                 await self.action(room=SUN)
                 await self.drain()
             message = str(log.output) + str(self.graph.dispatcher.last_failure[1])

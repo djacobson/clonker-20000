@@ -14,6 +14,7 @@ import asyncio
 from dataclasses import dataclass
 
 from clonker.device_config import Room
+from clonker.system import diagnostic_catalog as events, diagnostics
 
 
 @dataclass
@@ -43,7 +44,18 @@ class Controls:
         self._gestures = {}
         self._releasing = {}
 
-    def _show(self, phase, subject, ticket=None, room=None):
+    def status(self):
+        return dict(pressed=len(self._pressed), gestures=len(self._gestures),
+                    releasing=len(self._releasing),
+                    room=self._dispatcher.room_id(self._dispatcher.room))
+
+    def _show(self, phase, subject, ticket=None, room=None, *, gesture=None):
+        # Admission and rejection already belong to Dispatcher.
+        if phase in ("room", "selection", "released", "movement", "deferred"):
+            captured = gesture.room if gesture else room or self._dispatcher.room
+            parent = gesture.tap.invocation if gesture else None
+            diagnostics.emit(events.CONTROL_INPUT, phase, self._dispatcher.room_id(captured),
+                             getattr(subject, "id", subject), parent)
         if self._feedback is not None:
             try:
                 self._feedback(phase, room or self._dispatcher.room, subject, ticket)
@@ -72,6 +84,7 @@ class Controls:
     def activate(self, action_id):
         """Single Fundamental activation. Propagate queue rejection to the source."""
         if action_id not in self._dispatcher.room.actions:
+            self._dispatcher.skipped(None, "unknown")
             raise ValueError("Unknown Fundamental Action")
         if action_id in ("volume-up", "volume-down"):
             self._show("movement", action_id)
@@ -81,12 +94,14 @@ class Controls:
         """Attempt the tap now. Ignore repeated edges until physical release."""
         room = self._dispatcher.room
         if action_id not in room.actions:
+            self._dispatcher.skipped(None, "unknown")
             raise ValueError("Unknown Fundamental Action")
         if action_id in self._pressed:
             return None
         self._pressed.add(action_id)
         previous = self._releasing.get(action_id)
         if previous and previous.target.owns_button(previous.down):
+            self._dispatcher.skipped(action_id, "blocked")
             self._show("blocked", action_id)
             return None
 
@@ -107,7 +122,7 @@ class Controls:
         gesture = self._gestures.pop(action_id, None)
         if gesture:
             self._stop(action_id, gesture)
-        self._show("released", action_id)
+        self._show("released", action_id, gesture=gesture)
 
     def _stop(self, name, gesture):
         if gesture.timer:
@@ -163,23 +178,24 @@ class Controls:
             return
         gesture.timer = None
         try:
-            gesture.down = self._dispatcher.promote(gesture.room, name)
+            gesture.down = self._dispatcher.promote(gesture.room, name, gesture.tap)
         except OverflowError:
             gesture.deferred = True
-            self._show("deferred", name, room=gesture.room)
+            self._show("deferred", name, room=gesture.room, gesture=gesture)
         else:
             self._show("admitted", name, gesture.down, gesture.room)
 
     def run_selected(self):
         selected = self._dispatcher.scroll()
         if selected is None or not selected.configured:
+            self._dispatcher.skipped(selected.id if selected else None, "noop")
             self._show("noop", selected.id if selected else None)
             return None
-        return self._submit(selected.id)
+        return self._submit(selected.id, "selected")
 
-    def _submit(self, action_id):
+    def _submit(self, action_id, source="controls"):
         try:
-            ticket = self._dispatcher.submit(action_id)
+            ticket = self._dispatcher.submit(action_id, source=source)
         except OverflowError:
             self._show("full", action_id)
             raise

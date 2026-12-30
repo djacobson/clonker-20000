@@ -20,6 +20,8 @@ import secrets
 
 from aiohttp import web
 
+from clonker.actions import next_invocation
+from clonker.system import diagnostic_catalog as events, diagnostics
 from clonker.devices import lg_webos
 from clonker.net.websocket import Failure
 from clonker.config_json import MAX_CONFIG_BYTES
@@ -157,8 +159,7 @@ class Pairing:
     def _release(self, task):
         if self.graph and task.done():
             if self.owner.unresolved:
-                logging.getLogger(__name__).error("LG pairing cleanup unresolved: %s",
-                                                  self.owner.unresolved)
+                diagnostics.emit(events.PAIR_UNRESOLVED, len(self.owner.unresolved))
                 self.requests._fatal()
                 self.graph = None  # Keep the dispatcher fenced through shutdown.
             elif not self.token:
@@ -330,27 +331,33 @@ class Visit:
 
     def action(self, request):
         """From handle's visit check through submit, never yield the loop."""
+        def reject(code, message):
+            identity = self.requests.identity
+            diagnostics.emit(events.REMOTE_REJECTED, next_invocation(),
+                             identity.activation_sequence, identity.active_revision, message)
+            return error(code, message)
+
         # The keys view can collapse repeated parameters.
         if len(request.query) != 2 or set(request.query) != {"action", "room"}:
-            return error(400, "Expected exactly one room and one action")
+            return reject(400, "Expected exactly one room and one action")
         revisions = request.headers.getall("X-Clonker-Revision", [])
         if len(revisions) != 1 or not re.fullmatch("[0-9a-f]{8}", revisions[0]):
-            return error(400, "Expected one valid X-Clonker-Revision")
+            return reject(400, "Expected one valid X-Clonker-Revision")
         saving = self.requests.saving
         if saving is not None and not saving.done():
-            return error(503, "Configuration save in progress")
+            return reject(503, "Configuration save in progress")
 
         graph = self.requests.active
         if revisions[0] != graph.candidate.revision:
-            return error(409, "Configuration changed. Reload the remote.")
+            return reject(409, "Configuration changed. Reload the remote.")
         room_id = request.query["room"]
         action_id = request.query["action"]
         room = graph.candidate.config.rooms.get(room_id)
         if room is None:
-            return error(400, "Unknown room")
+            return reject(400, "Unknown room")
         dispatcher = graph.dispatcher
         try:
-            ticket = dispatcher.submit(action_id, room_id=room_id)
+            ticket = dispatcher.submit(action_id, room_id=room_id, source="remote")
         except ValueError:
             return error(400, "Unknown or incomplete action")
         except OverflowError:

@@ -75,15 +75,24 @@ class DumbQueue:
         """Release capacity once the dispatcher has finished with the item."""
         self._active.remove(item)
 
+    def drain_pending(self):
+        """Detach the pending FIFO atomically for dispatcher retirement."""
+        pending, self._pending = self._pending, deque()
+        return pending
+
     def clear_pending(self):
         """Discard pending items only and return the number removed."""
         count = len(self._pending)
         self._pending.clear()
         return count
 
+    def items(self):
+        """Iterate outstanding items synchronously without changing ownership."""
+        return chain(self._pending, self._active)
+
     def status(self):
         """Report lifetime peak outstanding and age since original admission."""
-        oldest = min((item.admitted_at for item in chain(self._pending, self._active)),
+        oldest = min((item.admitted_at for item in self.items()),
                      default=None)
         return {
             "pending": len(self._pending),

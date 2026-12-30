@@ -11,16 +11,18 @@ Main enables saved LG destinations. Standalone probes can restrict them to loopb
 """
 
 import asyncio
-import logging
 from dataclasses import dataclass
+from itertools import count
 
 from clonker.actions import Outcome, Policy, Result
 from clonker.device_config import Toggle
 from clonker.devices import denon, lg_webos, roku
 from clonker.devices.denon_async import Receiver
 from clonker.net import http, wake_on_lan
+from clonker.system import diagnostic_catalog as events
+from clonker.system.diagnostics import emit
 
-_log = logging.getLogger(__name__)
+_owners = count(1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +112,7 @@ class DeviceRouter:
         self._lg, self._blocked = {}, {}
         if lg_control or lg_loopback:
             self._lg, self._blocked = _lg_owners(config, lg_loopback)
+        self._owner_ids = {owner: next(_owners) for owner in self._lg.values()}
         self._pairing = None
         self._http = {}
         self._roku = {}
@@ -151,7 +154,7 @@ class DeviceRouter:
         await asyncio.gather(*tasks, return_exceptions=True)
         for endpoint, owner in self._lg.items():
             if endpoint[0] == self._pairing:
-                await self._close_lg(endpoint, owner)
+                await self._close_lg(owner)
 
     def end_pairing(self, dispatcher):
         dispatcher.release_exclusion()
@@ -228,6 +231,9 @@ class DeviceRouter:
         return not any(s.recovery_required for s in self._groups.get(group, ()))
 
     async def execute(self, operation):
+        invocation = getattr(operation.ticket, "invocation", None)
+        step = operation.step if operation.step is not None else 0
+        emit(events.ROUTE, invocation, step)
         if self._closed:
             raise RuntimeError("Router closed")
         command = operation.command
@@ -246,6 +252,7 @@ class DeviceRouter:
                 write = attempt.write if attempt else None
                 # Service can fail after TCP has recorded a complete write.
                 if write is not None and write.outcome == "complete":
+                    emit(events.RECOVERED_WRITE, invocation, step, type(error).__name__)
                     return Result(Outcome.ACCEPTED)
                 return _interrupted(error, write is not None and write.accepted > 0)
         elif route.owner:
@@ -261,26 +268,28 @@ class DeviceRouter:
 
     async def _execute_lg(self, operation, route):
         receipt = lg_webos.Transmission()
+        cause = None
         try:
             if route.disabled:
                 receipt.stage = "configuration"
+                cause = route.disabled
                 result = Result(Outcome.FAILED, ValueError(route.disabled))
             else:
                 await route.lg.execute(operation.command.data, receipt)
                 result = Result(Outcome.ACCEPTED)
         except (Exception, asyncio.CancelledError) as error:
             # Never retain an arbitrary exception or its traceback in dispatcher feedback.
+            cause = type(error).__name__
             safe = (asyncio.CancelledError() if isinstance(error, asyncio.CancelledError)
                     else lg_webos.SessionError(type(error).__name__))
             result = _interrupted(safe, receipt.outcome == "uncertain")
-        level = logging.DEBUG if result.outcome is Outcome.ACCEPTED else logging.WARNING
-        if _log.isEnabledFor(level):
-            room = next(k for k, room in self._config.rooms.items() if room is operation.room)
-            _log.log(level, "LG room=%s destination=%s ticket=%x step=%s stage=%s generation=%s "
-                     "request=%s delivery=%s result=%s cause=%s cleanup=%s",
-                     room, route.policy.group[1], id(operation.ticket), operation.step,
-                     receipt.stage, receipt.generation, receipt.request_id, receipt.outcome,
-                     result.outcome.name, result.error, route.lg.adapter.cleanup if route.lg else None)
+        invocation = getattr(operation.ticket, "invocation", None)
+        owner = self._owner_ids.get(route.lg)
+        emit(events.LG_RECEIPT if result.outcome is Outcome.ACCEPTED else events.LG_FAULT,
+             invocation, operation.step or 0, owner, receipt.stage, receipt.generation,
+             receipt.request_id, receipt.outcome, cause)
+        if route.lg and cause:
+            self._cleanup_snapshot(route.lg, invocation)
         return result
 
     @staticmethod
@@ -314,22 +323,24 @@ class DeviceRouter:
             if owner:
                 owner.cancel_holds()
 
-    @staticmethod
-    async def _close_lg(endpoint, owner):
+    def _cleanup_snapshot(self, owner, invocation):
+        for role, state in owner.adapter.cleanup.items():
+            emit(events.LG_CLEANUP, invocation, self._owner_ids[owner], role, state.value)
+
+    async def _close_lg(self, owner):
         try:
             await owner.close()
         except BaseException:
-            _log.error("LG retirement failed destination=%s cleanup=%s unresolved=%s",
-                       endpoint, owner.adapter.cleanup, owner.adapter.unresolved)
+            emit(events.LG_RETIRE_FAILED, self._owner_ids[owner], len(owner.adapter.unresolved))
             raise
-        if owner.adapter.cleanup:
-            _log.debug("LG retired destination=%s cleanup=%s", endpoint, owner.adapter.cleanup)
+        finally:
+            self._cleanup_snapshot(owner, None)
 
     async def close(self):
         """After dispatcher.close(), retire all owners even if one fails."""
         self._closed = True
         results = await asyncio.gather(
-            *(self._close_lg(ep, owner) for ep, owner in self._lg.items()),
+            *(self._close_lg(owner) for owner in self._lg.values()),
             *(r.close() for r in self._receivers.values()),
             *(owner.close() for owner in self._roku.values() if owner),
             *(s.aclose() for ep, s in self._http.items() if ep not in self._roku),
