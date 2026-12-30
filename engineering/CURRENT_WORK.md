@@ -1,13 +1,20 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 080 — Mapping the Nervous System
+## 081 — Inspecting the Monster’s Nerves
+
+David completed read-only 081-A/B on Trixie, ARM64, Python 3.13.5.
+[Evidence and proposed owner sequence](investigations/081_NERVES.md)
+await ChatGPT review and owner approval. System GPIO v2 exists outside
+the isolated venv. Header I²C1 remains disabled. No changes or bench
+claims yet. Electrical review and separate transplant approval remain open.
+
+## 080 — Mapping the Nervous System (approved, #85 merged at `e85eabd`)
 
 [Investigation and provisional transfer sheet](investigations/080_MAPPING.md)
 reflect David’s review. He approved the approach and provisional map.
 D42 now preserves the selector gesture for OLED amusement only. Plan the
 standalone monitor first for wiring checks. Both board views confirmed.
 Retain panel controls, WAGOs and SH1106. Retire SERVICE/DEVICE outright.
-Next evidence is the standalone Pi inventory and electrical review.
 No implementation, wiring, deployment or equipment access authorized.
 Follow the [single-transplant roadmap](decisions/CHAPTER_ROADMAP.md#chapter-14--the-monster-grows-fingers).
 

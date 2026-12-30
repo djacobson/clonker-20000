@@ -243,18 +243,13 @@ listing alone misses firmware configuration. Inventory cannot prove edge
 support, effective bias, early transients or electrical limits. Missing
 I²C or occupied lines block transplant until resolved and rechecked.
 
-## Software recommendation for Bookworm / CPython 3.11
+## Software recommendation for Trixie / CPython 3.13.5
 
-* Prefer official **libgpiod Python v2** if available or approved for a
-  compatible project environment. [Bookworm Debian baseline](https://packages.debian.org/bookworm/python3-libgpiod)
-  is 1.6.x. Raspberry Pi packages, interpreter paths and wheels can differ.
-  Check actual API (`request_lines`, `LineSettings`, `LineRequest.fd`)
-  and kernel v2 support (introduced 5.10) independently. V1 uses Chip/Line,
-  separate event descriptors and no equivalent grouped sequence evidence.
-  Sorting per-line batches by time cannot prove completeness. Avoid dual
-  bindings or assuming CLI version identifies Python. Verify Python 3.11
-  wheel/build availability for actual ARM userspace before dependency
-  approval. Keep system Python intact.
+* Prefer official **libgpiod Python v2**. [081 inventory and proposal](081_NERVES.md)
+  confirms system v2 and an isolated project interpreter. Verify the
+  project binding and kernel request together. Avoid dual bindings.
+  V1 lacks equivalent grouped sequence evidence. Sorting per-line
+  batches by time cannot prove completeness.
 * [GPIO Zero](https://gpiozero.readthedocs.io/en/stable/api_input.html)
   makes buttons, RotaryEncoder and mocks easy. Pin factory choice, callback
   scheduling and built-in gesture policy complicate a shared ordered trace
