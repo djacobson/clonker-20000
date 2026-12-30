@@ -323,12 +323,24 @@ provide evidence. No module split or common base class is required.
 
 One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Future physical controls will keep pin assignments centralized and coordinate dedicated input handlers. The planned display will accept simple status messages and manage OLED updates, replacement and expiry.
 
-Planned application diagnostics combine a bounded Flight Recorder, Failure Fingerprinting and performance metrics. Subsystems define meaningful events with permanent numeric IDs and descriptive names. Shared facilities preserve primary failure context and support remote retrieval. Linux logs provide additional context.
+The process [Flight Recorder](../clonker/system/diagnostics.py) retains the
+latest 4,096 [catalog events](../clonker/system/diagnostic_catalog.py) in RAM.
+Mode requests, actual modes, shutdown requests and control feedback survive
+graph replacement until overwritten or process exit. On the application loop,
+use `diagnostics.emit(events.MODE_REQUESTED, mode)` with an approved catalog
+definition and safe scalar fields. Inspect `diagnostics.recorder.snapshot()`
+in sequence order and call `diagnostics.render(record)` for message text.
+
+The CLI displays INFO and above asynchronously with monotonic nanoseconds,
+event number and symbol. `--log-level DEBUG` includes control phases.
+`--no-event-console` retains catalog events silently. Existing ordinary
+logging remains independent and may interleave with worker output.
+Failure Fingerprinting, combined reports and remote retrieval remain planned.
 
 ### Diagnostic identity
 
 On the application loop, `requests.identity` returns an immutable snapshot
-for future Flight Recorder metadata. Permanent numeric message IDs and
+for application correlation. Permanent numeric message IDs and
 symbolic names identify event types. These four fields identify the
 execution context in which an event occurred.
 
