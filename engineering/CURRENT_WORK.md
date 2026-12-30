@@ -1,18 +1,24 @@
 # Chapter 14 — The Monster Grows Fingers
 
+## 084 — Giving the Monster a Face
+
+[PR #88](https://github.com/djacobson/clonker-20000/pull/88) incorporates
+[owner-approved refinements](investigations/084_OLED.md#linux-choices).
+[Unwired software qualification](../docs/DEVELOPMENT.md#unwired-zero-qualification)
+awaits the reviewed installed revision. Wired exercise remains gated.
+Fake hardware only. No deployment, integration or I²C authorization.
+Keep the donor intact. Preserve [electrical preflight and separate
+transplant approval](investigations/080_MAPPING.md#gates-and-targeted-qualification).
+
 ## 082 — Giving the Monster a Nervous System
 
-[PR #87](https://github.com/djacobson/clonker-20000/pull/87) consolidates
-planned 082/083. [Module responsibilities and recovery](../docs/ARCHITECTURE.md#physical-input-boundary)
-cover separate buttons and encoders, monitor-only hold observation and
-cross-line sequence recovery. [Replay and fd tests](probes/test_controls.py)
-exercise this boundary. Production Controls retains sole promotion authority.
-
-Independent Linux input and
-[Schrödinger’s Switches](../docs/DEVELOPMENT.md#schrödingers-switches)
-await review and unwired owner qualification. No application connection,
-OLED worker or deployment. Preserve electrical preflight, separate
-transplant approval and deferred rotary comparisons.
+[PR #87](https://github.com/djacobson/clonker-20000/pull/87) merged at
+`de20d6a05f41389e0d8ddda99f93d60b552720a2`. David deployed via Clonker -
+Deploy in Termius. Installed app/main was clean and synchronized with
+origin/main. [082-A passed twice](../docs/DEVELOPMENT.md#schrödingers-switches).
+Unwired and platform checks are complete. Physical edges, wired behavior,
+boot safety, rotary comparisons and production integration remain open.
+Production Controls retains sole promotion authority.
 
 ## 081 — Inspecting the Monster’s Nerves
 

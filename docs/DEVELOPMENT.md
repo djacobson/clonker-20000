@@ -106,28 +106,73 @@ December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the la
 
 ## Schrödinger’s Switches
 
-Standalone Termius control check and consolidated unwired Zero qualification.
-Use the owner account with this revision in dev/, application stopped and
-donor untouched. No sudo, equipment, configuration file or OLED needed.
-For a permanent snippet on the installed revision substitute app/ for dev/.
-
-**First run and restart are interactive.** Neither run prompts for tokens
-or has a deadline. The only input each time is Ctrl-C after inspection.
+David passed both unwired Zero runs on the deployed PR #87 merge.
+The installed Termius snippet uses app/, the Git checkout. dev/ is only
+a Working Copy synchronization target. No repeat needed.
 
 ```sh
-cd ~/clonker-20000/dev && ../venv/bin/python -m clonker.controls.monitor
+cd ~/clonker-20000/app && ../venv/bin/python -m clonker.controls.monitor
 ```
 
-1. On the unwired Zero expect 13 released buttons including Mute and Run,
-   both A/B active bit pairs 00, Room open and RUN. Check names and BCM
-   numbers against [pins.py](../clonker/controls/pins.py). Expect quiet
-   idle. Press Ctrl-C once and verify “Stopped.” and return to the shell.
-2. Run the identical snippet again. Require immediate reacquisition,
-   the same baseline and quiet idle. Press Ctrl-C and verify clean exit
-   again. Record revision, both results and any errors. Stop on a busy
-   line, loss report, unexpected state, activity or traceback.
+All 21 assignments matched [pins.py](../clonker/controls/pins.py).
+All 13 buttons released, both encoder pairs 00, room open and CONFIG in
+RUN. Neither run reported unexpected events or loss. Ctrl-C printed
+“Stopped” and returned to the shell both times. Immediate reacquisition
+succeeded on run two. Open contacts cannot establish wiring or edge delivery.
 
-An inactive input cannot distinguish an open contact from a missing wire.
-This checks startup and release only. Keep the [electrical preflight and
-separate transplant approval](../engineering/investigations/080_MAPPING.md#gates-and-targeted-qualification).
-Check actual controls after transfer with the application still stopped.
+## Standalone OLED
+
+### Unwired Zero qualification
+
+Once the reviewed revision is installed in app/, run the following as the
+owner. No prompts, deadlines, GPIO, network equipment or hardware access.
+The tests render with installed Pillow, exercise timing and faults with a
+fake device and supply a mock SMBus to luma's SH1106 driver. The installed
+stack check requires Pillow 13.0.0, luma.core 2.6.0, luma.oled 3.16.0 and
+smbus2 0.6.1. No I²C device is opened.
+
+```sh
+cd ~/clonker-20000/app && ../venv/bin/python -m engineering.probes.test_display
+```
+
+Require 22 tests, final `OK` and exit status zero. Record the installed
+revision and summary. Treat any error, failure, skip or interruption as
+incomplete. Retain the traceback and stop for review. No dependency changes.
+This checks software only. The portable subset runs from the repository
+root with `python3.13 -m unittest engineering.probes.test_display`.
+
+### Wired demonstration
+
+**Future owner exercise only. Never run on the unwired Zero.** Leave the
+donor in place. Require [electrical preflight and separate transplant
+approval](../engineering/investigations/080_MAPPING.md#gates-and-targeted-qualification),
+verified wiring and explicit test authorization first. Stop the application.
+Use the reviewed installed revision and owner account without sudo.
+
+There are no prompts, tokens or response deadlines. The snippet starts
+output immediately. Ctrl-C once is the only optional input. Stop for an
+unexpected image, missing final choice, clipping, flicker, electrical
+concern, retry or error. Record revision, stage and symptoms. Investigate
+before repeating. Normal completion or Ctrl-C should blank the panel,
+release the bus, print “Stopped.” and return to the shell. A blocked
+kernel transfer may delay shutdown. Initialization, rendering, transfer
+(including recovered retries) or cleanup faults fail strict qualification
+with a nonzero exit. A manual interruption does not qualify the panel.
+
+1. Expect CLONKER / READY!, Room / Den, VOL + replaced by Mute on,
+   which persists for three seconds. Explicitly timed Ready then returns
+   to Den after two seconds. Check orientation, margins and small headers.
+2. Rapid choices may skip. Require Movie at rest, inverse Movie for
+   three seconds on acceptance and Movie done for simulated local completion. Check CONFIG
+   and RUN mode screens.
+3. Expect Den with 2/5 accepted and 1 unsure / 2 skipped for about four
+   seconds despite another selection. Music follows, then Queue full, then Music again.
+4. DAVID SENT ME stays visible until idle off 15 seconds from the
+   handshake. Expect Play on the first wake update about two seconds
+   later. Compare actual visibility and timing with the shell cues.
+
+Permanent Termius snippet for that future approval only
+
+```sh
+cd ~/clonker-20000/app && ../venv/bin/python -m clonker.display.demo --hardware
+```
