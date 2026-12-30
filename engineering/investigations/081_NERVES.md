@@ -34,7 +34,7 @@ electrical safety established. Earlier inventory below predates preparation.
   in pinmux. No current conflict observed for the 21 proposed controls.
   BCM0–8 and 15 read high, 9–14 and 16–27 low. These samples establish
   neither pull configuration nor safety during boot, restart or halt.
-  Retain 080’s unloaded pad and bias checks before grounding anything.
+  Use [085](085_SURGERY.md) for startup review and escalation before wiring.
 * No SPI nodes, serial device symlinks or loaded serial-getty units.
   Kernel arguments still include `console=ttyS0,115200 console=tty1`.
   Leave console routing and spare BCM14/15/21 alone. Keep BCM0/1 reserved.

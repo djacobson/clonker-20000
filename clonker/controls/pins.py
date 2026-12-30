@@ -49,9 +49,10 @@ SKIP_FORWARD_BUTTON_PIN = 20    # header 38  IO20  donor Cowbell A2 -- yellow
 
 # Spare BCM14 (header 8 TXD), BCM15 (10 RXD), BCM21 (40 IO21).
 # Reserve BCM0/1 for ID EEPROM. Exclude 5 V pins 2 and 4.
-# Provisional until traced: ground buses A/B to header 9/25 GND,
-# shared 3.3 V WAGO to header 17 3V3. Only for separate OLED leads
-# consider header 1 3V3 and 6 GND. Never duplicate shared feeds/returns.
+# Dedicated OLED ground to header 9 GND. WAGO ground buses from
+# donor GP6/5 and GP2/1 ground terminals to header 25 and 39 respectively.
+# Shared 3.3 V WAGO supply to header 17 3V3. OLED red stays in that WAGO.
+# Leave physical pins 1 and 6 unused.
 
 OLED_SDA_PIN = 2  # header  3  SDA
 OLED_SCL_PIN = 3  # header  5  SCL

@@ -124,8 +124,10 @@ succeeded on run two. Open contacts cannot establish wiring or edge delivery.
 
 ### Unwired Zero qualification
 
-Once the reviewed revision is installed in app/, run the following as the
-owner. No prompts, deadlines, GPIO, network equipment or hardware access.
+David [passed 084-A](../engineering/investigations/084_OLED.md#084-a-owner-closeout)
+on the installed PR #88 merge. Recorded command only. No repeat needed.
+No prompts, deadlines, GPIO, network equipment or hardware access.
+
 The tests render with installed Pillow, exercise timing and faults with a
 fake device and supply a mock SMBus to luma's SH1106 driver. The installed
 stack check requires Pillow 13.0.0, luma.core 2.6.0, luma.oled 3.16.0 and
@@ -135,18 +137,17 @@ smbus2 0.6.1. No I²C device is opened.
 cd ~/clonker-20000/app && ../venv/bin/python -m engineering.probes.test_display
 ```
 
-Require 22 tests, final `OK` and exit status zero. Record the installed
-revision and summary. Treat any error, failure, skip or interruption as
-incomplete. Retain the traceback and stop for review. No dependency changes.
+All 22 tests passed in 2.527 seconds with final `OK`.
+
 This checks software only. The portable subset runs from the repository
 root with `python3.13 -m unittest engineering.probes.test_display`.
 
 ### Wired demonstration
 
-**Future owner exercise only. Never run on the unwired Zero.** Leave the
-donor in place. Require [electrical preflight and separate transplant
-approval](../engineering/investigations/080_MAPPING.md#gates-and-targeted-qualification),
-verified wiring and explicit test authorization first. Stop the application.
+**Future owner exercise only. Never run on the unwired Zero.**
+Require [085 preflight, transfer, first power and standalone approvals](../engineering/investigations/085_SURGERY.md).
+Keep production stopped.
+
 Use the reviewed installed revision and owner account without sudo.
 
 There are no prompts, tokens or response deadlines. The snippet starts
