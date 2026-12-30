@@ -145,52 +145,63 @@ transmission only. Record observed TV behavior separately. See the
 
 ### Black Box decisions
 
-Owner-approved direction from [073](../investigations/073_BLACK_BOX.md)
-as simplified by [074](../investigations/074_VISIBILITY.md). The following
-numbers organize that synthesis. [Implementation status](../investigations/075_FOUNDATION.md)
+The owner approved the following decisions after [073](../investigations/073_BLACK_BOX.md)
+and [074](../investigations/074_VISIBILITY.md). [Implementation status](../investigations/075_FOUNDATION.md)
 distinguishes the foundation from planned capabilities.
 
-* **D36.** Components own meaning, outcomes and metrics. Shared facilities
-  collect facts passively. Keep native evidence independently usable.
-* **D37.** Maintain one searchable catalog with permanent numbers, symbols,
-  module, severity, positional fields with units and descriptive templates.
-  Preserve TCP 9001/9002 and HTTP 9101/9102. Retire entries in place and
-  allocate fresh IDs for changed meanings.
-* **D38.** Record continuously in process RAM across RUN, CONFIG and graph
-  changes. Start with 4,096 deque entries. Measure coverage before sizing
-  for a long recipe and its lead-up.
-* **D39.** Capture immutable, bounded scalar tuples with monotonic time,
-  sequence and ID. Count losses. Render later. Exclude private configuration,
-  addresses, payloads, keys and raw exceptions at source.
-* **D40.** Emit each fact once. Offer eligible tuples without waiting to
-  a bounded logging worker. Keep occurrence times and separate console loss
+* **D36. Passive bounded RAM recorder.** Record continuously across RUN,
+  CONFIG and graph changes. Start with 4,096 deque entries. Measure coverage
+  for a long recipe and its lead-up. Retain immutable bounded scalar tuples
+  with monotonic time, sequence and ID. Count losses and render later.
+* **D37. Permanent numeric catalog.** Maintain one searchable index with
+  symbols, module, severity, positional fields with units and descriptive
+  templates. Preserve TCP 9001/9002 and HTTP 9101/9102. Retire entries in
+  place and allocate fresh IDs for changed meanings.
+* **D38. Action invocation correlation.** Carry a run-local invocation
+  number from attempt through retirement with graph, captured action, step
+  and transport identity. Distinguish queue delay, scheduled waits, lateness,
+  execution, cleanup and skipped work. Separate physical observations from
+  admission and transmission.
+* **D39. Explicit component-reported failure capture.** Components report
+  faults, uncertainty and unexpected abandonment. Keep inference out of
+  the recorder. Fingerprint the primary fault before cleanup and attach
+  recovery and terminal disposition separately. Preserve native evidence.
+* **D40. Diagnostic providers and inexpensive runtime statistics.** Components
+  own metrics. Combine history and named provider samples on demand.
+  Timestamp later samples, isolate failures and render a capped text report
+  off-loop with identity, clock context and loss counts.
+* **D41. RAM-first retention and staged bounded SD persistence.** Pin the
+  first incident per burst in RAM with progress and repeat counts. Keep
+  manual snapshots separate. Exclude ordinary shutdown and intentional
+  noops. Plan private, atomic, rate-limited rotation with bounded off-loop
+  work. No routine SD stream. Set write limits, burst rules and acceptable
+  loss before persistence.
+* **D42. Optional historical secret handshake.** Allow immediate manual
+  capture without reboot using the physical CONFIG selector sequence
+  2 → 3 → 2 → 3 → 2 → 3. Preserve normal selection and ongoing actions.
+* **D43. Existing SSH and Linux facilities.** Use tmux, existing mode
+  signals, OS inspection and tunneling where useful. Defer additional
+  signals, listeners and services.
+* **D44. Direct CONFIG capture and retrieval.** Allow capture by POST
+  and read-only retrieval of saved slots by GET during an active CONFIG
+  visit under trusted LAN restrictions. No mandatory handshake or PIN.
+  Retain peer, Host and Origin checks. Require protected access outside
+  that trust boundary. Exclude private configuration, addresses, payloads,
+  keys and raw exceptions at source.
+* **D45. OLED incomplete-action feedback.** Derive a short, nonblocking
+  notice from the terminal recipe outcome. Identify the original room,
+  accepted progress, delivery uncertainty and unattempted suffix as
+  applicable. A local send cannot establish observed equipment behavior.
+* **D46. Unified diagnostic event stream.** Emit each fact once regardless
+  of console verbosity. Offer eligible tuples without waiting to a bounded
+  console worker. Preserve occurrence times and separate console loss
   counts. Default to lifecycle and warnings with detailed successes opt-in.
-* **D41.** Correlate attempts through retirement with run-local invocation,
-  graph, captured action, step and transport identity. Distinguish queue
-  delay, scheduled waits, lateness, execution, cleanup and skipped work.
-  Keep physical observations separate from admission and transmission.
-* **D42.** Fingerprint the primary fault before cleanup. Attach recovery
-  and terminal disposition separately, including delivery uncertainty and
-  any unattempted suffix. Leave policy with the responsible component.
-* **D43.** Combine bounded history and explicit named provider samples on
-  demand. Timestamp later samples, isolate failures and render a capped
-  text report off-loop with identity, clock context and loss counts.
-* **D44.** Pin first unexpected failure, uncertainty or unexpected
-  abandonment per burst in bounded RAM with progress and repeat counts.
-  Separate manual snapshots. Exclude ordinary shutdown and intentional noops.
-* **D45.** No routine SD stream. Stage durable incident retention separately
-  using private, atomic, rate-limited rotation and bounded off-loop work.
-  Write limits, burst rules and acceptable loss remain to be set.
-* **D46.** Plan direct active-CONFIG capture by POST and read-only retrieval
-  of saved slots by GET. Preserve optional physical freeze without reboot.
-  No mandatory gesture or code exchange on an accepted trusted LAN.
-  Resolve trust or require protected access before enabling retrieval.
-  Defer extra signals and listeners.
-* **D47.** Qualify visibility and interference together with representative
-  workloads on Pi before integrated physical trials. Measure timing tails,
-  CPU, RAM, coverage, drops and writes under stalled output and capture load.
-  The 20 ms p99 lateness and 100 ms gap flags prompt investigation only.
-  Owner acceptance remains required.
+* **D47. Performance isolation and measured qualification.** Keep formatting
+  and blocking I/O off the control path. Qualify representative Pi workloads
+  before integrated physical trials. Measure timing tails, CPU, RAM, coverage,
+  drops and writes under stalled output and capture load. The 20 ms p99
+  lateness and 100 ms gap flags prompt investigation only. Owner acceptance
+  remains required.
 
 ## 5.1.12 — Transport and adapter migration
 

@@ -7,7 +7,9 @@
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
 from [073](investigations/073_BLACK_BOX.md) and
 [074](investigations/074_VISIBILITY.md). Catalog, RAM history, optional
-live console and provider registration implemented. No deployment,
+live console and provider registration implemented. [PR #80](https://github.com/djacobson/clonker-20000/pull/80)
+includes the owner-confirmed decision mapping and a correction for blocked
+diagnostic stderr at interpreter exit. Legacy logs remain synchronous. No deployment,
 equipment access or Pi qualification. Next address action correlation,
 terminal progress and primary failures before capture and retrieval.
 The production observability gate remains open.

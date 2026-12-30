@@ -9,6 +9,7 @@ Only immutable events cross to the optional console thread. No persistence.
 """
 
 import logging
+import os
 from collections import deque
 from queue import Full, Queue
 from threading import Thread
@@ -79,12 +80,6 @@ def render(record):
         return f"Cannot render {definition.symbol} ({record.number})"
 
 
-class _Stream(logging.StreamHandler):
-    def handleError(self, record):
-        # Let the worker count a failed write without logging recursively.
-        raise
-
-
 class Console:
     """Single loop producer. Drop newest on saturation, drain briefly on exit."""
 
@@ -95,11 +90,7 @@ class Console:
         self.dropped = self.errors = 0
         self._queue = Queue(capacity)
         self._closing = False
-        self._logger = logging.Logger("clonker.diagnostics", logging.DEBUG)
-        self._logger.propagate = False
-        handler = _Stream(stream)
-        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
-        self._logger.addHandler(handler)
+        self._stream = stream
         self._thread = Thread(target=self._run, name="diagnostic-console", daemon=True)
         self._thread.start()
 
@@ -117,9 +108,18 @@ class Console:
                 return
             try:
                 definition = CATALOG[record.number]
-                self._logger.log(definition.level, "%d ns #%d %s %s",
-                                 record.time_ns, record.number, definition.symbol,
-                                 render(record))
+                level = logging.getLevelName(definition.level)
+                line = (f"{level}:clonker.diagnostics:{record.time_ns} ns "
+                        f"#{record.number} {definition.symbol} {render(record)}\n")
+                if self._stream is None:
+                    # A stalled write must hold neither a logging handler lock
+                    # nor Python's buffered stderr lock at interpreter exit.
+                    data = line.encode()
+                    if os.write(2, data) != len(data):
+                        self.errors += 1
+                else:
+                    self._stream.write(line)
+                    self._stream.flush()
             except Exception:
                 self.errors += 1
 

@@ -1,7 +1,11 @@
 """Local production diagnostics regression. No equipment or network."""
 
 import asyncio
+import fcntl
 import logging
+import os
+import subprocess
+import sys
 import unittest
 from io import StringIO
 from threading import Event, get_ident
@@ -106,6 +110,28 @@ class Diagnostics(unittest.TestCase):
             d.console.close()
         self.assertNotIn(caller, threads)
         self.assertIn("Control phase=press", output.getvalue())
+
+    def test_exit_with_full_stderr(self):
+        # Keep the Linux pipe open and unread through interpreter shutdown.
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        self.addCleanup(os.close, write_fd)
+        size = fcntl.fcntl(write_fd, fcntl.F_GETPIPE_SZ)
+        self.assertEqual(os.write(write_fd, b"x" * size), size)
+        child = """
+import logging
+from clonker.system import diagnostic_catalog as events, diagnostics as d
+
+logging.basicConfig(level=logging.INFO)
+d.console = d.Console()
+d.emit(events.SHUTDOWN_REQUESTED)
+d.console.close()
+assert d.console._thread.is_alive()
+print("join returned", flush=True)
+"""
+        result = subprocess.run([sys.executable, "-c", child], stderr=write_fd,
+                                stdout=subprocess.PIPE, timeout=3, check=True)
+        self.assertEqual(result.stdout, b"join returned\n")
 
     def test_broken_console(self):
         output = StringIO()
