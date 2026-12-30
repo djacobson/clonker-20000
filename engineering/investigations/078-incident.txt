@@ -1,0 +1,119 @@
+Clonker diagnostics v1
+reason=LG_PRIMARY utc=2026-12-30T01:51:10.716444+00:00 monotonic_ns=586348156808
+boot=synthetic-boot run=synthetic-run run_uptime_s=0.021 revision=f8d70e1e activation=1
+capacity=4096 occupancy=12 overwrites=0 rejected=0
+console_dropped=off console_errors=off suppressed=1 persistence=archive snapshot
+Capture samples (progress = ticket, zero-based step, phase, due_s, outcome)
+application sampled_ns=586348176168 {
+  "identity": {
+    "boot_id": "synthetic-boot",
+    "run_id": "synthetic-run",
+    "active_revision": "f8d70e1e",
+    "activation_sequence": 1
+  },
+  "mode": "config",
+  "queue": {
+    "pending": 0,
+    "outstanding": 1,
+    "capacity": 1,
+    "peak_outstanding": 1,
+    "oldest_age_seconds": 0.017644539000002624
+  },
+  "progress": [
+    [
+      {
+        "invocation": 1,
+        "graph": 1,
+        "revision": "f8d70e1e",
+        "room_id": "room-1",
+        "action_id": "ca-mx3kxdiq-64lfr0jg",
+        "total": 7
+      },
+      1,
+      "active",
+      586.345615134,
+      null
+    ]
+  ],
+  "controls": {
+    "pressed": 0,
+    "gestures": 0,
+    "releasing": 0,
+    "room": "room-1"
+  }
+}
+runtime sampled_ns=586348203799 {
+  "samples": 0,
+  "max_late_s": 0.0
+}
+denon sampled_ns=586348206263 []
+http sampled_ns=586348211381 []
+roku sampled_ns=586348212833 []
+lg sampled_ns=586348213724 [
+  {
+    "owner": 1,
+    "generation": null,
+    "active": false,
+    "pending": 0,
+    "pointer": false,
+    "ignored": 0,
+    "unsolicited": 0,
+    "maintenance_failures": 0,
+    "last_use_s": null,
+    "failure": null,
+    "parent_activity_s": null,
+    "pointer_activity_s": null,
+    "transport_failure": null,
+    "registration_failure": null,
+    "reader_failure": null,
+    "unresolved": [],
+    "cleanup": {}
+  },
+  {
+    "owner": 2,
+    "generation": null,
+    "active": false,
+    "pending": 0,
+    "pointer": false,
+    "ignored": 0,
+    "unsolicited": 0,
+    "maintenance_failures": 0,
+    "last_use_s": null,
+    "failure": null,
+    "parent_activity_s": null,
+    "pointer_activity_s": null,
+    "transport_failure": null,
+    "registration_failure": null,
+    "reader_failure": null,
+    "unresolved": [],
+    "cleanup": {}
+  }
+]
+Linux sampled later monotonic_ns=586408186846
+boot_uptime_s=586.4
+VmSize:	  139596 kB
+VmHWM:	   38992 kB
+VmRSS:	   38992 kB
+Threads:	2
+MemTotal:       10207456 kB
+MemAvailable:    9576404 kB
+process user_s=0.49 system_s=0.12
+open_fds~=7
+storage_available_bytes=7968350208
+Flight Recorder through capture | sequence monotonic_ns ID symbol details
+1 586326592107 20001 MODE_REQUESTED Requested mode=config
+2 586326628512 20007 IDENTITY Application published boot_id=synthetic-boot run_id=synthetic-run active_revision=f8d70e1e activation_sequence=1
+3 586330511919 20101 ACTION_REQUEST Request i=1 source=selected graph=1 revision=f8d70e1e room=room-1 action=ca-mx3kxdiq-64lfr0jg kind=CustomAction parent=None
+4 586330552931 20102 ADMISSION Admission i=1 decision=queued depth=1 steps=7
+5 586331453432 20103 DISPATCH Dispatch i=1 step=0 admitted_s=586.330544388 due_s=586.330524188 depth=1 device=device-1 adapter=lg-webos direction=None age_ms=0.909 late_ms=0.929
+6 586340457446 20111 ROUTE Router entry i=1 step=0
+7 586340598118 20112 LG_RECEIPT LG i=1 step=0 owner=1 stage=SSAP response generation=clonker-1 request=clonker-1-2 delivery=accepted cause=None
+8 586340628544 20104 OPERATION Result i=1 step=0 room=room-1 device=device-1 outcome=ACCEPTED cause=None scheduled_ms=5
+9 586340754825 20107 CONTINUE Requeued i=1 step=1 due_s=586.345615134
+10 586347776013 20103 DISPATCH Dispatch i=1 step=1 admitted_s=586.330544388 due_s=586.345615134 depth=1 device=device-1 adapter=lg-webos direction=None age_ms=17.232 late_ms=2.161
+11 586347919470 20111 ROUTE Router entry i=1 step=1
+12 586348150249 9303 LG_PRIMARY LG failure invocation=1 step=1 generation=clonker-1 stage=button send delivery=uncertain exception=BrokenPipeError code=32 deadline_s=587.348109196
+Later events across all owners (match invocation, owner or generation)
+13 586352295411 20113 LG_FAULT LG i=1 step=1 owner=1 stage=button send generation=clonker-1 request=None delivery=uncertain cause=BrokenPipeError
+14 586354894227 20105 INTERRUPTED Interrupted i=1 step=1 room=room-1 device=device-1 outcome=UNCERTAIN cause=SessionError phase=execute
+15 586355268893 20108 TERMINAL End i=1 reason=uncertain accepted=1 interrupted=1 outcome=UNCERTAIN unattempted=5 cleanup_failed=False depth=0

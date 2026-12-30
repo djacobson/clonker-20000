@@ -299,6 +299,22 @@
             </div>
             <section class="panel">
                 <h2>
+                    Diagnostics
+                </h2>
+                <p class="note">
+                    Download private text reports. Retained incidents are newest first.
+                    An empty slot returns “No such incident”.
+                </p>
+                <form class="utilities" method="post" action="/api/diagnostics/capture" target="_blank">
+                    <button type="submit">Capture and download</button>
+                    <a class="button-link" href="/api/diagnostics/latest" target="_blank">Latest incident</a>
+                    <a class="button-link" href="/api/diagnostics/1" target="_blank">Retained 1</a>
+                    <a class="button-link" href="/api/diagnostics/2" target="_blank">Retained 2</a>
+                    <a class="button-link" href="/api/diagnostics/3" target="_blank">Retained 3</a>
+                </form>
+            </section>
+            <section class="panel">
+                <h2>
                     Device Configuration
                 </h2>
                 <p class="note">

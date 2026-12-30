@@ -15,7 +15,7 @@ from clonker.devices.denon import Denon
 from clonker.net import evidence
 from clonker.net.tcp_async import Readiness
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 
 class _Spacing:
@@ -77,7 +77,9 @@ class Receiver:
             delivery = "local" if write.outcome == "complete" else "uncertain"
         self.failure = (*evidence.action(), self.adapter.session.generation, evidence.kind(error),
                         delivery, op.deadline if op else None)
-        emit(catalog.DENON_FAILED, *self.failure)
+        cancelled = isinstance(error, asyncio.CancelledError)
+        report = emit if cancelled and delivery != "uncertain" else incident
+        report(catalog.DENON_FAILED, *self.failure)
 
     @property
     def fenced(self):

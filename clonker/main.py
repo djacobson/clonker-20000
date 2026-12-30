@@ -24,7 +24,7 @@ from clonker import config_json, device_config
 from clonker.actions import Dispatcher, next_invocation
 from clonker.controls import Controls
 from clonker.device_router import DeviceRouter
-from clonker.system import diagnostic_catalog as events, diagnostics
+from clonker.system import diagnostic_catalog as events, diagnostics, reports
 from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 
 RUN, CONFIG = "run", "config"
@@ -143,6 +143,7 @@ class Requests:
         self.pending_cleanup = None
         self.saving = self.writer = None
         self.writer_revision = None
+        self.reports = None
         self.conflict = self.retiring = self.failed = False
         self.request_mode(mode)
 
@@ -178,7 +179,10 @@ class Requests:
             self.accepting = False
             self.invalidated = True
             self.wake.set()
+            diagnostics.incident_handler = None
             diagnostics.emit(events.SHUTDOWN_REQUESTED)
+            if self.reports:
+                self.reports.closing.set()
 
     async def save(self, visit, revision, raw):
         """Submit immutable v5 JSON bytes, with editor revision supplied separately."""
@@ -233,7 +237,7 @@ class Requests:
         try:
             replacement = await _build(self, candidate)
         except Exception as error:
-            diagnostics.emit(events.PREPARE_FAILED, type(error).__name__)
+            diagnostics.incident(events.PREPARE_FAILED, type(error).__name__)
             return SaveResult("failed", phase="prepare")
 
         self.accepting = False
@@ -253,11 +257,12 @@ class Requests:
             elif outcome == "conflict":
                 self.conflict = True
         except (Exception, asyncio.CancelledError) as error:
-            diagnostics.emit(events.SAVE_FAILED, phase, type(error).__name__)
+            diagnostics.incident(events.SAVE_FAILED, phase, type(error).__name__)
             outcome = "inactive" if outcome == "durable" else "uncertain"
 
         revision = candidate.revision if outcome == "inactive" else None
-        diagnostics.emit(events.SAVE_STATUS, outcome, phase, revision)
+        report = diagnostics.incident if outcome in ("failed", "uncertain") else diagnostics.emit
+        report(events.SAVE_STATUS, outcome, phase, revision)
         if outcome in ("inactive", "uncertain"):
             self._fatal()
         await _discard(self, replacement.dispatcher, replacement.router)
@@ -344,8 +349,8 @@ async def _leave(requests):
         if task.done():
             requests.pending_cleanup = None
         else:
+            diagnostics.incident(events.ADMIN_OVERDUE)
             requests.shutdown()
-            diagnostics.emit(events.ADMIN_OVERDUE)
 
 
 async def _enter(requests, factory):
@@ -362,7 +367,7 @@ async def _enter(requests, factory):
         requests.startup.result()
         requests.startup = None
     except Exception as error:
-        diagnostics.emit(events.ADMIN_START_FAILED, type(error).__name__)
+        diagnostics.incident(events.ADMIN_START_FAILED, type(error).__name__)
         if requests.generation == generation:
             requests.desired = RUN
         if requests.site is not None:
@@ -436,8 +441,8 @@ async def _retire(requests, dispatcher, router):
         await _observe(requests, task, deadline)
     except TimeoutError:
         if not task.done():
+            diagnostics.incident(events.RETIRE_OVERDUE)
             requests.shutdown()
-            diagnostics.emit(events.RETIRE_OVERDUE)
             await _observe(requests, task, requests.deadline)
         raise
 
@@ -446,7 +451,7 @@ async def _discard(requests, dispatcher, router):
     try:
         await _retire(requests, dispatcher, router)
     except (Exception, asyncio.CancelledError) as error:
-        diagnostics.emit(events.IDLE_FAILED, type(error).__name__)
+        diagnostics.incident(events.IDLE_FAILED, type(error).__name__)
         requests._fatal()
 
 
@@ -488,6 +493,9 @@ async def run(path, requests, factory=None):
     due = loop.time() + 1
     requests.tick = loop.call_at(due, _tick, loop, requests, due)
     requests.path = Path(path)
+    requests.reports = reports.Captures(requests.path, lambda: _current().identity)
+    if requests.deadline is None:
+        diagnostics.incident_handler = requests.reports.trigger
     status = 0
     phase = "Configuration unavailable. Restore a reviewed private v5 file"
     try:
@@ -506,7 +514,9 @@ async def run(path, requests, factory=None):
                 phase = "Administrative lifecycle failed"
                 await _modes(requests, factory)
     except (Exception, asyncio.CancelledError) as error:
-        diagnostics.emit(events.APPLICATION_FAILED, phase, type(error).__name__)
+        report = (diagnostics.incident if requests.active and isinstance(error, Exception)
+                  else diagnostics.emit)
+        report(events.APPLICATION_FAILED, phase, type(error).__name__)
         status = 1
     finally:
         requests.tick.cancel()
@@ -548,6 +558,7 @@ async def run(path, requests, factory=None):
                 diagnostics.emit(events.LATE_WRITE, outcome, phase, requests.writer_revision)
             except (Exception, asyncio.CancelledError) as error:
                 diagnostics.emit(events.WRITER_UNRESOLVED, type(error).__name__)
+        await requests.reports.finish(requests.deadline)
     return 1 if requests.failed else status
 
 
@@ -560,7 +571,7 @@ async def _serve(settings, lan=None):
         # Context and exception text can include arbitrary command data.
         nonlocal failed
         failed = True
-        diagnostics.emit(events.LOOP_FAILED, type(context.get("exception")).__name__)
+        diagnostics.incident(events.LOOP_FAILED, type(context.get("exception")).__name__)
         requests.shutdown()
 
     loop.set_exception_handler(fatal)

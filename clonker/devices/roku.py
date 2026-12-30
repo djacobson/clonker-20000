@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from clonker.net import evidence
 from clonker.system import diagnostic_catalog as catalog
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 from clonker.actions import Outcome, Result
 from clonker.net.http import RetirementError, Session
@@ -158,7 +158,8 @@ class Roku:
         self.attempts += 1
         self.last_release = (hold.key, hold.attempts, hold.due, self._now() - hold.due)
         result = await self._request(self.session, "POST", b"/keyup/" + hold.key.encode())
-        emit(catalog.ROKU_RELEASE, getattr(self.session, "owner_id", None),
+        report = incident if result.outcome in (Outcome.FAILED, Outcome.UNCERTAIN) else emit
+        report(catalog.ROKU_RELEASE, getattr(self.session, "owner_id", None),
              hold.attempts, self.last_release[-1], result.outcome.name)
         if result.outcome is not Outcome.ACCEPTED:
             self.last_failure = (self.last_release, result)

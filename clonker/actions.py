@@ -23,7 +23,7 @@ from typing import NamedTuple
 from clonker.device_config import Command, CustomAction, Room, Toggle
 from clonker.dumb_queue import DumbQueue
 from clonker.system import diagnostic_catalog as events
-from clonker.system.diagnostics import emit
+from clonker.system.diagnostics import emit, incident
 
 
 _invocations = count(1)
@@ -415,7 +415,8 @@ class Dispatcher:
             wait = op.command.wait_after_ms if work.index + 1 < op.ticket.total else None
             emit(events.OPERATION, *common, wait)
         else:
-            emit(events.INTERRUPTED, *common, "check" if check_error is not None else "execute")
+            report = emit if result.outcome is Outcome.CANCELLED else incident
+            report(events.INTERRUPTED, *common, "check" if check_error is not None else "execute")
 
         if self._feedback:
             try:
@@ -430,7 +431,7 @@ class Dispatcher:
             await self._executor.cleanup(op, result)
         except Exception as error:
             work.cleanup_failed = True
-            emit(events.CLEANUP_FAILED, op.ticket.invocation, work.index, type(error).__name__)
+            incident(events.CLEANUP_FAILED, op.ticket.invocation, work.index, type(error).__name__)
             self.last_cleanup_error = op, error
             return False
         return accepted
@@ -451,7 +452,7 @@ class Dispatcher:
         else:
             if task.cancelled() and work.cleaning:
                 work.cleanup_failed = True
-                emit(events.CLEANUP_FAILED, work.ticket.invocation, work.index, "CancelledError")
+                incident(events.CLEANUP_FAILED, work.ticket.invocation, work.index, "CancelledError")
             self._retire(item, completed)
         if not self._queue.outstanding:
             self._idle.set()
@@ -482,7 +483,10 @@ class Dispatcher:
         elif reason is None:
             reason = work.stop_reason or ("completed" if accepted == ticket.total else "cancelled")
         remaining = ticket.total - accepted - (interrupted is not None)
-        emit(events.TERMINAL, ticket.invocation, reason, accepted, interrupted, outcome,
+        abandoned = (reason == "cancelled" and not work.stop_reason and not self._closed
+                     and isinstance(work.action, CustomAction) and accepted < ticket.total)
+        report = incident if abandoned else emit
+        report(events.TERMINAL, ticket.invocation, reason, accepted, interrupted, outcome,
              remaining, work.cleanup_failed, self._queue.outstanding)
         if self._terminal:
             try:

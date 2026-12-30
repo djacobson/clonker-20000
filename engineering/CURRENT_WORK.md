@@ -1,20 +1,19 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 077 — Fingerprinting the Gremlins
+## 078 — Opening the Black Box
 
-[Transport evidence and controlled histories](investigations/077_FINGERPRINTS.md)
-on `assignment-077` for ChatGPT and owner review. Based on merged
-[076](investigations/076_ACTION_HISTORY.md) at `c4f4a58` (PR #81).
+[Implementation, samples, offline results and consolidated Pi plan](investigations/078_CAPTURE.md)
+on `assignment-078` for ChatGPT and owner review. Based on merged
+[077](investigations/077_FINGERPRINTS.md) at `c58f28d` (PR #82).
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-guide the work. Transport owners capture primary failures and separate
-cleanup, recovery and background work. Denon aggregates and current graph
-providers are in place. Offline and loopback evidence only. No deployment,
-equipment access or Pi qualification.
-
-Next address incident retention, combined report generation and CONFIG
-retrieval. Physical activation, OLED feedback and persistence remain open.
-Keep the production observability gate and
-[074 measurement plan](investigations/074_VISIBILITY.md#measure-before-acceptance).
+guide the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
+and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
+[PR #83](https://github.com/djacobson/clonker-20000/pull/83) includes the
+[shutdown follow-up](investigations/078_CAPTURE.md#shutdown-review).
+Retention limits approved in principle. Review the bounded final wait and
+residual loss window.
+No equipment, deployment, live network or Pi trials. Owner performance
+acceptance remains open. Physical activation and OLED feedback are deferred.
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
