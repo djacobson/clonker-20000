@@ -1,19 +1,19 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 078 — Opening the Black Box
+## 079 — Weighing the Black Box
 
-[Implementation, samples, offline results and consolidated Pi plan](investigations/078_CAPTURE.md)
-on `assignment-078` for ChatGPT and owner review. Based on merged
-[077](investigations/077_FINGERPRINTS.md) at `c58f28d` (PR #82).
+[Qualification commands, criteria, limitations and cloud evidence](investigations/079_WEIGHING.md)
+on `assignment-079`, based on merged [078](investigations/078_CAPTURE.md)
+at `01f8355` ([PR #83](https://github.com/djacobson/clonker-20000/pull/83)).
 [D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-guide the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
+govern the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
 and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
-[PR #83](https://github.com/djacobson/clonker-20000/pull/83) includes the
-[shutdown follow-up](investigations/078_CAPTURE.md#shutdown-review).
-Retention limits approved in principle. Review the bounded final wait and
-residual loss window.
-No equipment, deployment, live network or Pi trials. Owner performance
-acceptance remains open. Physical activation and OLED feedback are deferred.
+
+Cloud smoke and controlled loopback only. Under sustained synthetic load
+the pinned primary survived but the follow-up lost its terminal. Review
+coverage alongside responsiveness. No Pi access, deployment or equipment
+trials. Await authorization, owner-supervised A/B results and acceptance
+before merging or closing Chapter 13. Physical activation and OLED deferred.
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.
