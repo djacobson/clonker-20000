@@ -1,14 +1,16 @@
 # Chapter 13 — Giving the Monster a Black Box
 
-## 074 — Visibility Without Interference
+## 075 — Building the Black Box
 
-[Static investigation and proposal](investigations/074_VISIBILITY.md)
-builds on [073](investigations/073_BLACK_BOX.md) at merged PR #78
-(`7678d24`). For ChatGPT and owner review against
-[§5.1.11](decisions/APPLICATION_ARCHITECTURE.md#5111--application-diagnostics-and-metrics).
-Review direct CONFIG capture, optional physical capture, failure retention
-and overhead budgets before implementation. No runtime changes, equipment
-access, deployment or new qualification. Performance remains unmeasured.
+[Foundation and local evidence](investigations/075_FOUNDATION.md) on
+`assignment-075` for ChatGPT and owner review. Owner approved
+[D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
+from [073](investigations/073_BLACK_BOX.md) and
+[074](investigations/074_VISIBILITY.md). Catalog, RAM history, optional
+live console and provider registration implemented. No deployment,
+equipment access or Pi qualification. Next address action correlation,
+terminal progress and primary failures before capture and retrieval.
+The production observability gate remains open.
 
 Chapter 12 closed with [PR #77](https://github.com/djacobson/clonker-20000/pull/77)
 at `96164752fe7c7e36d5cdfecf8ecfc9e1c21f6816`.

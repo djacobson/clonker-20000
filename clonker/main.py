@@ -23,6 +23,7 @@ from clonker import config_json, device_config
 from clonker.actions import Dispatcher
 from clonker.controls import Controls
 from clonker.device_router import DeviceRouter
+from clonker.system import diagnostic_catalog as events, diagnostics
 from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 
 RUN, CONFIG = "run", "config"
@@ -167,7 +168,7 @@ class Requests:
         if mode == RUN:
             self.invalidated = True
         self.desired = mode
-        _log.info("Requested mode=%s", mode)
+        diagnostics.emit(events.MODE_REQUESTED, mode)
         self.wake.set()
 
     def shutdown(self):
@@ -176,7 +177,7 @@ class Requests:
             self.accepting = False
             self.invalidated = True
             self.wake.set()
-            _log.info("Shutdown requested")
+            diagnostics.emit(events.SHUTDOWN_REQUESTED)
 
     async def save(self, visit, revision, raw):
         """Submit immutable v5 JSON bytes, with editor revision supplied separately."""
@@ -284,7 +285,7 @@ class Requests:
 
 
 def _feedback(phase, room, subject, ticket):
-    _log.debug("Control phase=%s", phase)
+    diagnostics.emit(events.CONTROL_PHASE, phase)
 
 
 async def _cleanup(site, startup=None):
@@ -358,8 +359,8 @@ async def _modes(requests, factory):
                 continue
         if requests.actual != requests.desired:
             requests.actual = requests.desired
-            _log.info("Actual mode=%s admin=%s", requests.actual,
-                      "available" if requests.admin is not None else "unavailable")
+            diagnostics.emit(events.MODE_ACTIVE, requests.actual,
+                             "available" if requests.admin is not None else "unavailable")
 
 
 async def _observe(requests, task, deadline):
@@ -541,6 +542,8 @@ def main():
     parser.add_argument("--config", type=Path, required=True, help="absolute private v5 path")
     parser.add_argument("--mode", choices=(RUN, CONFIG), default=RUN)
     parser.add_argument("--log-level", choices=("INFO", "DEBUG"), default="INFO")
+    parser.add_argument("--no-event-console", action="store_true",
+                        help="Keep catalog events in RAM only. Other logging is unchanged.")
     parser.add_argument("--admin-address", help="private IPv4 address for CONFIG")
     parser.add_argument("--admin-subnet", help="trusted IPv4 CIDR")
     parser.add_argument("--admin-hostname", help="additional allowed DNS name")
@@ -560,7 +563,17 @@ def main():
     logging.basicConfig(level=logging.INFO)
     _log.setLevel(settings.log_level)
     logging.getLogger("clonker.device_router").setLevel(settings.log_level)
-    return asyncio.run(_serve(settings, lan))
+    if not settings.no_event_console:
+        try:
+            diagnostics.console = diagnostics.Console(logging.getLevelNamesMapping()[settings.log_level])
+        except Exception as error:
+            _log.warning("Diagnostic console unavailable (%s)", type(error).__name__)
+    try:
+        return asyncio.run(_serve(settings, lan))
+    finally:
+        console, diagnostics.console = diagnostics.console, None
+        if console is not None:
+            console.close()
 
 
 if __name__ == "__main__":

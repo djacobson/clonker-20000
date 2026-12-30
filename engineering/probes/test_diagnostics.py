@@ -1,0 +1,149 @@
+"""Local production diagnostics regression. No equipment or network."""
+
+import asyncio
+import logging
+import unittest
+from io import StringIO
+from threading import Event, get_ident
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from clonker import main
+from clonker.net.tcp import Diagnostic
+from clonker.system import diagnostic_catalog as catalog, diagnostics as d
+
+
+class Diagnostics(unittest.TestCase):
+    def setUp(self):
+        self.ring = d.FlightRecorder()
+        self.enterContext(patch.object(d, "recorder", self.ring))
+        self.enterContext(patch.object(d, "console", None))
+
+    def test_dictionary(self):
+        definitions = [v for v in vars(catalog).values() if isinstance(v, catalog.Definition)]
+        self.assertCountEqual(definitions, catalog.DEFINITIONS)
+        self.assertEqual(len(definitions), len(catalog.CATALOG))
+        self.assertEqual({k: v.symbol for k, v in catalog.CATALOG.items()}, {
+            9001: "TCP_OPERATION_FAILED", 9002: "TCP_CLOSE_FAILED",
+            9101: "HTTP_EXCHANGE_FAILED", 9102: "HTTP_CANCELLED",
+            20001: "MODE_REQUESTED", 20002: "MODE_ACTIVE",
+            20003: "SHUTDOWN_REQUESTED", 20004: "CONTROL_PHASE",
+        })
+        for note in Diagnostic:
+            self.assertEqual(catalog.CATALOG[note].symbol, note.name)
+        for event in definitions:
+            self.assertIs(getattr(catalog, event.symbol), event)
+            self.assertTrue(event.owner)
+            self.assertLessEqual(len(event.fields), d.MAX_FIELDS)
+            self.assertEqual(len(set(event.fields)), len(event.fields))
+            self.assertTrue(event.template % event.fields)
+
+    def test_history(self):
+        for i in range(4096):
+            d.emit(catalog.CONTROL_PHASE, i)
+        before = self.ring.snapshot()
+        d.emit(catalog.SHUTDOWN_REQUESTED)
+        after = self.ring.snapshot()
+        self.assertEqual(self.ring.overwrites, 1)
+        self.assertEqual(before[1:], after[:-1])
+        self.assertEqual(after[-1].sequence, 4097)
+        self.assertEqual(before[0].args, (0,))
+        self.assertLessEqual(before[0].time_ns, after[-1].time_ns)
+        with self.assertRaises(AttributeError):
+            after[0].args = ()
+
+    def test_bounds_and_capture_failure(self):
+        d.emit(catalog.CONTROL_PHASE, "é" * 64)
+        for value in ([], object(), "é" * 65, "\ud800", 2**64):
+            d.emit(catalog.CONTROL_PHASE, value)
+        d.emit(catalog.MODE_ACTIVE, "run")
+        d.emit(None)
+        with patch.object(d, "monotonic_ns", side_effect=RuntimeError):
+            main.Requests()
+        self.assertEqual(self.ring.rejected, 8)
+        self.assertEqual(len(self.ring.snapshot()), 1)
+
+    def test_fallbacks(self):
+        self.assertIn("Unknown", d.render(d.Record(1, 0, 999, ())))
+        self.assertIn("Cannot render", d.render(d.Record(1, 0, 20002, ())))
+
+    def test_filter_and_timestamp(self):
+        output = StringIO()
+        d.console = d.Console(stream=output)
+        main._feedback("press", None, None, None)
+        main.Requests()
+        d.console.close()
+        phase, request = self.ring.snapshot()
+        self.assertEqual(d.render(phase), "Control phase=press")
+        self.assertNotIn("press", output.getvalue())
+        self.assertIn(f"{request.time_ns} ns", output.getvalue())
+        self.assertEqual(output.getvalue().count("Requested mode=run"), 1)
+
+    def test_stalled_console(self):
+        entered, release = Event(), Event()
+        caller = get_ident()
+        threads = []
+
+        class Slow(StringIO):
+            def write(self, message):
+                threads.append(get_ident())
+                entered.set()
+                release.wait(2)
+                return super().write(message)
+
+        output = Slow()
+        d.console = d.Console(logging.DEBUG, 1, output)
+        try:
+            d.emit(catalog.CONTROL_PHASE, "press")
+            self.assertTrue(entered.wait(1))
+            for _ in range(10):
+                d.emit(catalog.SHUTDOWN_REQUESTED)
+            self.assertEqual(d.console.dropped, 9)
+            self.assertEqual(len(self.ring.snapshot()), 11)
+            self.assertEqual(self.ring.rejected, 0)
+        finally:
+            release.set()
+            d.console.close()
+        self.assertNotIn(caller, threads)
+        self.assertIn("Control phase=press", output.getvalue())
+
+    def test_broken_console(self):
+        output = StringIO()
+        output.close()
+        d.console = d.Console(stream=output)
+        main.Requests()
+        main.Requests()
+        d.console.close()
+        self.assertEqual(d.console.errors, 2)
+        self.assertEqual(self.ring.sequence, 2)
+
+    def test_providers(self):
+        providers = d.Providers()
+        providers.register("bad", lambda: 1 / 0)
+        providers.register("good", lambda: self.ring.sequence)
+        with self.assertRaises(ValueError):
+            providers.register("good", int)
+        main.Requests()
+        bad, good = providers.sample()
+        self.assertEqual(bad[2:], (None, "ZeroDivisionError"))
+        self.assertEqual(good[2:], (1, None))
+
+    def test_graph_continuity(self):
+        async def cycle():
+            requests = main.Requests()
+            modes = asyncio.create_task(main._modes(requests, None))
+            await asyncio.sleep(0)
+            for revision, mode in (("aaaaaaaa", main.CONFIG), ("bbbbbbbb", main.RUN)):
+                requests._publish(SimpleNamespace(candidate=SimpleNamespace(revision=revision)))
+                requests.request_mode(mode)
+                await asyncio.sleep(0)
+                self.assertEqual(requests.actual, mode)
+            requests.shutdown()
+            await modes
+
+        asyncio.run(cycle())
+        self.assertEqual([d.render(r) for r in self.ring.snapshot()], [
+            "Requested mode=run", "Actual mode=run admin=unavailable",
+            "Requested mode=config", "Actual mode=config admin=unavailable",
+            "Requested mode=run", "Actual mode=run admin=unavailable",
+            "Shutdown requested"])
