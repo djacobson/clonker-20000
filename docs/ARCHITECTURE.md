@@ -30,7 +30,7 @@ releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
 In physical mode the switch controls CONFIG/RUN. The
 [D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-currently prints a playful message in the monitor. OLED feedback is planned. Diagnostic capture and downloads stay independent.
+currently prints a playful message in the monitor. The standalone display can show DAVID SENT ME. Hookup remains pending. Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`
@@ -335,7 +335,7 @@ provide evidence. No module split or common base class is required.
 
 ## Application and feedback
 
-One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical acquisition and decoding run independently in the standalone monitor. The planned display will accept simple status messages and manage OLED updates, replacement and expiry.
+One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical acquisition and decoding run independently in the standalone monitor. The independent display is exercised separately from Main.
 
 The process [Flight Recorder](../clonker/system/diagnostics.py) retains the
 latest 4,096 [catalog events](../clonker/system/diagnostic_catalog.py) in RAM.
@@ -723,3 +723,32 @@ baseline. Recheck readiness after timestamping the grouped read and
 retry if activity raced it. An interrupt delivered later with a timestamp
 older than that baseline forces a fresh read. Never synthesize a press
 from a held startup level. Sequence checks cannot prove electrical fidelity.
+
+## Independent OLED
+
+[Display](../clonker/display/__init__.py) accepts short local messages.
+Enter once with an explicit opener. Call room(name) for the idle fallback,
+show(text, originating_room) for commands or omit the heading for global
+status. Use duration=None for scrolling and inverted=True for acceptance.
+Report local completion separately. No display call dispatches commands,
+changes selection, confirms equipment state or triggers capture.
+
+One condition protects a room, latest ordinary frame and latest alert.
+New alerts discard stale ordinary feedback. Subsequent ordinary updates
+replace each other behind the alert. A newer alert replaces an older one.
+The four-second hold starts after successful presentation. Ordinary
+messages expire from submission (default two seconds), then the room
+returns. Repeated input renews activity. At 15 seconds idle hide the panel.
+The first new message wakes it without consuming an input.
+
+One thread owns initialization, [Pillow layout](../clonker/display/render.py),
+[SH1106 transfers](../clonker/display/oled.py) and release. It samples the
+latest state at least 100 ms between refresh starts, sleeping on changes
+or monotonic deadlines. No bus or rendering work holds the state lock.
+Compare packed pixels before writing. Hide retains display RAM.
+Retry an OS transfer failure once with invalidated pixels and current state.
+Observe retries and error on Display. Initialization or persistent failure
+ends the worker. Exit requests stop, joins asynchronously and reports
+failure unless another exception is propagating. Restart with a fresh
+instance after investigation. Cancellation cannot interrupt synchronous
+I²C or guarantee a shutdown deadline.

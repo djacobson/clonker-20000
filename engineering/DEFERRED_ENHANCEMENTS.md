@@ -12,7 +12,7 @@ See the [dispatcher contract](../docs/ARCHITECTURE.md#scheduling-and-execution-c
 
 ## DE-002 — Consistent OLED room header
 
-**Approved for migration in [080](investigations/080_MAPPING.md).** Use a small
+**Implemented independently, approved in [080](investigations/080_MAPPING.md).** Use a small
 room heading above large room-specific messages, including Custom Action
 selection. Use the originating room for command feedback. Keep global
 status separate. Check fit and readability on the SH1106.
