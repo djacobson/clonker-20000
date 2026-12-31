@@ -17,7 +17,7 @@ SELECTORS = {*ROOMS, CONFIG}
 
 
 def evidence():
-    return dict(stats=Counter(), path=[], outputs=[], latency_ns=[], button_ns=[], max_turn_ns=0)
+    return dict(stats=Counter(), trace=[], path=[], outputs=[], latency_ns=[], button_ns=[], max_turn_ns=0)
 
 
 def record(rows, item):
@@ -40,6 +40,15 @@ class Reader:
         self.muted = set()
         self.start = 0
 
+    def trace(self, kind, *values):
+        if len(self.data["trace"]) < LIMIT:
+            self.data["trace"].append((kind, *values))
+        else:
+            self.data["stats"]["trace_full"] += 1
+
+    def travel(self):
+        return tuple(self.decoder.encoders[p].travel for p in PAIRS.values())
+
     @property
     def due(self):
         if not self.decoder:
@@ -48,6 +57,7 @@ class Reader:
                    default=None)
 
     def seed(self, levels, now):
+        self.trace("seed", now, tuple(p for p in INPUTS if levels[p]))
         self.run_due = None
         self.decoder = d = Decoder(levels, now, self.emit)
         d.selectors.edge(ROOMS[0], levels[ROOMS[0]], now, d.pending)
@@ -62,7 +72,9 @@ class Reader:
             record(self.data["outputs"], ("cancel", pin, room))
         self.live.clear()
 
-    def invalidate(self):
+    def invalidate(self, reason="shutdown"):
+        if self.decoder:
+            self.trace("invalidate", clock(), reason, self.travel())
         self.decoder = self.watch = None
         self.cancel()
 
@@ -77,6 +89,9 @@ class Reader:
     def emit(self, kind, pin, value):
         if kind == "press":
             if pin in self.muted or not self.room():
+                d = self.decoder
+                self.trace("muted", clock(), pin, unique_room(d.levels), d.selectors.config,
+                           d.selectors.room, self.run_due is None and ("room", None) not in d.pending)
                 return
             self.live[pin] = value = self.room()
         elif kind == "release":
@@ -93,7 +108,15 @@ class Reader:
     def sample(self, levels, touched, now):
         d = self.decoder
         stats = self.data["stats"]
-        veto = not self.room() or bool(touched & SELECTORS)
+        eligible = self.room()
+        selectors = touched & SELECTORS
+        veto = not eligible or bool(selectors)
+        if selectors:
+            reason = ("config" if CONFIG in selectors else
+                      "changed" if any(levels[p] != d.levels[p] for p in selectors)
+                      else "uncertain")
+            self.trace("veto", now, reason, self.travel())
+            stats["veto"] += 1
         d.levels.update(levels)
         if touched & SELECTORS:
             self.cancel()
@@ -125,12 +148,16 @@ class Reader:
                 stats[name] += 1
                 if ab ^ enc.state == 3:
                     stats["diagonal"] += 1
+                    self.trace("diagonal", now, name, enc.state, ab, enc.travel, veto)
             if veto:
                 enc.state, enc.travel = ab, 0
             else:
                 step = enc.sample(ab)
                 if step:
                     self.emit(name, pair[0], step)
+
+        if veto and self.room():
+            self.trace("eligible", now)
 
     def inspect(self, batch, touched):
         stats = self.data["stats"]
@@ -142,6 +169,9 @@ class Reader:
             stats["edges"] += 1
             if pin in SELECTORS:
                 stats["selector"] += 1
+                self.trace("selector", now, pin, edge.event_type == edge.Type.RISING_EDGE,
+                           edge.timestamp_ns, self.predicted[pin] if self.decoder else None,
+                           self.decoder.levels[pin] if self.decoder else None, edge.line_seqno)
             if pin in BUTTONS:
                 stats[f"BCM{pin}"] += 1
             if edge.global_seqno != (self.total + 1) % 2**32:
@@ -176,37 +206,56 @@ class Reader:
         stats = self.data["stats"]
         touched = set()
         mismatch = False
-        for _ in range(4):
+        prior = stats["selector"]
+        for attempt in range(1, 5):
             if r.wait_edge_events(0):
                 batch = r.read_edge_events(max_events=64)
                 if not batch:
                     raise EOFError("GPIO stream closed")
                 self.changed = clock()
                 if self.inspect(batch, touched):
-                    self.invalidate()
+                    self.invalidate("sequence/time")
                 if r.wait_edge_events(0):
+                    self.trace("backlog", self.start, attempt, clock(), len(batch))
                     stats["backlog"] += 1
                     continue
             levels = snapshot(r)
             now = clock()
-            if r.wait_edge_events(0):
+            raced = r.wait_edge_events(0)
+            self.trace("read", self.start, attempt, now, tuple(p for p in INPUTS if levels[p]), raced)
+            # Even a discarded read can show selector activity without a
+            # corresponding report. Carry the veto through final verification.
+            if self.decoder:
+                for pin in SELECTORS:
+                    if levels[pin] != self.decoder.levels[pin]:
+                        touched.add(pin)
+            if raced:
                 stats["race"] += 1
                 continue
             if not self.decoder:
                 self.seed(levels, now)
             elif levels != self.predicted:
+                self.trace("mismatch", now, tuple(p for p in INPUTS if levels[p] != self.predicted[p]))
                 stats["mismatch"] += 1
                 if not mismatch:
                     mismatch = True
                     continue
                 stats["loss"] += 1
-                self.invalidate()
+                self.invalidate("persistent mismatch")
                 self.seed(levels, now)
             else:
+                # One report, matching prediction and prior verified room.
+                # Never waive CONFIG, pending guards, retries or out-and-back activity.
+                if (attempt == 1 and stats["selector"] == prior + 1 and CONFIG not in touched
+                        and self.room() and all(levels[p] == self.decoder.levels[p] for p in ROOMS)):
+                    touched.difference_update(ROOMS)
+                    stats["redundant"] += 1
+                    self.trace("redundant", now)
                 self.sample(levels, touched, now)
             return
         stats["overflow"] += 1
-        self.invalidate()
+        self.trace("exhausted", self.start, clock(), attempt)
+        self.invalidate("pass limit")
 
     def state(self):
         d = self.decoder
