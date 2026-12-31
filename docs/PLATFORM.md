@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Integrated physical GPIO and OLED qualification remains pending.
+**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. The owner completed [integrated GPIO and OLED qualification](../engineering/investigations/100_WAKES.md#owner-results) with simulated destinations.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.

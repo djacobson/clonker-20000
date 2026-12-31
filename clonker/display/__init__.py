@@ -18,6 +18,7 @@ from .render import Frame
 REFRESH = .100  # Minimum seconds between update starts, including render time.
 IDLE = 15
 NOTICE = 4
+ROOM_GRACE = .100
 
 
 class State:
@@ -61,6 +62,7 @@ class Display:
         self._strict = strict
         self._open = opener
         self._state = State()
+        self._room_due = 0
         self._changed = Condition()
         self._thread = Thread(target=self._run, name="OLED")
         self._stop = False
@@ -88,8 +90,8 @@ class Display:
         if self.retries:
             raise RuntimeError("Transfer required retry")
 
-    def room(self, name, heading="Room"):
-        self._post(Frame(name[:64], heading[:64]), room=True)
+    def room(self, name, heading="Room", *, transitional=False):
+        self._post(Frame(name[:64], heading[:64]), room=True, transitional=transitional)
 
     def show(self, text, heading="", *, duration=None, inverted=False):
         """Use the originating room as heading. Expiry before idle is opt-in."""
@@ -101,13 +103,21 @@ class Display:
     def handshake(self):
         self.show("DAVID SENT ME")
 
-    def _post(self, frame, duration=None, *, room=False, important=False):
+    def _post(self, frame, duration=None, *, room=False, important=False, transitional=False):
         with self._changed:
             if self._stop or self.error is not None:
                 return
             if room:
                 self._state.room = frame
-            self._state.post(frame, monotonic(), duration, important)
+            now = monotonic()
+            if not important:
+                # Leave the panel alone during travel. Repeated invalid samples
+                # cannot postpone the first warning indefinitely.
+                if not transitional:
+                    self._room_due = 0
+                elif not self._room_due:
+                    self._room_due = now + ROOM_GRACE
+            self._state.post(frame, now, duration, important)
             self._changed.notify()
 
     def _run(self):
@@ -139,6 +149,12 @@ class Display:
                 if self._stop:
                     return
                 now = monotonic()
+                if (now < self._room_due and self._state.dismiss is not None
+                        and now >= self._state.dismiss):
+                    self._changed.wait(self._room_due - now)
+                    continue
+                if self._room_due and now >= self._room_due:
+                    self._room_due = 0
                 frame, deadline = self._state.current(now)
                 if now < ready:
                     self._changed.wait(ready - now)

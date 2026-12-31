@@ -39,12 +39,16 @@ pipe GPIO and loopback. The [combined regression](../docs/DEVELOPMENT.md#physica
 passed 325 tests on Linux CPython 3.12, including 17 new cases. No
 deployment or integrated hardware evidence.
 
-100 — The Monster Wakes! [Review the four cards, isolation, metrics,
-driver limits and conditional OLED comparison](investigations/100_WAKES.md)
-before authorizing deployment. [Bench](probes/operate_100.py) prepared
-for disposable loopback operation. Pipe evidence only. Integrated Pi
-performance, readability and resource release remain open. Keep 100 kHz
-and 100 ms. Platform changes and live equipment require separate approval.
+100 merged in #104 at `5b96d5b`. [Owner Pi results](investigations/100_WAKES.md#owner-results)
+cover all four cards with simulated destinations. Three Card 1 pass-limit
+losses recovered. Held Up across wide recovery remains unconfirmed.
+
+101 — [Taming the Monster](investigations/101_TAMING.md) prepared for review.
+Only missing-room feedback gets a short presentation grace. Bench now
+reports drain context and separate command/data times. Retain grouped
+acquisition, both decoders, full diagnostics, 100 kHz and 100 ms.
+[Focused recheck](investigations/101_TAMING.md#focused-pi-recheck) awaits
+deployment approval. No live equipment or platform changes authorized.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

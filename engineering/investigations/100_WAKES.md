@@ -1,6 +1,6 @@
 # 100 — The Monster Wakes!
 
-**Review only.** No deployment or Pi execution authorized. Start from
+Original procedure prepared for review. See [owner results](#owner-results). Start from
 099 merge `68870b6`. [084](084_OLED.md) and [094](094_GRIP.md) established
 standalone operation. Reuse [097–099 regression](../../docs/DEVELOPMENT.md#physical-application-regression)
 for exhaustive mapping, ownership, lifecycle, fault permutations and
@@ -249,3 +249,25 @@ process/thread state from another SSH session, never disconnect live wires.
 Exact installed source, settings and failure duration remain unverified.
 No process split or live bus fault trial. If needed separately review an
 isolated spare controller and programmable I²C target for NACK/timeout tests.
+
+## Owner results
+
+David completed all four interactive cards on the Zero 2 W with physical
+controls and the actual OLED. The integrated exercise covered RUN load,
+room travel, CONFIG authority, handshake and save, action progress and
+protected failures, localized isolation, wider pause and recovery. Only
+simulated destinations accepted commands. No household execution is inferred.
+Recorded traffic shows no stale command across wide recovery. David has
+not separately confirmed holding Up across that recovery.
+
+“Cards acknowledged — review evidence.” Normal shutdown status 0 in
+approximately 0.00981 s. Final RUN, room-1, admin False, paused False,
+empty quarantine, interlock False, injection and peer normal. OLED ready
+True, error None, retries 0. This does not bound driver failure time.
+
+Card 1 recovered from three `loss None pass limit` events at 57296.169,
+57296.800 and 57351.303. During travel the panel sometimes showed No room
+and Unassigned before settling. Slightly past Movie's detent, pushing
+advanced selection to Music and Music succeeded. David deliberately
+returned to Movie and executed it successfully. See [101](101_TAMING.md)
+for measurements, interpretation and the remaining physical checks.

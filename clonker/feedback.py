@@ -67,7 +67,7 @@ class Feedback:
     @optional
     def position(self, name):
         self.owner = None
-        self.display.room(name, self.mode)
+        self.display.room(name, self.mode, transitional=True)
 
     @optional
     def handshake(self):

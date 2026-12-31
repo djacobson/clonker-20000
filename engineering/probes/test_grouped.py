@@ -63,6 +63,27 @@ class Grouped(unittest.TestCase):
                 self.assertEqual(self.events.pop(), (name, a, sign))
         self.assertFalse(self.events)
 
+    def test_partial_bounce_reversal_and_push(self):
+        for name, (a, b), push in (("volume", VOLUME, 9), ("scroll", CUSTOM, 27)):
+            # Begin a click, bounce back, pause halfway and finish during
+            # button stabilization. Reverse immediately after release.
+            for pin in (b, b, b, a):
+                self.send(pin, not self.req.levels[pin])
+            self.tick(2000)
+            self.assertFalse(self.events)
+            self.send(push, True)
+            self.send(b, False)
+            self.send(a, False)
+            self.tick(30)
+            self.send(push, False)
+            self.tick(30)
+            for pin in (a, b, a, b):
+                self.send(pin, not self.req.levels[pin])
+            self.assertEqual(self.events, [
+                (name, a, 1), ("press", push, None),
+                ("release", push, None), (name, a, -1)])
+            self.events.clear()
+
     def test_config_repeat_cancels_and_requires_fresh_push(self):
         self.send(UP, True)
         self.tick(30)
