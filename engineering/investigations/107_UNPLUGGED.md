@@ -14,7 +14,10 @@ shows identical `clonker/` and `requirements.txt`.
   checkout at exact 105 SHA, kernel `6.18.65+rpt-rpi-v8`, Python 3.13.5,
   `pip check` clear and device tree 300000 Hz. Earlier console output shows
   application exit 0, only SSH listening on TCP and no reported GPIO/I²C
-  users. Exact dependency pins and halt cue still pending. B–D pending.
+  users.
+* **A2.2 passed (owner Termius screenshot, December 31, 2026).** All 20
+  applicable pins in `6247e44` match `pip freeze`. The `typing_extensions`
+  pin applies only below Python 3.13. USB halt cue and B–D pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
