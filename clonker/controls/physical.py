@@ -1,0 +1,153 @@
+# The Clonker 20000
+# clonker/controls/physical.py
+# Clonker Designed by David Jacobson
+
+"""Bind verified GPIO input to the currently published application graph.
+
+All callbacks run synchronously on the application loop. Only outstanding
+navigation edges retain a graph owner. Release bypasses command admission.
+"""
+
+import asyncio
+import logging
+
+from clonker.actions import AdmissionClosed
+from . import Controls, gpio, pins
+
+GESTURES = {
+    pins.UP_BUTTON_PIN: "nav-up", pins.DOWN_BUTTON_PIN: "nav-down",
+    pins.LEFT_BUTTON_PIN: "nav-left", pins.RIGHT_BUTTON_PIN: "nav-right",
+    pins.SKIP_BACK_BUTTON_PIN: "skip-back", pins.SKIP_FORWARD_BUTTON_PIN: "skip-forward",
+}
+PUSHES = {
+    pins.SELECT_BUTTON_PIN: "select", pins.BACK_BUTTON_PIN: "back",
+    pins.HOME_BUTTON_PIN: "home", pins.PLAY_PAUSE_BUTTON_PIN: "play-pause",
+    pins.POWER_TOGGLE_PIN: "power-toggle", pins.VOLUME_ENCODER_BUTTON_PIN: "mute-toggle",
+}
+
+
+class Physical:
+    def __init__(self, requests, opener):
+        self.requests = requests
+        self.opener = opener
+        self.reader = self.task = None
+        self.owners = {}
+        self.room = None
+        self.config = False
+        self.interlocked = False
+        self.handshakes = 0
+
+    def start(self):
+        self.task = asyncio.create_task(self.listen())
+
+    def attach(self, reader, wake):
+        self.reader = reader
+        self.wake = wake
+        reader.position = self.position
+
+    def open_request(self):
+        try:
+            return self.opener()
+        except RuntimeError as error:
+            raise gpio.SourceError("GPIO open failed") from error
+
+    async def listen(self):
+        try:
+            await gpio.listen(self.emit, self.initial, self.open_request, attach=self.attach,
+                              room_ids=self.requests.active.candidate.config.rooms)
+        except (gpio.SourceError, OSError, ImportError) as error:
+            logging.error("Physical input stopped (%s)", type(error).__name__)
+        except Exception:
+            self.requests._fatal()
+            raise
+        finally:
+            self.reader = None
+            self.loss()
+
+    def initial(self, levels):
+        # Raw levels never establish a target.
+        self.room = None
+
+    def position(self, number):
+        try:
+            self.select(number)
+        except (OSError, ImportError) as error:
+            raise RuntimeError("Application selection failed") from error
+
+    def select(self, number):
+        self.room = None
+        r = self.requests
+        if number is not None and r.accepting:
+            key = f"room-{number}"
+            if key in r.active.candidate.config.rooms:
+                r.control(Controls.select, key)
+                self.room = key
+
+    def release(self, pin):
+        owner = self.owners.pop(pin, None)
+        if owner:
+            controls, action = owner
+            controls.release(action)
+
+    def pause(self):
+        self.room = None
+        for pin in tuple(self.owners):
+            self.release(pin)
+
+    def rearm(self):
+        self.pause()
+        if self.reader:
+            self.reader.rearm(self.requests.active.candidate.config.rooms)
+            self.wake()
+
+    def loss(self):
+        self.config = False
+        self.interlocked = True
+        self.requests._mode("run")
+        self.pause()
+
+    def emit(self, kind, pin, value):
+        # A callback failure must never be mistaken for a broken request.
+        try:
+            self.handle(kind, pin, value)
+        except (OSError, ImportError) as error:
+            raise RuntimeError("Application input callback failed") from error
+
+    def handle(self, kind, pin, value):
+        r = self.requests
+        if kind == "loss":
+            self.loss()
+        elif kind in ("release", "cancel"):
+            self.release(pin)
+        elif kind in ("config", "run"):
+            self.config = kind == "config"
+            r._mode(kind)
+        elif kind == "handshake":
+            self.handshakes += 1
+        elif (kind in ("press", "volume", "scroll") and self.room and r.accepting and not self.config
+              and r.actual == r.desired == "run"):
+            try:
+                self.command(kind, pin, value)
+            except (OverflowError, AdmissionClosed):
+                # Dispatcher already recorded rejection. Never retry movement.
+                pass
+
+    def command(self, kind, pin, value):
+        r = self.requests
+        if kind == "volume":
+            r.control(Controls.volume, value)
+        elif kind == "scroll":
+            if r.control(Controls.scroll, value) is not None:
+                self.interlocked = False
+        elif pin in GESTURES:
+            # press latches before attempting admission, even on overflow.
+            action = GESTURES[pin]
+            self.owners[pin] = (r.active.controls, action)
+            r.control(Controls.press, action)
+        elif pin == pins.ACTION_ENCODER_BUTTON_PIN:
+            dispatcher = r.active.dispatcher
+            selected = dispatcher.scroll()
+            if not self.interlocked and not (selected and selected.id in dispatcher.room.actions):
+                r.control(Controls.run_selected)
+        else:
+            r.control(Controls.activate, PUSHES[pin])

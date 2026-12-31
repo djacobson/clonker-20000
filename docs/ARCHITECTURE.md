@@ -1,6 +1,6 @@
 # Architecture
 
-Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon, Roku and LG adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. Physical acquisition runs independently in [the monitor](#physical-input-boundary).
+Clonker 20000 is an input-driven Linux remote control. This is the [approved design](../engineering/decisions/APPLICATION_ARCHITECTURE.md). Linux startup configuration, the Dumb Queue, Action Dispatcher, Device Router, transports, and the Denon, Roku and LG adapters are implemented. Normalized controls are available for synthetic input. The production entry point owns startup, durable configuration replacement and retirement. The application and standalone monitor share [physical acquisition](#physical-input-boundary).
 
 ## From input to equipment
 
@@ -24,7 +24,7 @@ Equipment owns its state. The remote keeps operational information such as holds
 ## Normalized controls
 
 Use `clonker.controls.Controls(dispatcher, feedback)` on the application loop.
-The standalone physical source handles wiring, debounce and stable selector
+The physical source handles wiring, debounce and stable selector
 positions. An unassigned position inhibits new equipment commands while
 releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
@@ -491,10 +491,12 @@ Run from the project root with a private absolute path of your choice.
 python -m clonker.main --config /absolute/path/to/private.json
 ```
 
-[Main](../clonker/main.py) accepts local `--mode run|config` (default run)
+[Main](../clonker/main.py) defaults to `--input simulated` with `--mode run|config` (default run)
 and `--log-level INFO|DEBUG` (default INFO). No implicit file location.
 DEBUG adds control and action events without command data. The application waits
-for input after startup. There is no physical source yet.
+for input after startup. Use `--input physical` without `--mode` for GPIO.
+Only the CONFIG switch controls management in that launch. USR1 and USR2
+are handled and ignored. SIGINT and SIGTERM still request shutdown.
 With [local LAN settings](PLATFORM.md#administrative-access) each CONFIG
 visit starts one [aiohttp site](NETWORKING_API.md#configuration-http)
 on the existing loop. Without those settings CONFIG reports
@@ -545,7 +547,7 @@ blocks replacement. After handoff only saved credentials can run until
 Save publishes a new graph. Room selection, mode changes and unchanged
 Save retain healthy owners. A changed Save retires the entire old graph.
 
-On the application loop call `requests.request_mode(CONFIG)` or
+In simulation on the application loop call `requests.request_mode(CONFIG)` or
 `requests.request_mode(RUN)`. Linux SIGUSR1 and SIGUSR2 respectively
 request those modes. Wait for the actual mode log before dependent signals.
 Signals can coalesce or change order. A single coroutine reconciles the
@@ -643,8 +645,7 @@ For a change, assemble an idle graph, gate admissions, recheck disk and
 and releases reach the original controls. After primary durability close
 the old dispatcher then router. Publish the new graph together on the loop,
 retaining the selected room ID if present, otherwise choosing the first.
-Predictions and recipe selection start fresh. Future physical inputs must
-consume held edges through neutral before accepting new presses.
+Predictions and recipe selection start fresh. Physical input requires a new verified baseline and release of held buttons.
 
 A definite pre-install failure keeps the original graph. Uncertain writes
 or a durable save without activation require controlled exit and inspection.
@@ -676,8 +677,7 @@ timestamps. The [async driver](../clonker/devices/denon_async.py) maintains serv
 
 ## Physical input boundary
 
-[Schrödinger’s Switches](DEVELOPMENT.md#schrödingers-switches) is the
-only current consumer. The modules in [controls](../clonker/controls/)
+[Schrödinger’s Switches](DEVELOPMENT.md#schrödingers-switches) and the application use the same reader. The modules in [controls](../clonker/controls/)
 share one asyncio loop.
 
 | Module | Responsibility |
@@ -691,14 +691,30 @@ share one asyncio loop.
 | monitor.py | Print baselines, decoded changes and optional physical duration feedback |
 | `__init__.py` | Production Controls owns command admission, tap retirement, native promotion, cancellation and release coordination |
 
+[Physical](../clonker/controls/physical.py) starts after graph publication.
+Only settled positions can select a target, even at unchanged startup or
+recovery. A configured Fidget room allows local no-ops. Missing positions
+block physical commands. CONFIG Test Remote still targets explicit rooms.
+Failed listener startup leaves CONFIG unavailable until a new visit.
+
+Changed saves close admission and release recorded gestures before writing.
+The reader follows switches throughout. After publication or a definite
+write failure it drains notifications, resets button and encoder state
+and verifies the room against current membership. A continuously verified
+CONFIG visit retains handshake progress. Unchanged saves leave input alone.
+On shutdown the application ends demand and awaits reader teardown before
+retiring the graph. On acquisition loss, physical Custom Run requires
+a fresh scroll to a choice. A terminal GPIO failure leaves input inhibited
+until restart. Persistent recovery and OLED integration remain pending.
+
 ### Physical duration and command promotion
 
 The monitor opts into `observe_hold(pin)` for arrows and skips.
 [Buttons](../clonker/controls/buttons.py) measures 250 ms from the stable
 press in the GPIO timeline. A stable release wins a tie. The default
 decoder schedules no such deadline and the ordinary event callback never
-receives a hold. For future integration pass only stable press and release
-edges for these keys to [Controls](../clonker/controls/__init__.py).
+receives a hold. The application passes only stable press, release and cancellation
+events for these keys to [Controls](../clonker/controls/__init__.py).
 Only Controls can promote after successful tap retirement and its own
 250 ms deadline from application press handling. A delayed batch can
 therefore show physical duration without establishing command eligibility.
@@ -735,8 +751,7 @@ can bypass this reset. CONFIG never qualifies. Revoke CONFIG immediately
 on activity and require 50 ms quiet before assertion or RUN admission.
 The validating sample itself cannot contribute travel.
 
-Discard partial travel, pending gestures and CONFIG on loss. Future
-consumers must end outstanding gestures on loss before accepting a new
+Discard partial travel, pending gestures and CONFIG on loss. Consumers must end outstanding gestures on loss before accepting a new
 baseline. Recheck readiness after timestamping the grouped read and
 retry if activity raced it. An interrupt delivered later with a timestamp
 older than that baseline forces a fresh read. Never synthesize a press

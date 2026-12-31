@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Physical GPIO and OLED integration remain pending.
+**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Integrated GPIO hardware qualification and OLED integration remain pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -180,7 +180,8 @@ Use `http://192.168.1.40:9090/` or `http://clonker.local:9090/` after
 header. It creates no DNS entry. Use the narrow household IPv4 subnet.
 Only RFC1918 or engineering loopback addresses are supported. There is
 no wildcard fallback or IPv6 socket. Keep these options outside v5.
-Return to RUN with SIGUSR2 and re-enter with SIGUSR1.
+In simulation return to RUN with SIGUSR2 and re-enter with SIGUSR1.
+With `--input physical`, omit `--mode` and use the switch.
 
 **Anyone on the permitted LAN can read keys and change configuration.**
 HTTP has no authentication, encryption or tamper protection. Use only on

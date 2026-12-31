@@ -20,6 +20,10 @@ from .selectors import CONFIG, ROOMS, STABLE_NS, unique_room
 CHIP = "/dev/gpiochip0"
 
 
+class SourceError(RuntimeError):
+    """The request can no longer supply verified input."""
+
+
 def acquire():
     import gpiod
     from gpiod.line import Bias, Clock, Direction, Edge
@@ -55,6 +59,13 @@ class Reader:
         self.fence = 0
         self.decoder = None
         self.live = set()
+        self.position = None
+        self.reset_inputs = False
+
+    def rearm(self, room_ids):
+        """Discard command history on the next verified sample, keeping switches."""
+        self.room_ids = room_ids
+        self.reset_inputs = True
 
     @property
     def due(self):
@@ -64,6 +75,7 @@ class Reader:
                     if t is not None), default=None)
 
     def seed(self, levels, now):
+        self.reset_inputs = False
         self.fence = now
         self.predicted = levels.copy()
         self.run_due = None
@@ -114,7 +126,20 @@ class Reader:
         selectors = touched & SELECTORS
         veto = not enabled or bool(selectors)
         d.levels.update(levels)
+        if self.reset_inputs:
+            # Preserve switch deadlines, CONFIG visit and handshake history.
+            self.reset_inputs = False
+            self.live.clear()
+            self.muted.clear()
+            for pin in BUTTONS:
+                d.pending.pop(("button", pin), None)
+                d.pending.pop(("hold", pin), None)
+                d.buttons.stable[pin] = levels[pin]
+            d.pending["room", None] = now + STABLE_NS
+            veto = True
         if selectors:
+            if self.position and selectors.intersection(ROOMS):
+                self.position(None)
             for pin in self.live:
                 self.emit("cancel", pin, None)
             self.live.clear()
@@ -129,7 +154,10 @@ class Reader:
             if not levels[pin] and not d.buttons.stable[pin]:
                 self.muted.discard(pin)
             d.buttons.edge(pin, levels[pin], now, d.pending)
+        settling = ("room", None) in d.pending
         d.advance(now)
+        if self.position and settling and ("room", None) not in d.pending:
+            self.position(unique_room(levels))
         if self.run_due is not None and now >= self.run_due:
             self.run_due = None
         if not any(d.buttons.stable.values()):
@@ -162,10 +190,12 @@ class Reader:
             if r.wait_edge_events(0):
                 batch = r.read_edge_events(max_events=64)
                 if not batch:
-                    raise RuntimeError("GPIO stream closed")
+                    raise SourceError("GPIO stream closed")
                 now = clock()
                 for edge in batch:
                     pin = edge.line_offset
+                    if pin not in self.lines:
+                        raise SourceError("Unknown GPIO offset")
                     touched.add(pin)
                     reports += pin in SELECTORS
                     # Request-wide numbering is irregular on this platform.
@@ -178,7 +208,10 @@ class Reader:
                 if r.wait_edge_events(0):
                     reason = "queue still ready"
                     continue
-            levels = snapshot(r)
+            try:
+                levels = snapshot(r)
+            except ValueError as error:
+                raise SourceError("Invalid GPIO snapshot") from error
             now = clock()
             raced = r.wait_edge_events(0)
             if self.decoder:
@@ -209,16 +242,20 @@ class Reader:
 
 
 async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=None,
-                 room_ids=("room-1", "room-2", "room-3")):
+                 room_ids=("room-1", "room-2", "room-3"), attach=None):
     """Emit stable inputs. Cancel ends a press on selector activity, loss ends all.
 
     The caller supplies assigned IDs and owns cleanup on shutdown. Optional
     observe(status, pin) exposes the gate and suppressed buttons separately.
+    attach(reader, wake) lets the application register position(number or
+    None) and request a fresh sample without replacing the GPIO owner.
     """
     loop = asyncio.get_running_loop()
     wake = asyncio.Event()
     with opener() as request:
         reader = Reader(request, emit, initial, room_ids, observe_hold, observe)
+        if attach:
+            attach(reader, wake.set)
         loop.add_reader(request.fd, wake.set)
         try:
             failures = 0
@@ -228,7 +265,7 @@ async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=No
                 if exhausted:
                     failures += 1
                     if failures >= 4:
-                        raise RuntimeError(f"four exhausted GPIO turns, last pass: {exhausted}")
+                        raise SourceError(f"four exhausted GPIO turns, last pass: {exhausted}")
                     # A readable fd would spin the loop even during sleep.
                     # Keep the request open and retry even if it goes quiet.
                     loop.remove_reader(request.fd)

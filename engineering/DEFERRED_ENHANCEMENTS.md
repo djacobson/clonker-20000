@@ -37,7 +37,7 @@ Navigation and skip retain independent press-first and hold behavior.
 **Deferred for configuration compatibility review.** Imported v5 recipes
 can reuse a Fundamental Action ID. Dispatcher resolves the Fundamental
 Action first. The [Test Remote](investigations/049_TEST_REMOTE.md) disables
-Run for these ambiguous choices. Evaluate editor and codec validation
+Run for these ambiguous choices. Physical Run also blocks them. Evaluate editor and codec validation
 together, including how existing files would load, edit and save without
 losing recipes or changing the meaning of their IDs.
 
