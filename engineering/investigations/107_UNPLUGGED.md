@@ -66,8 +66,11 @@ shows identical `clonker/` and `requirements.txt`.
   uptime one minute, ext4 rw, zero failed units, 34.3 °C and throttled=0x0.
   No storage or supply errors visible in the kernel warning excerpt. One
   `brcmf_inetaddr_changed: fail to get arp ip table err=-52` despite working
-  SSH. Check recurrence using monotonic timestamps given the discrepancy
-  between journal wall time and uptime. Loaded supply margin unknown.
+  SSH. Loaded supply margin unknown.
+* **B1.4 (owner screenshot, December 31, 2026).** Through three minutes
+  uptime the sole error in the current kernel journal was that Wi-Fi event
+  at +23.696119 s. SSH responsive at recheck. Cause unresolved. Watch for
+  recurrence or loss of connectivity during load and cold restart.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
