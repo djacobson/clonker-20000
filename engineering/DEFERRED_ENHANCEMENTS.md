@@ -25,7 +25,9 @@ for historical timing. No routine comparison required.
 
 ## DE-004 — Roku volume selection
 
-**Deferred to approved production equipment qualification. Standalone rotary acquisition is settled.** Compare native
+**Deferred pending a separately approved Roku Volume comparison.**
+The [live session](investigations/105_GRADUATES.md) supports retaining
+tap and hold behavior. It did not compare Volume strategies. **Standalone rotary acquisition is settled.** Compare native
 managed holds (default fixed 100 ms braking) with experimental discrete
 volume for feel, reversal, stopping and overshoot. See the [paired
 trials](investigations/040_INTEGRATED.md#volume-observations). Keep the

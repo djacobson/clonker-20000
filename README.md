@@ -321,25 +321,25 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 
 | Capability | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_pico2_w.jpg" width="180" alt="Raspberry Pi Pico 2 W"><br>Clonker 10000 | <img src="https://raw.githubusercontent.com/adafruit/circuitpython-org/main/assets/images/boards/large/raspberry_pi_zero_2_w.jpg" width="180" alt="Raspberry Pi Zero 2 W"><br>Clonker 20000 |
 |---|---|---|
-| Multi-room operation | Operational | Qualified with synthetic input |
+| Multi-room operation | Operational | Physical room selection verified |
 | Fourteen fundamental actions | Operational | Planned |
-| Configurable Custom Actions | Operational | Planned |
-| Roku ECP | Operational | Qualified with synthetic input |
-| Native Roku key holds | Operational | Qualified with synthetic input |
-| Denon persistent TCP | Operational | [Qualified with synthetic input](engineering/investigations/040_INTEGRATED.md#owner-qualification) |
+| Configurable Custom Actions | Operational | Physical Picture Cycles verified |
+| Roku ECP | Operational | Live HTTP exchanges verified |
+| Native Roku key holds | Operational | Physical promotion and release verified |
+| Denon persistent TCP | Operational | Live unpaced Volume verified |
 | Adaptive volume behavior | Operational | Denon pacing qualified standalone |
 | LG webOS SSAP | Implemented | Controlled application dispatch |
-| LG pointer control over WS | Operational | Controlled application dispatch |
-| LG pointer control over WSS | Implemented; intermittent failure | Controlled application dispatch, endurance pending |
+| LG pointer control over WS | Operational | Live Picture Cycle verified |
+| LG pointer control over WSS | Implemented; intermittent failure | Live Picture Cycles verified, intermittent risk remains |
 | Integrated LG pairing | Operational | [Qualified on both TVs](engineering/investigations/060_LG.md#owner-supervised-pi-closeout) |
 | Generic HTTP | Operational | Planned |
 | Wake-on-LAN | Operational | Planned |
-| Browser configuration editor | Operational | Planned |
-| Browser Test Remote | Operational | Planned |
-| Physical controls | Operational | [Standalone checks with Custom Action rotation exception](engineering/investigations/094_GRIP.md#owner-closeout), application binding tested in simulation |
-| OLED feedback | Operational | [Standalone panel demo passed](docs/DEVELOPMENT.md#wired-demonstration), integration planned |
+| Browser configuration editor | Operational | Implemented |
+| Browser Test Remote | Operational | Implemented |
+| Physical controls | Operational | [Live qualification passed](engineering/investigations/105_GRADUATES.md) with occasional Custom Action selection inaccuracies |
+| OLED feedback | Operational | Integrated and exercised on USB power |
 | Rechargeable battery operation | Operational | Requires validation |
-| Flight Recorder diagnostics | Implemented | Design to be reevaluated |
+| Flight Recorder diagnostics | Implemented | Enabled during live qualification |
 | Apple TV | Future possibility | Future possibility |
 | Amazon Fire TV | Future possibility | Future possibility |
 
@@ -394,7 +394,7 @@ We hope to retain much of the existing physical hardware. Electrical interfaces,
 
 ### Physical Controls
 
-These controls are operational in the first generation and provide our starting point for second-generation hardware integration.
+The second generation uses the original physical controls with Linux GPIO acquisition and fault recovery.
 
 | Control | Clonker 10000 |
 |---|---|

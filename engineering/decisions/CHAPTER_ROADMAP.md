@@ -1,4 +1,4 @@
-# Chapters 10–14 roadmap
+# Chapters 10–16 roadmap
 
 The owner approved application infrastructure before LG in Assignment 044.
 This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
@@ -103,7 +103,7 @@ even a clean integrated run given the intermittent history.
 
 Chapter 13 closed with owner acceptance of 073–079 through PR #84.
 [079](../investigations/079_WEIGHING.md) records Pi costs and simulated
-operation. Keep full diagnostics enabled through physical qualification.
+operation. Keep full diagnostics enabled in production.
 
 ## Chapter 14 — The Monster Grows Fingers
 
@@ -113,50 +113,32 @@ operation. Keep full diagnostics enabled through physical qualification.
 with a Custom Action rotation exception and a
 [physical OLED pass](../investigations/084_OLED.md#084-b--physical-oled-pass).
 
-## Chapter 15 — Physical integration
+## Chapter 15 — Physical integration complete
 
-Reuse the standalone evidence above and the
-[hardware-free application regression](../../docs/DEVELOPMENT.md#physical-application-regression).
-No further exploratory rotary campaign. Keep the installed encoders,
-provisional 300 kHz bus, 100 ms governor and diagnostic defaults. Selective kernel
-edge suppression stays disabled pending separate platform evidence and review.
+David accepted the [live production application baseline](../investigations/105_GRADUATES.md)
+on direct USB power. The [application regression](../../docs/DEVELOPMENT.md#physical-application-regression),
+[two Pi rounds with simulated destinations](../investigations/102_REFLEXES.md#two-completed-pi-rounds),
+[physical comparisons](../investigations/103_FAST_LANE.md) and
+[stock OLED trial](../investigations/104_STRIDE.md) document complementary
+coverage and gaps. The owner closes the original plan at this coverage.
+No further exploratory rotary campaign or tuning is scheduled.
 
-### Original Pi plan
+## Chapter 16 — Production deployment (proposed)
 
-See [two completed rounds](../investigations/102_REFLEXES.md#two-completed-pi-rounds) for actual coverage and gaps.
+1. Define systemd service ownership, device access and lifecycle. Plan
+   automatic startup, bounded restart on failure and deliberate stops.
+   Specify graceful shutdown, outstanding releases and resource cleanup.
+2. Choose private configuration placement, ownership and permissions.
+   Define logging, diagnostic persistence, retention limits and access.
+3. Plan for delayed network readiness, loss and recovery without replaying
+   uncertain commands. Preserve physical CONFIG authority.
+4. Document deployment, verification, rollback and recovery for the
+   application and compatible private configuration. Retain a known-good
+   USB-powered recovery path.
+5. Investigate the battery board and power architecture separately. Review
+   [prior transition evidence](../../docs/PLATFORM.md#l11--power-and-persistence-qualification),
+   supply continuity, Linux shutdown and storage integrity before assuming
+   any Pico-era arrangement can be reused.
 
-Use direct USB wall power with the battery board disconnected. Use isolated
-fake destinations only. Confirm the exact approved revision, fake endpoints
-and no household traffic before running.
-
-1. Check verified rooms, Fidget Mode, unassigned positions, CONFIG, D42,
-   independent diagnostic downloads and RUN isolation. Check sleep, wake,
-   holds, room changes, saves while held and release to original owners.
-2. Compare normal Volume response and rapid local Custom selection with
-   idle, slow and unavailable peers. Check for unnecessary inhibition.
-   Record GPIO monotonic edge to admission latency, loop lateness and CPU
-   overhead at comparable rates with and without mixed command/display
-   load. Separate debounce from dispatch delay. Report sample counts,
-   distributions, worst cases, admission failures and visible lag.
-3. Correlate input and terminal evidence with timed panel observations.
-   Measure publication to presentation latency and coalescing, including
-   final choices, actual alert holds, overlap and replacement. Verify
-   inversion, accurate Done, partial/uncertain execution, cleanup failure
-   and readable room and action identity. Check the first command after idle.
-4. Inject a demonstrably localized fault. Verify healthy controls including
-   Volume continue, then test wider inhibition, guarded rejoin, deliberate
-   Custom reselection and normal responsiveness following recovery.
-5. Check exit and reopen. Qualify driver timeouts on an isolated approved
-   bus-fault fixture before promising bounded shutdown. If an OS transfer
-   can hang indefinitely, review process isolation and supervisor recovery
-   with the owner. A timed thread join cannot reclaim a blocked bus.
-
-### Proposed live phase — separate equipment approval required
-
-Use the [consolidated owner session](../investigations/104_STRIDE.md#one-live-session).
-Agree on systems, commands, safe levels, limits and stop conditions first.
-Exercise physical gestures and releases across rooms, safe saturation,
-Volume reversals and concurrent commands. Select and run actual physical
-Custom Action Picture Cycles on **both LG televisions**. Compare OLED
-feedback and command/cleanup evidence with owner-observed screen changes.
-Verify shutdown. Defer service installation, battery work and optional tuning.
+Scope only. Service installation, deployment and hardware work await
+separate owner authorization.
