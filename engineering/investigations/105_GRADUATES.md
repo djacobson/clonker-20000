@@ -78,4 +78,4 @@ consumption at 300 kHz remain unestablished. Battery operation and power
 transitions were outside the exercise. None blocks closeout.
 
 Assignment 105 changes documentation only. Production service deployment
-and separate Linux power investigation remain [proposed Chapter 16 work](../decisions/CHAPTER_ROADMAP.md#chapter-16--production-deployment-proposed).
+and separate Linux power investigation remain [proposed Chapter 16 work](../decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).

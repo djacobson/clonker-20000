@@ -1,4 +1,12 @@
-# Chapter 15 complete — The Monster Graduates
+# Chapter 16 — The Monster Comes Home
+
+[106 — The Homecoming Plan](investigations/106_HOMECOMING.md) proposes
+107 assembled battery qualification and supervised charger-free operation
+before service work. Manufacturer limits still need confirmation. No new
+hardware results, deployment or authorization. Retain USB until approved.
+See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+
+## Chapter 15 complete — The Monster Graduates
 
 David approved [105 closeout and live evidence](investigations/105_GRADUATES.md)
 following [104](investigations/104_STRIDE.md) (#108). Qualified production
@@ -13,14 +21,6 @@ and qualified defaults. Occasional Custom Action selection inaccuracies
 remain accepted. See [prior Pi rounds](investigations/102_REFLEXES.md)
 and [GPIO disposition](investigations/103_FAST_LANE.md#gpio-disposition).
 The live pass is bounded. Long-term reliability and battery behavior remain open.
-
-## Next — proposed Chapter 16
-
-Review [production deployment scope](decisions/CHAPTER_ROADMAP.md#chapter-16--production-deployment-proposed)
-and [deferred enhancements](DEFERRED_ENHANCEMENTS.md). Service ownership,
-startup, persistence, recovery and separate Linux power investigation
-await authorization. No service installed by this assignment. Keep private
-data outside Git. Further equipment contact requires separate approval.
 
 ## Chapter 13 — Giving the Monster a Black Box
 
