@@ -14,8 +14,8 @@ C1 exit 0. C2 battery halt cue matched USB. C3 physically disconnected.
 C4 new boot ID, SSH and writable root confirmed. Early Wi-Fi error recurred.
 Cable insertion left supply off. One press started Pi. Fresh isolated Down passed.
 C6 exit 0, peer stopped, normal network restored. Gate C complete.
-Check reserve and obtain separate Gate D approval.
-No deployment or live use authorized.
+Gate D approved with four LEDs. Verify reviewed private 287adc27 and Den
+safeguards before launch. No deployment authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

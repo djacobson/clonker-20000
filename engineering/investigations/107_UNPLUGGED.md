@@ -136,6 +136,8 @@ shows identical `clonker/` and `requirements.txt`.
 * **C6 passed (owner screenshot, December 31, 2026).** Shutdown logged,
   exit 0, peer terminated, isolated shell exited, wlan0 up. No application
   or GPIO/I²C users reported. Gate C complete using physical isolation.
+* **Gate D approved** by owner with four battery LEDs indicated. Scope is
+  the supervised Den exercise and diagnostic check. Live launch pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
