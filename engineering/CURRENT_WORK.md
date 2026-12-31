@@ -22,18 +22,27 @@ David and ChatGPT approved the [integration decisions](decisions/APPLICATION_ARC
 097 merged in #101 at `fe21c8e`. [Physical input](../docs/ARCHITECTURE.md#physical-input-boundary)
 is optional. Simulation remains the default. The switch owns CONFIG.
 
-098 [Nerves of Steel](investigations/098_NERVES.md) adds production
+098 [Nerves of Steel](investigations/098_NERVES.md) merged in #102 at
+`ed3e6f2`. It adds production
 supervision, confined quarantine and guarded automatic recovery.
 [Combined regression](../docs/DEVELOPMENT.md#physical-application-regression)
 passed 200 tests on pipes and loopback. No deployment, integrated Pi
 or household qualification. A persistent flood can still inhibit all
 physical input. Selective edge suppression awaits separate Pi approval.
 
-Next per the [roadmap](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration)
+099 — The Monster Speaks! Review branch `assignment-099-oled`.
+[Physical OLED feedback](../docs/ARCHITECTURE.md#independent-oled) spans
+graph saves. Ticket origin separates browser and promotion from physical
+focus. Protected failures use terminal evidence. D42 is presentation only.
+[Integration qualification](probes/qualify_099.py) uses fake panels,
+pipe GPIO and loopback. The [combined regression](../docs/DEVELOPMENT.md#physical-application-regression)
+passed 325 tests on Linux CPython 3.12, including 17 new cases. No
+deployment or integrated hardware evidence.
 
-* Connect one OLED worker, including D42 and protected incomplete alerts.
-* Consolidate under load with separate approval for Pi and live equipment.
-  Defer service installation, battery work and optional performance tuning.
+Next follow the [consolidated plan](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration).
+Pi timing, panel readability, responsiveness under mixed load and driver
+shutdown bounds remain open. A blocked I²C call can prevent exit despite
+the off-loop join. Pi deployment and live equipment each require approval.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

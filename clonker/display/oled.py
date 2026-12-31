@@ -35,7 +35,7 @@ class Panel:
 
 
 def open_panel():
-    """Return device and bus release callback. Only the owner demo opts in."""
+    """Return device and bus release callback. Physical operation only."""
     from luma.core.interface.serial import i2c
     from luma.oled.device import sh1106
     from clonker.controls.pins import OLED_ADDRESS

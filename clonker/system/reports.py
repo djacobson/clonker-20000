@@ -47,7 +47,7 @@ cleanup overdue cleanup_error starts extensions releases unknown volume button
 release_pending last_failure active pointer ignored unsolicited maintenance_failures
 last_use_s parent_activity_s pointer_activity_s transport_failure registration_failure
 reader_failure unresolved parent invocation graph revision room_id action_id total
-boot_id run_id active_revision activation_sequence
+boot_id run_id active_revision activation_sequence source oled ready retries error
 """.split())
 
 

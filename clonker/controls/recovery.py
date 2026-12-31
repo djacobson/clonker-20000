@@ -127,6 +127,8 @@ class Recovery:
 
     def isolate(self, reader, group, now, mismatch):
         report(group, "quarantine", mismatch)
+        if group not in self.probes:
+            reader.emit("quarantine", group[0], group)
         self.probes[group] = Probe(now, now + SECOND // 4)
         pin = group[0]
         if pin in BUTTONS:
@@ -147,6 +149,7 @@ class Recovery:
         for group, probe in tuple(self.probes.items()):
             if now >= probe.due and probe.check(group, levels, now):
                 del self.probes[group]
+                reader.emit("rejoined", group[0], group)
                 for pin in group:
                     reader.joined[pin] = now
             touched.difference_update(group)

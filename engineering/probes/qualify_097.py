@@ -16,6 +16,13 @@ from .test_controls import MS, Request
 
 
 class PipeFixture(RemoteFixture):
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.panel = Mock()
+        self.release_panel = Mock()
+        self.open_panel = self.enterContext(patch("clonker.display.oled.open_panel",
+                                                return_value=(self.panel, self.release_panel)))
+
     async def boot(self, room=1, held=(), factory=None):
         self.now = MS
         self.enterContext(patch.object(gpio, "clock", lambda: self.now))
@@ -37,7 +44,13 @@ class PipeFixture(RemoteFixture):
         self.reader = self.input.reader
         self.form = dict(revision=self.graph.candidate.revision)
         self.events = []
-        self.graph.controls._feedback = lambda *args: self.events.append(args)
+        observer = self.graph.controls._feedback
+
+        def record(*args):
+            self.events.append(args)
+            observer(*args)
+
+        self.graph.controls._feedback = record
         self.assertIsNone(self.input.room)
         self.tick(50)
 

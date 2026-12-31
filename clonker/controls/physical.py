@@ -13,6 +13,7 @@ import asyncio
 from clonker.actions import AdmissionClosed
 from . import Controls, gpio, pins
 from .recovery import Recovery
+from .encoders import CUSTOM, VOLUME
 
 GESTURES = {
     pins.UP_BUTTON_PIN: "nav-up", pins.DOWN_BUTTON_PIN: "nav-down",
@@ -37,6 +38,8 @@ class Physical:
         self.config = False
         self.interlocked = False
         self.handshakes = 0
+        self.pending_handshake = self.inhibited = False
+        self.output = requests.feedback
 
     def start(self):
         self.task = asyncio.create_task(self.listen())
@@ -82,17 +85,25 @@ class Physical:
     def position(self, number):
         try:
             self.select(number)
+            if self.pending_handshake:
+                self.pending_handshake = False
+                self.output.handshake()
         except (OSError, ImportError, gpio.SourceError) as error:
             raise RuntimeError("Application selection failed") from error
 
     def select(self, number):
         self.room = None
         r = self.requests
-        if number is not None and r.accepting:
+        if not r.accepting:
+            return
+        self.inhibited = False
+        if number is not None:
             key = f"room-{number}"
             if key in r.active.candidate.config.rooms:
                 r.control(Controls.select, key)
                 self.room = key
+                return
+        self.output.position("Unassigned" if number else "No room")
 
     def release(self, pin):
         owner = self.owners.pop(pin, None)
@@ -107,12 +118,18 @@ class Physical:
 
     def rearm(self):
         self.pause()
+        if not self.inhibited:
+            self.output.message("Checking room")
         if self.reader:
             self.reader.rearm(self.requests.active.candidate.config.rooms)
             self.wake()
 
     def loss(self):
+        if not self.inhibited and self.requests.deadline is None:
+            self.output.message("Inputs paused")
+            self.inhibited = True
         self.config = False
+        self.output.mode = "RUN"
         self.interlocked = True
         if self.requests.desired != "run":
             self.requests._mode("run")
@@ -136,13 +153,24 @@ class Physical:
         elif kind in ("config", "run"):
             self.config = kind == "config"
             r._mode(kind)
+            self.output.mode = kind.upper()
+            self.output.message(self.output.mode)
         elif kind == "handshake":
             self.handshakes += 1
+            # Selectors emits this inside advance, before verified position.
+            self.pending_handshake = True
+        elif kind in ("quarantine", "rejoined"):
+            name = {CUSTOM: "Custom", VOLUME: "Volume"}.get(value)
+            if not name:
+                name = GESTURES.get(pin) or PUSHES.get(pin) or "Action press"
+            self.output.message(name + (" paused" if kind == "quarantine" else " ready"))
         elif (kind in ("press", "volume", "scroll") and self.room and r.accepting and not self.config
               and r.actual == r.desired == "run"):
             try:
                 self.command(kind, pin, value)
-            except (OverflowError, AdmissionClosed):
+            except AdmissionClosed:
+                self.output.message("Unavailable", r.active.dispatcher.room.name)
+            except OverflowError:
                 # Dispatcher already recorded rejection. Never retry movement.
                 pass
 
@@ -163,5 +191,8 @@ class Physical:
             selected = dispatcher.scroll()
             if not self.interlocked and not (selected and selected.id in dispatcher.room.actions):
                 r.control(Controls.run_selected)
+            else:
+                self.output.message("Scroll first" if self.interlocked else "Invalid action",
+                                    dispatcher.room.name)
         else:
             r.control(Controls.activate, PUSHES[pin])

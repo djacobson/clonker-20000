@@ -1,6 +1,6 @@
 # Platform
 
-**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Integrated GPIO hardware qualification and OLED integration remain pending.
+**Status:** Chapter 4 platform and development workflow qualification completed December 22, 2026; simulated application acceptance completed. Integrated physical GPIO and OLED qualification remains pending.
 
 - Controller: Raspberry Pi Zero 2 W Rev 1.0, passive heatsink, dedicated bench power.
 - Operating system: Raspberry Pi OS Lite, Debian 13.8 (Trixie), 64-bit ARM (aarch64), kernel 6.18.65+rpt-rpi-v8.
@@ -16,7 +16,7 @@ The Zero exposes BCM offsets on `/dev/gpiochip0` (pinctrl-bcm2835).
 The isolated project venv includes libgpiod v2 (Linux Python binding `gpiod==2.6.0` in [requirements](../requirements.txt)) and the I²C display stack.
 Header I²C1 is enabled at 100 kHz on BCM2 SDA1 and BCM3 SCL1 via /dev/i2c-1.
 [Owner qualification](../engineering/investigations/081_NERVES.md#owner-closeout)
-verified grouped input acquisition and release without sudo. Subsequent [bench checks](HARDWARE.md#clonker-20000) and grouped rotary acquisition passed owner review. Full standalone controls and display transfers remain open.
+verified grouped input acquisition and release without sudo. Subsequent [bench checks](HARDWARE.md#clonker-20000) and grouped rotary acquisition passed owner review. See the [standalone OLED pass](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass) and [control qualification and exception](../engineering/investigations/094_GRIP.md#owner-closeout).
 
 ## Initial measured resource baseline
 

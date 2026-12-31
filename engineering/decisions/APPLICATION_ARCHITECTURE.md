@@ -79,7 +79,7 @@ David and ChatGPT approved the [integration review](../investigations/096_ANATOM
   Custom selection before physical Run. A fresh decoded scroll to a choice
   suffices, including wrap with one choice. Ordinary imperfect detents
   alone never set this interlock. Reject Fundamental ID collisions locally.
-* One eventual OLED worker spans graphs. New intent owns ordinary foreground
+* One [OLED worker](../../docs/ARCHITECTURE.md#independent-oled) spans graphs. New intent owns ordinary foreground
   feedback. Associate tickets with their graph and originating room, suppress
   stale results and never let delayed promotion take focus. Protect the latest
   incomplete execution or cleanup alert across room and graph changes, with
@@ -151,7 +151,7 @@ where possible during scrolling. Use the DE-002 room header, blank after
 
 **Preference.** Avoid notification hierarchies, presentation frameworks and unnecessary queues. There is no established significant OLED performance problem in Clonker 10000. Measure before optimizing.
 
-**Open.** A supplied status function could let callers report feedback without depending on display hardware.
+**Implementation.** Graph-bound observers report feedback without exposing display hardware to Controls or Dispatcher.
 
 ## 5.1.09 — RUN and CONFIG performance
 

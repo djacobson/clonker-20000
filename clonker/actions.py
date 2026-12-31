@@ -43,6 +43,7 @@ class Ticket:
     room_id: str
     action_id: str
     total: int
+    source: str = "direct"
 
 
 class Terminal(NamedTuple):
@@ -213,7 +214,7 @@ class Dispatcher:
             return None
         if self._volume_observer and action_id in ("volume-up", "volume-down"):
             self._observe_volume(action, None)
-        return self._admit(room, action_id, action, self._loop.time() + delay, invocation)
+        return self._admit(room, action_id, action, self._loop.time() + delay, invocation, source)
 
     def _observe_volume(self, action, admitted):
         try:
@@ -237,12 +238,13 @@ class Dispatcher:
         action = room.actions[action_id]
         emit(events.ACTION_REQUEST, invocation, "promotion", self.graph, self.revision,
              self.room_id(room), action_id, type(action).__name__, getattr(tap, "invocation", None))
-        return self._admit(room, action_id, action, self._loop.time(), invocation, True)
+        return self._admit(room, action_id, action, self._loop.time(), invocation, "promotion")
 
-    def _admit(self, room, action_id, action, due, invocation, promotion=False):
+    def _admit(self, room, action_id, action, due, invocation, source):
         total = len(action.steps) if isinstance(action, CustomAction) else 1
-        ticket = Ticket(invocation, self.graph, self.revision, self.room_id(room), action_id, total)
-        work = _Work(room, action_id, action, due, ticket, promotion=promotion)
+        ticket = Ticket(invocation, self.graph, self.revision, self.room_id(room),
+                        action_id, total, source)
+        work = _Work(room, action_id, action, due, ticket, promotion=source == "promotion")
         if self._closed:
             self._decision(invocation, "closed", total)
             raise AdmissionClosed("Dispatcher closed")

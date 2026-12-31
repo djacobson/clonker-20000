@@ -106,19 +106,19 @@ December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the la
 
 ## Physical application regression
 
-From the repository root, run `python -m unittest -v engineering.probes.qualify_097 engineering.probes.qualify_098`.
+From the repository root, run `python -m unittest -v engineering.probes.{qualify_097,qualify_098,qualify_099}` in Bash.
 This drives the application with a pipe-backed GPIO request, a controlled
-input clock, disposable configurations and local fake destinations. It
+input clock, disposable configurations, fake OLED panels and local fake destinations. It
 needs loopback sockets and no hardware. For the related Linux regression
 run the following in Bash.
 
 ```sh
-python -m unittest engineering.probes.{qualify_098,qualify_097,test_diagnostics,test_controls,test_grouped,qualify_039,qualify_046,qualify_047,qualify_048,qualify_049}
+python -m unittest engineering.probes.{test_fingerprints,qualify_099,test_reports,qualify_098,qualify_097,test_diagnostics,test_controls,test_grouped,qualify_039,qualify_046,qualify_047,qualify_048,qualify_049,qualify_035,qualify_036,test_action_history,test_display}
 ```
 
 See [physical input](ARCHITECTURE.md#physical-input-boundary) for lifecycle
 and limits. The application defaults to `--input simulated`. Selecting
-`--input physical` opens GPIO and can control configured equipment.
+`--input physical` opens GPIO and OLED and can control configured equipment.
 
 ## Schrödinger’s Switches
 
