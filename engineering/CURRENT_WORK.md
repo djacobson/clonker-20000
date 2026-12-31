@@ -6,7 +6,7 @@
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
-B1 approved. Owner confirmed assembled battery boot and SSH. Check Linux health next.
+B1 approved. Owner confirmed assembled battery boot and SSH. Root rw. Check Wi-Fi error recurrence.
 No deployment, application launch or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 

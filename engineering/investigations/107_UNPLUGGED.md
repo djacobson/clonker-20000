@@ -61,7 +61,13 @@ shows identical `clonker/` and `requirements.txt`.
   cable ready with adequate clearance and no strain.
 * **B1.1–2 passed (owner authorized and confirmed).** Assembled Pi booted
   on HOLD without charger or inline meter. Termius connected. Start on
-  insertion versus button press unspecified. Linux health checks pending.
+  insertion versus button press unspecified.
+* **B1.3 (owner screenshot, December 31, 2026).** Boot ID observed privately,
+  uptime one minute, ext4 rw, zero failed units, 34.3 °C and throttled=0x0.
+  No storage or supply errors visible in the kernel warning excerpt. One
+  `brcmf_inetaddr_changed: fail to get arp ip table err=-52` despite working
+  SSH. Check recurrence using monotonic timestamps given the discrepancy
+  between journal wall time and uptime. Loaded supply margin unknown.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
