@@ -15,6 +15,7 @@ from time import monotonic_ns as clock
 from .buttons import BUTTONS
 from .decode import Decoder, INPUTS
 from .encoders import CUSTOM, VOLUME
+from .recovery import Evidence, GROUPS, SECOND, SUSTAINED, offsets, report
 from .selectors import CONFIG, ROOMS, STABLE_NS, unique_room
 
 CHIP = "/dev/gpiochip0"
@@ -60,6 +61,9 @@ class Reader:
         self.decoder = None
         self.live = set()
         self.position = None
+        self.recovery = None
+        self.joined = {}
+        self.evidence = None
         self.reset_inputs = False
 
     def rearm(self, room_ids):
@@ -71,13 +75,28 @@ class Reader:
     def due(self):
         if not self.decoder:
             return None
-        return min((t for t in (self.decoder.deadline, self.watch, self.run_due)
-                    if t is not None), default=None)
+        due = min((t for t in (self.decoder.deadline, self.watch, self.run_due)
+                   if t is not None), default=None)
+        policy = self.recovery
+        if policy:
+            if policy.healthy is not None:
+                reset = policy.healthy + SUSTAINED
+                due = reset if due is None else min(due, reset)
+            for probe in policy.probes.values():
+                due = probe.due if due is None else min(due, probe.due)
+        return due
 
     def seed(self, levels, now):
         self.reset_inputs = False
         self.fence = now
+        self.joined.clear()
         self.predicted = levels.copy()
+        if self.recovery:
+            for group, probe in self.recovery.probes.items():
+                probe.guard = None
+                probe.due = max(probe.due, now + SECOND // 4)
+                if len(group) == 1:
+                    levels[group[0]] = False
         self.run_due = None
         self.muted = {p for p in BUTTONS if levels[p]}
         self.watch = now + WATCH_NS if self.muted else None
@@ -93,6 +112,10 @@ class Reader:
             self.decoder = None
             self.live.clear()
             self.emit("loss", None, reason)
+            if self.recovery:
+                (self.evidence or Evidence()).record(reason)
+                if self.recovery.loss(clock()):
+                    raise SourceError("recurring GPIO loss")
 
     def eligible(self):
         d = self.decoder
@@ -180,11 +203,20 @@ class Reader:
                 cause = "CONFIG" if CONFIG in selectors else "room"
                 self.observe(f"inhibited ({cause} activity)", None)
 
+    def drain_evidence(self, reason, touched):
+        if self.evidence is None:
+            self.evidence = Evidence()
+        self.evidence.drain = reason
+        self.evidence.touched = offsets(touched)
+        self.evidence.selectors = offsets(touched & SELECTORS)
+
     def turn(self):
         """Return the final pass reason only when the drain budget runs out."""
         r = self.request
         touched = set()
-        mismatch = False
+        policy = self.recovery
+        mismatch = None
+        self.evidence = None
         reports = 0
         for attempt in range(4):
             if r.wait_edge_events(0):
@@ -195,12 +227,19 @@ class Reader:
                 for edge in batch:
                     pin = edge.line_offset
                     if pin not in self.lines:
-                        raise SourceError("Unknown GPIO offset")
+                        raise SourceError(f"Unknown GPIO offset {pin}")
                     touched.add(pin)
                     reports += pin in SELECTORS
                     # Request-wide numbering is irregular on this platform.
                     if (edge.line_seqno != (self.lines[pin] + 1) % 2**32
-                            or not self.fence <= edge.timestamp_ns <= now):
+                            or not self.fence <= edge.timestamp_ns <= now
+                            or (self.joined and edge.timestamp_ns < self.joined.get(pin, 0))):
+                        if policy:
+                            if self.evidence is None:
+                                self.evidence = Evidence()
+                            self.evidence.gap(pin, self.lines[pin], edge,
+                                              self.joined.get(pin, self.fence), now)
+                            self.evidence.selectors = offsets(touched & SELECTORS)
                         self.invalidate("line sequence or timestamp")
                     self.lines[pin] = edge.line_seqno
                     if self.decoder:
@@ -219,24 +258,63 @@ class Reader:
                 for pin in SELECTORS:
                     if levels[pin] != self.decoder.levels[pin]:
                         touched.add(pin)
+            if policy and policy.probes and self.decoder:
+                for group, probe in policy.probes.items():
+                    for pin in group:
+                        if pin in touched or levels[pin] != self.predicted[pin]:
+                            probe.dirty = True
+                        self.predicted[pin] = levels[pin]
             if raced:
                 reason = "snapshot race"
                 continue
             if self.decoder and levels != self.predicted:
-                if not mismatch:
-                    mismatch = True
+                wrong = {p: levels[p] for p in INPUTS if levels[p] != self.predicted[p]}
+                if mismatch is None:
+                    mismatch = wrong
+                    if policy:
+                        self.evidence = Evidence(first=offsets(wrong))
                     reason = "level mismatch"
                     continue
-                self.invalidate("persistent level mismatch")
+                group = GROUPS.get(next(iter(wrong)))
+                if policy:
+                    self.evidence.second = offsets(wrong)
+                    self.evidence.selectors = offsets(touched & SELECTORS)
+                # Only the first two clean passes can establish confinement.
+                # Any intervening drain race or selector activity widens loss.
+                if (policy and group and mismatch == wrong and wrong.keys() <= set(group)
+                        and touched.isdisjoint(SELECTORS) and attempt == 1):
+                    policy.isolate(self, group, now, wrong)
+                    self.predicted.update(wrong)
+                else:
+                    self.invalidate("persistent level mismatch")
+            if policy and attempt == 3 and policy.crowded(now):
+                self.drain_evidence(reason, touched)
+                self.invalidate("persistent drain pressure")
+                raise SourceError("persistent drain pressure")
             if not self.decoder:
+                if policy and self.evidence and self.evidence.discontinuities:
+                    # Further bad offsets can follow the first immediate veto.
+                    report("all", "gap mask after drain", self.evidence.discontinuities)
                 self.seed(levels, now)
                 return
             # Only a single redundant room notification in verified RUN.
             if (attempt == 0 and reports == 1 and CONFIG not in touched
                     and self.eligible() and all(levels[p] == self.decoder.levels[p] for p in ROOMS)):
                 touched.difference_update(ROOMS)
+            if policy and policy.probes:
+                policy.mask(self, levels, touched, now)
             self.sample(levels, touched, now)
+            if policy and (policy.started is not None or policy.healthy is not None):
+                pending = self.decoder.pending
+                settled = (("room", None) not in pending and ("config", CONFIG) not in pending
+                           and self.run_due is None)
+                if policy.healthy is not None or settled:
+                    policy.verified(now)
             return
+        if policy:
+            self.drain_evidence(reason, touched)
+            if not self.decoder:
+                self.evidence.record("pass limit")
         self.invalidate("pass limit")
         return reason
 
@@ -269,6 +347,8 @@ async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=No
                     # A readable fd would spin the loop even during sleep.
                     # Keep the request open and retry even if it goes quiet.
                     loop.remove_reader(request.fd)
+                    if reader.recovery:
+                        report("all", "short retry", (failures, exhausted, RECOVERY_SECONDS))
                     if observe:
                         observe(f"recovering ({failures}/3, last pass: {exhausted})", None)
                     await asyncio.sleep(RECOVERY_SECONDS)

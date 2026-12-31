@@ -9,10 +9,10 @@ navigation edges retain a graph owner. Release bypasses command admission.
 """
 
 import asyncio
-import logging
 
 from clonker.actions import AdmissionClosed
 from . import Controls, gpio, pins
+from .recovery import Recovery
 
 GESTURES = {
     pins.UP_BUTTON_PIN: "nav-up", pins.DOWN_BUTTON_PIN: "nav-down",
@@ -30,6 +30,7 @@ class Physical:
     def __init__(self, requests, opener):
         self.requests = requests
         self.opener = opener
+        self.recovery = Recovery()
         self.reader = self.task = None
         self.owners = {}
         self.room = None
@@ -44,19 +45,29 @@ class Physical:
         self.reader = reader
         self.wake = wake
         reader.position = self.position
+        reader.recovery = self.recovery
 
     def open_request(self):
         try:
             return self.opener()
-        except RuntimeError as error:
-            raise gpio.SourceError("GPIO open failed") from error
+        except (RuntimeError, OSError, ImportError) as error:
+            raise gpio.SourceError(f"open {type(error).__name__}") from error
 
     async def listen(self):
         try:
-            await gpio.listen(self.emit, self.initial, self.open_request, attach=self.attach,
-                              room_ids=self.requests.active.candidate.config.rooms)
-        except (gpio.SourceError, OSError, ImportError) as error:
-            logging.error("Physical input stopped (%s)", type(error).__name__)
+            while True:
+                try:
+                    await gpio.listen(self.emit, self.initial, self.open_request, attach=self.attach,
+                                      room_ids=self.requests.active.candidate.config.rooms)
+                except (gpio.SourceError, OSError) as error:
+                    self.reader = None
+                    self.loss()
+                    # Only SourceError carries our own bounded descriptions.
+                    cause = (str(error) if isinstance(error, gpio.SourceError)
+                             else f"request {type(error).__name__} errno={error.errno}")
+                    if self.requests.deadline is not None or asyncio.current_task().cancelling():
+                        raise asyncio.CancelledError
+                    await asyncio.sleep(self.recovery.retry(gpio.clock(), cause))
         except Exception:
             self.requests._fatal()
             raise
@@ -71,7 +82,7 @@ class Physical:
     def position(self, number):
         try:
             self.select(number)
-        except (OSError, ImportError) as error:
+        except (OSError, ImportError, gpio.SourceError) as error:
             raise RuntimeError("Application selection failed") from error
 
     def select(self, number):
@@ -103,20 +114,23 @@ class Physical:
     def loss(self):
         self.config = False
         self.interlocked = True
-        self.requests._mode("run")
+        if self.requests.desired != "run":
+            self.requests._mode("run")
         self.pause()
 
     def emit(self, kind, pin, value):
         # A callback failure must never be mistaken for a broken request.
         try:
             self.handle(kind, pin, value)
-        except (OSError, ImportError) as error:
+        except (OSError, ImportError, gpio.SourceError) as error:
             raise RuntimeError("Application input callback failed") from error
 
     def handle(self, kind, pin, value):
         r = self.requests
         if kind == "loss":
             self.loss()
+        elif kind == "interlock":
+            self.interlocked = True
         elif kind in ("release", "cancel"):
             self.release(pin)
         elif kind in ("config", "run"):

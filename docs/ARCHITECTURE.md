@@ -684,6 +684,7 @@ share one asyncio loop.
 |---|---|
 | [pins.py](../clonker/controls/pins.py) | BCM assignments, header positions, terminal labels and wiring notes |
 | gpio.py | One active-low request, one fd reader, bounded batches of 64 edges, resynchronization and release |
+| recovery.py | Production fault evidence, retry budgets and quiet probes on the same request |
 | decode.py | Share phase state and monotonic deadlines for verified samples and edge replay |
 | buttons.py | All pushes including both knobs. Require 30 ms stable except 10 ms releases for arrows and skips |
 | encoders.py | Four net transitions per detent. Backtracking cancels travel and a diagonal jump clears it |
@@ -703,9 +704,9 @@ write failure it drains notifications, resets button and encoder state
 and verifies the room against current membership. A continuously verified
 CONFIG visit retains handshake progress. Unchanged saves leave input alone.
 On shutdown the application ends demand and awaits reader teardown before
-retiring the graph. On acquisition loss, physical Custom Run requires
-a fresh scroll to a choice. A terminal GPIO failure leaves input inhibited
-until restart. Persistent recovery and OLED integration remain pending.
+retiring the graph. After shared or Custom phase loss, physical
+Custom Run requires a fresh scroll to a choice, including single-choice
+wrap. An imperfect detent alone leaves selection authority unchanged.
 
 ### Physical duration and command promotion
 
@@ -731,13 +732,14 @@ and the [source analysis](../engineering/investigations/080_MAPPING.md#what-the-
 Notifications wake one owner. Check per-line continuity and monotonic
 baseline bounds, then compare predicted levels with one grouped read.
 Repeated polarity and irregular request-wide numbering alone proved
-unreliable as loss signals. Retry a disagreement once. A persistent
+unreliable as loss signals. Retry a disagreement once. An unconfined
 mismatch, bad line counter or timestamp, or exhaustion of four passes
 of up to 64 notifications invalidates the input. Retain line history
 across reseeding. After an exhausted turn, suspend readiness for 30 ms
 while invalid, then drain again even without a new edge. Keep the request
-open. Four consecutive exhausted turns stop the reader. Successful
-reseeding resets the count and starts fresh selector guards.
+open. Four consecutive exhausted turns retire that request and end
+the standalone monitor. Reseeding resets the consecutive count and
+starts fresh selector guards. Production retains a separate fault history.
 Wake on readiness or pending deadlines, including a 50 ms check while
 buttons are down. No idle polling. A cycle between reads can disappear.
 
@@ -759,14 +761,39 @@ from a held startup level. Sequence checks cannot prove electrical fidelity.
 
 ### Production resilience
 
-A misbehaving control must never terminate the application. Contain
-persistent acquisition faults to the affected control wherever safely
-practical. Keep healthy controls responsive, especially Volume. Preserve
-CONFIG priority, room isolation and command safety throughout loss and
-recovery. Inhibit commands when admission is uncertain and prevent
-unintended equipment commands. Retain useful fault evidence without
-unnecessary normal-path overhead. The [observed global recoveries](../engineering/investigations/094_GRIP.md#owner-closeout)
-do not establish persistent fault containment.
+Production keeps the grouped fd. Local containment requires two
+consecutive drained, race-free reads at the start of a turn with the
+same wrong levels confined to one button or phase pair, intact counters
+and timestamps, agreement elsewhere and no selector activity. This is
+an operational inference. GPIO cannot distinguish a silent stuck level
+from a legitimate long hold. Standalone monitoring still reports global
+loss on persistent disagreement.
+
+Remove a quarantined button from debounce, holds and watch. Cancel its
+original owner once. Discard both phases of a suspect encoder, leaving its
+push independent subject to the Custom Run guard. Continue checking all
+edge histories. A gap even on a masked line may indicate shared FIFO loss.
+Probe after 250 ms, then require two matching reads at least 50 ms apart
+without intervening activity. Require release for a button. Rejoin at the
+last verified line count and current phase with zero travel. Discard guard
+samples and reject late edges predating rejoin. Failed probes wait 500 ms,
+1 s, 2 s, then 5 s between attempts. Quarantine survives publication and
+request replacement. Reseeding restarts quiet verification.
+
+Wider uncertainty revokes CONFIG and targeting, drops handshake progress
+and ends physical gesture demand. Even room acquisition loss revokes
+CONFIG conservatively. Normal room movement in CONFIG keeps the visit.
+Reopen after source errors, four losses within two seconds, four consecutive
+exhaustions or sixteen fourth-pass completions within one second. Remove
+the reader and release the request before retrying indefinitely at 250 ms,
+500 ms, 1 s, 2 s, then 5 s. Only ten seconds of verified operation after
+the selector guard reset escalation. One deadline checks sustained health
+even at idle. No command is generated from recovery samples.
+
+Recorder event 20123 identifies transitions by BCM group or whole request.
+Masks use bit positions equal to BCM offsets. Software quarantine cannot
+prevent fd starvation. Selective kernel edge suppression remains disabled
+pending [platform verification](../engineering/investigations/098_NERVES.md).
 
 ## Independent OLED
 
