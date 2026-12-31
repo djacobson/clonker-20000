@@ -111,7 +111,11 @@ shows identical `clonker/` and `requirements.txt`.
   Wi-Fi error at kernel error priority or higher. Loaded voltage unmeasured.
 * **B2.12 deferred.** Access would involve moving the installed pack while
   powered. Gate B passed within observed limits. Cable drop and transient
-  margin remain unknown. Owner approved Gate C only. Shutdown pending.
+  margin remain unknown. Owner approved Gate C only.
+* **C1 passed (owner screenshots, December 31, 2026).** Two Down POSTs
+  with HTTP 200 in the corrected run. Application logged shutdown and
+  exited 0. Responder terminated. No matches from pgrep for clonker.main
+  or fuser for gpiochip0 and i2c-1. Battery halt observation pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

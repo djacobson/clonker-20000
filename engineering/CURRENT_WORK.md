@@ -10,7 +10,7 @@ B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through 38
 minutes. B2 isolated startup and selection passed. After correcting the HTTP
 responder, one fresh Down tap passed. Five-minute idle observation passed.
 Handheld controls responsive. Same boot, writable root, 39.2 °C. Loaded voltage deferred to avoid moving the pack.
-Gate C approved. Verify application exit before Linux poweroff.
+C1 passed. Application exited 0 and responder stopped. Next observe battery halt.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
