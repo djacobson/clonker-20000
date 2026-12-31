@@ -56,17 +56,20 @@ class State:
 class Display:
     """Optional output. Inspect error and retries, or opt into strict qualification."""
 
-    def __init__(self, opener, *, strict=False):
+    def __init__(self, opener, *, strict=False, failure=None):
+        self._failure = failure
         self._strict = strict
         self._open = opener
         self._state = State()
         self._changed = Condition()
         self._thread = Thread(target=self._run, name="OLED")
         self._stop = False
+        self.ready = False
         self.error = None
         self.retries = 0
 
     async def __aenter__(self):
+        self._loop = asyncio.get_running_loop()
         self._thread.start()
         return self
 
@@ -85,8 +88,8 @@ class Display:
         if self.retries:
             raise RuntimeError("Transfer required retry")
 
-    def room(self, name):
-        self._post(Frame(name[:64], "Room"), room=True)
+    def room(self, name, heading="Room"):
+        self._post(Frame(name[:64], heading[:64]), room=True)
 
     def show(self, text, heading="", *, duration=None, inverted=False):
         """Use the originating room as heading. Expiry before idle is opt-in."""
@@ -111,6 +114,7 @@ class Display:
         try:
             device, release = self._open()
             panel = Panel(device)
+            self.ready = True
             try:
                 self._refresh(panel)
             finally:
@@ -121,6 +125,10 @@ class Display:
         except Exception as error:
             with self._changed:
                 self.error = error
+            if self._failure:
+                self._loop.call_soon_threadsafe(self._failure, error)
+        finally:
+            self.ready = False
 
     def _refresh(self, panel):
         ready = 0

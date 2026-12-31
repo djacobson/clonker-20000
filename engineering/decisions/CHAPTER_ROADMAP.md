@@ -115,12 +115,45 @@ with a Custom Action rotation exception and a
 
 ## Chapter 15 — Physical integration
 
-Integrate controls and OLED feedback into the async application. Exercise
-[acquisition fault containment and recovery](../../docs/ARCHITECTURE.md#production-resilience)
-alongside healthy Volume traffic. Check selector isolation, the CONFIG
-handshake, diagnostic downloads and incomplete feedback under load.
-With separate equipment approval, consolidate physical gestures, room
-changes, saturation and Picture Cycle into end-to-end qualification.
-Verify transport behavior and command responsiveness. Reuse completed
-standalone evidence. Leave production service installation, battery
-continuity, shutdown margin, runtime and optional tuning for later work.
+Reuse the standalone evidence above and the
+[hardware-free application regression](../../docs/DEVELOPMENT.md#physical-application-regression).
+No further exploratory rotary campaign. Keep the installed encoders,
+100 kHz bus, 100 ms governor and diagnostic defaults. Selective kernel
+edge suppression stays disabled pending separate platform evidence and review.
+
+### Proposed Pi phase — separate deployment approval required
+
+Use direct USB wall power with the battery board disconnected. Use isolated
+fake destinations only. Confirm the exact approved revision, fake endpoints
+and no household traffic before running.
+
+1. Check verified rooms, Fidget Mode, unassigned positions, CONFIG, D42,
+   independent diagnostic downloads and RUN isolation. Check sleep, wake,
+   holds, room changes, saves while held and release to original owners.
+2. Compare normal Volume response and rapid local Custom selection with
+   idle, slow and unavailable peers. Check for unnecessary inhibition.
+   Record GPIO monotonic edge to admission latency, loop lateness and CPU
+   overhead at comparable rates with and without mixed command/display
+   load. Separate debounce from dispatch delay. Report sample counts,
+   distributions, worst cases, admission failures and visible lag.
+3. Correlate input and terminal evidence with timed panel observations.
+   Measure publication to presentation latency and coalescing, including
+   final choices, actual alert holds, overlap and replacement. Verify
+   inversion, accurate Done, partial/uncertain execution, cleanup failure
+   and readable room and action identity. Check the first command after idle.
+4. Inject a demonstrably localized fault. Verify healthy controls including
+   Volume continue, then test wider inhibition, guarded rejoin, deliberate
+   Custom reselection and normal responsiveness following recovery.
+5. Check exit and reopen. Qualify driver timeouts on an isolated approved
+   bus-fault fixture before promising bounded shutdown. If an OS transfer
+   can hang indefinitely, review process isolation and supervisor recovery
+   with the owner. A timed thread join cannot reclaim a blocked bus.
+
+### Proposed live phase — separate equipment approval required
+
+Agree on systems, commands, safe levels, limits and stop conditions first.
+Exercise physical gestures and releases across rooms, safe saturation,
+Volume reversals and concurrent commands. Select and run actual physical
+Custom Action Picture Cycles on **both LG televisions**. Compare OLED
+feedback and command/cleanup evidence with owner-observed screen changes.
+Verify shutdown. Defer service installation, battery work and optional tuning.

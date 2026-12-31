@@ -30,7 +30,8 @@ releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
 In physical mode the switch controls CONFIG/RUN. The
 [D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-currently prints a playful message in the monitor. The standalone display can show DAVID SENT ME. Hookup remains pending. Diagnostic capture and downloads stay independent.
+prints a playful message in the monitor. In production it posts DAVID SENT ME
+after the final verified room update. Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`
@@ -335,7 +336,9 @@ provide evidence. No module split or common base class is required.
 
 ## Application and feedback
 
-One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. Physical acquisition and decoding run independently in the standalone monitor. The independent display is exercised separately from Main.
+One asyncio loop coordinates synchronous decisions and asynchronous work. Bound dispatcher admission before task creation and isolate slow synchronous operations selectively. Main assembles subsystems and coordinates operation and shutdown. Each subsystem manages its own resources and instrumentation. In physical operation Main owns acquisition and
+[display feedback](#independent-oled) across graph changes. Simulation
+opens neither hardware interface.
 
 The process [Flight Recorder](../clonker/system/diagnostics.py) retains the
 latest 4,096 [catalog events](../clonker/system/diagnostic_catalog.py) in RAM.
@@ -494,13 +497,13 @@ python -m clonker.main --config /absolute/path/to/private.json
 [Main](../clonker/main.py) defaults to `--input simulated` with `--mode run|config` (default run)
 and `--log-level INFO|DEBUG` (default INFO). No implicit file location.
 DEBUG adds control and action events without command data. The application waits
-for input after startup. Use `--input physical` without `--mode` for GPIO.
+for input after startup. Use `--input physical` without `--mode` for GPIO and OLED.
 Only the CONFIG switch controls management in that launch. USR1 and USR2
 are handled and ignored. SIGINT and SIGTERM still request shutdown.
 With [local LAN settings](PLATFORM.md#administrative-access) each CONFIG
 visit starts one [aiohttp site](NETWORKING_API.md#configuration-http)
 on the existing loop. Without those settings CONFIG reports
-`admin=unavailable`. A failed bind returns to RUN absent newer intent.
+`admin=unavailable`. A failed bind returns simulation to RUN absent newer intent. Physical CONFIG follows the switch even if administration fails.
 The editor uses the active graph and the application save slot. Test
 Remote submits each explicit room and action to that graph's Dispatcher.
 The visit check, pending-save check, loaded revision comparison and submission
@@ -797,6 +800,34 @@ pending [platform verification](../engineering/investigations/098_NERVES.md).
 
 ## Independent OLED
 
+Physical operation starts one optional [feedback owner](../clonker/feedback.py)
+before building the first graph. One SH1106 worker uses the platform's
+100 kHz bus. Graph construction binds short synchronous Controls and
+Dispatcher observers. Publication replaces the foreground and rearm waits
+for verified position. The switch mode heads the room name or missing-room
+message. An assigned no-op room still allows local selection and shows
+No action for an unconfigured press. Quarantine and rejoin name the affected
+control. Inputs paused indicates wider loss. Recovery still requires a fresh
+selection when the Custom interlock is set.
+
+New local intent takes focus. The owner holds only the currently admitted
+ticket, whose identity spans one graph and invocation. Its source separates
+physical selection and activation from delayed promotion, direct requests
+and browser Test Remote. Movement, release and deferred promotion never
+grant focus. A stale success cannot replace a newer selection. The step
+observer removes inversion on acceptance before cleanup. Toggle direction
+is the accepted command. Recipe progress counts accepted steps. Done requires
+completed retirement, all steps accepted and successful cleanup.
+
+Incomplete physical recipes and cleanup failures can interrupt focus even
+after graph replacement. The terminal observer uses the original graph's
+room and action labels. In `1/3 OK 2? 1 SKIP`, one step was accepted,
+step two is uncertain and one was never attempted. A step marked `!`
+failed and `X` means cancelled. HALT or CLOSED indicates a stop without
+an interrupted step. CLEANUP! flags cleanup failure even at full acceptance.
+Detailed evidence remains in the terminal record. Long names use the same
+ellipsis as other frames.
+
 [Display](../clonker/display/__init__.py) accepts local feedback in a
 single-use async context with an explicit opener. Use `room(name)` on a
 room transition. Use `show(text, originating_room)` for commands and
@@ -839,4 +870,9 @@ stay local by default. The standalone demo uses `strict=True` and checks
 during the exercise and on normal exit. Even recovered retries fail
 qualification. Restart with a fresh instance after investigation. There
 is no automatic reopen or guaranteed shutdown deadline. Cancellation
-cannot interrupt synchronous I²C.
+cannot interrupt synchronous I²C. Main keeps observers through graph
+retirement, then detaches the output and joins off-loop. A blocked transfer
+can outlive the application stop budget and prevent process exit. Panel
+presentation during shutdown is best effort. Application samples expose
+OLED readiness, retry count and failure class. Event 20026 reports a
+latched failure without recording names or raw exceptions.

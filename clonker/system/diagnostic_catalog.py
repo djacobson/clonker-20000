@@ -292,6 +292,10 @@ DENON_FAILED = Definition(
     ("invocation", "step", "generation", "exception", "delivery", "deadline_s"),
     "Denon interrupted invocation=%s step=%s generation=%s exception=%s delivery=%s deadline_s=%s")
 
+OLED_FAILED = Definition(
+    20026, "OLED_FAILED", "display", WARNING,
+    ("exception",), "OLED disabled (%s)")
+
 DEFINITIONS = (
     TCP_CONNECTED,
     TCP_WRITE,
@@ -360,5 +364,6 @@ DEFINITIONS = (
     WRITER_UNRESOLVED,
     LOOP_FAILED,
     CONSOLE_UNAVAILABLE,
+    OLED_FAILED,
 )
 CATALOG = {event.number: event for event in DEFINITIONS}

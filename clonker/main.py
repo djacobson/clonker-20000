@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import logging
 import weakref
+from functools import partial
 from pathlib import Path
 import signal
 from typing import NamedTuple
@@ -24,6 +25,7 @@ from clonker import config_json, device_config
 from clonker.actions import Dispatcher, next_invocation
 from clonker.controls import Controls
 from clonker.device_router import DeviceRouter
+from clonker.feedback import Feedback
 from clonker.system import diagnostic_catalog as events, diagnostics, reports
 from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 
@@ -145,6 +147,7 @@ class Requests:
         self.writer_revision = None
         self.reports = None
         self.conflict = self.retiring = self.failed = False
+        self.feedback = Feedback() if physical else None
         self.physical = None
         if physical:
             from clonker.controls.physical import Physical, gpio
@@ -294,6 +297,9 @@ class Requests:
     def _publish(self, graph):
         self.active = graph
         self.activation_sequence += 1
+        if self.feedback:
+            self.feedback.graph = self.activation_sequence
+            self.feedback.message("Checking room")
         self.retiring = False
         self.accepting = True
         self._log_identity("published")
@@ -321,7 +327,8 @@ def _statistics():
     if graph:
         return dict(identity=requests.identity, mode=requests.actual,
                     queue=graph.dispatcher.status(), progress=graph.dispatcher.progress(),
-                    controls=graph.controls.status())
+                    controls=graph.controls.status(),
+                    oled=requests.feedback.status() if requests.feedback else None)
 
 
 def _component(name):
@@ -482,10 +489,13 @@ async def _build(requests, candidate):
     router = dispatcher = None
     try:
         router = DeviceRouter(candidate.config, lg_control=True)
-        dispatcher = Dispatcher(candidate.config, router, graph=requests.activation_sequence + 1,
-                                revision=candidate.revision)
+        output = requests.feedback
+        number = requests.activation_sequence + 1
+        terminal = partial(output.terminal, candidate.config.rooms) if output else None
+        dispatcher = Dispatcher(candidate.config, router, graph=number, revision=candidate.revision,
+                                feedback=output.step if output else None, terminal=terminal)
         router.wake = dispatcher.wake
-        controls = Controls(dispatcher)
+        controls = Controls(dispatcher, partial(output.local, number) if output else None)
         if requests.active is not None:
             # Success does not yield between selection capture and the save gate.
             old = requests.active.dispatcher
@@ -510,6 +520,14 @@ async def _settle(requests):
 
 async def run(path, requests, factory=None):
     """Return a process status after a single startup and retirement."""
+    try:
+        return await _run(path, requests, factory)
+    finally:
+        if requests.feedback:
+            await requests.feedback.stop()
+
+
+async def _run(path, requests, factory):
     global _current
     _current = weakref.ref(requests)
     loop = asyncio.get_running_loop()
@@ -529,6 +547,8 @@ async def run(path, requests, factory=None):
                 read_validated, path, config_json.MAX_CONFIG_BYTES, _candidate)
         phase = "Graph construction failed"
         if requests.deadline is None:
+            if requests.feedback:
+                await requests.feedback.start()
             graph = await _build(requests, candidate)
             if requests.deadline is not None:
                 await _discard(requests, graph.dispatcher, graph.router)

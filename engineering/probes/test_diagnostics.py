@@ -91,6 +91,7 @@ class Diagnostics(unittest.TestCase):
             20023: "WRITER_UNRESOLVED",
             20024: "LOOP_FAILED",
             20025: "CONSOLE_UNAVAILABLE",
+            20026: "OLED_FAILED",
         })
         for note in Diagnostic:
             self.assertEqual(catalog.CATALOG[note].symbol, note.name)
