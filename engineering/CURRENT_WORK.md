@@ -45,12 +45,17 @@ Pi rounds with clean shutdowns and simulated destinations. See the
 David reports responsive controls and no perceived selector flashing in
 the second round. Three natural acquisition pauses recovered in each.
 
-102 — Refining the Monster’s Reflexes. Review pending. One bounded
-continuation for clean drain pressure in verified RUN. OLED packing
-and combined page writes are bench options only. Keep the stock worker,
-100 kHz, 100 ms, both encoders and diagnostics. No 102 deployment.
-Owner approval required before the short comparison and separately
-before live equipment qualification.
+102 merged #106 and deployed clean at `6247e44`. David completed three
+short 100 kHz physical comparisons with simulated destinations.
+[103 — The Monster’s Fast Lane](investigations/103_FAST_LANE.md)
+recommends stock OLED and closing the packing experiments. Keep 100 ms,
+full diagnostics and both encoders. Retain the bounded GPIO continuation
+provisionally. Physical benefit under drain pressure remains unproven.
+
+Stay at 100 kHz. One isolated stock comparison at 400 kHz awaits module,
+electrical and platform checks (recorded Trixie versus requested Bookworm)
+and explicit owner approval. No boot change or physical run in 103.
+Live equipment remains separately gated.
 
 ## Chapter 13 — Giving the Monster a Black Box
 
