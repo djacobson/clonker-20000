@@ -9,8 +9,12 @@ shows identical `clonker/` and `requirements.txt`.
 * **A1 passed (owner report).** Recovery image, restore tools, spare media,
   private backup including keys and USB supply available. No restore attempted.
 * **A2 ready (owner report).** Running on direct USB with board disconnected,
-  Termius access and ACT visible with case open. Installed revision and halt
-  cue unverified. No deployment or power changes. B–D pending.
+  Termius access and ACT visible with case open.
+* **A2.1 passed (owner Termius screenshot, December 31, 2026).** Clean
+  checkout at exact 105 SHA, kernel `6.18.65+rpt-rpi-v8`, Python 3.13.5,
+  `pip check` clear and device tree 300000 Hz. Earlier console output shows
+  application exit 0, only SSH listening on TCP and no reported GPIO/I²C
+  users. Exact dependency pins and halt cue still pending. B–D pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
