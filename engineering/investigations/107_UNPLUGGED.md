@@ -137,12 +137,15 @@ shows identical `clonker/` and `requirements.txt`.
   exit 0, peer terminated, isolated shell exited, wlan0 up. No application
   or GPIO/I²C users reported. Gate C complete using physical isolation.
 * **Gate D approved** by owner with four battery LEDs indicated. Scope is
-  the supervised Den exercise and diagnostic check. Live launch pending.
+  the supervised Den exercise and diagnostic check.
 * **D1 owner confirmed** offline search of Chapter 15 session copies found
-  a valid v5 configuration matching revision 287adc27. No equipment test yet.
+  a valid v5 configuration matching revision 287adc27.
 * **D2 owner confirmed** Den readiness, safe audio limits, second observer,
   independent controls, Roku focus, known LG successor, released controls
-  in Den RUN and trusted Wi-Fi with SSH. Live startup pending.
+  in Den RUN and trusted Wi-Fi with SSH.
+* **D3 console (owner screenshot, December 31, 2026).** Physical launch
+  on the C4 boot published 287adc27, activation 1, RUN, admin unavailable
+  as expected. OLED and household observations pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
