@@ -8,7 +8,8 @@ and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
 B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through three
 minutes. B2 isolated startup and selection passed. After correcting the HTTP
-responder, one fresh Down tap passed. Next check idle stability and handling.
+responder, one fresh Down tap passed. Five-minute idle observation passed.
+Next check handling and post-idle boot identity.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
