@@ -26,6 +26,11 @@ shows identical `clonker/` and `requirements.txt`.
 * **A3.1 access confirmed (owner observation).** Button reachable with case
   unzipped and board installed. Selector already on HOLD. Bottom plate
   visible, material uncertain. No output measurement reported.
+* **A3.2 passed (owner visual inspection).** Same manufacturer and capacity,
+  intact wraps, no visible damage, corrosion or leakage. Both cells secure
+  with correct polarity. Board secure with adequate metal clearance. No
+  pinched wires, exposed conductors or loose connectors seen. Cell voltage
+  similarity and charge level remain unverified.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
