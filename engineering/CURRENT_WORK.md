@@ -1,12 +1,15 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 086 — The Monster Twitches
+## 087 — Teaching the Monster Not to Twitch
 
-David completed the [085 transplant and first power](investigations/085_SURGERY.md#owner-results).
-Standalone qualification stopped on independent GPIO losses pressing and
-releasing Up. Await the [raw capture](investigations/086_TWITCHES.md)
-before diagnosing or changing production. OLED hardware untested.
-Keep the battery disconnected and production stopped.
+[086 / PR #90](https://github.com/djacobson/clonker-20000/pull/90) merged.
+David captured repeated logical levels and irregular request numbers with
+consecutive observed line counters after the [085 transplant](investigations/085_SURGERY.md#owner-results).
+[087 research and proposed 088 comparison](investigations/087_NO_TWITCH.md)
+await ChatGPT review and owner approval. Retain production loss checks.
+Physical qualification remains suspended. Keep production stopped and
+battery disconnected. OLED hardware untested. No deployment or further
+experiments authorized.
 
 ## 084-A — Closed
 
