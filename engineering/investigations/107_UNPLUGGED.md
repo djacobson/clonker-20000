@@ -102,7 +102,10 @@ shows identical `clonker/` and `requirements.txt`.
   the test responder changed.
 * **B2.9 owner observation passed.** Five minutes idle without inline meter.
   No new Termius messages, four battery LEDs lit, no noticeable heat.
-  Post-idle boot comparison and handling checks pending.
+* **B2.10 passed (owner report).** Comfortable handheld operation and
+  responsive Custom Action rotation and Down navigation. No noticeable
+  heat or reported intermittency. Four LEDs lit. Post-load Linux checks
+  pending. No loaded voltage reading yet.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
