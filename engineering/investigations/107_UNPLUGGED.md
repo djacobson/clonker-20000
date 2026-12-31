@@ -92,6 +92,8 @@ shows identical `clonker/` and `requirements.txt`.
   defaulting responses to HTTP/1.0. The log shows the request version.
   [Client](../../clonker/net/http.py#L102) requires HTTP/1.1. Correct only
   the test peer, then verify a fresh intentional tap. No automatic replay.
+* **B2.6** Owner confirmed application shutdown. Numeric exit status not
+  separately reported. Corrected peer and fresh tap pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
