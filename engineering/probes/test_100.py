@@ -1,12 +1,13 @@
 """No hardware. Exercise the bench with real timers and pipe notifications."""
 
 import asyncio
-from contextlib import AsyncExitStack, redirect_stdout
+from contextlib import AsyncExitStack, ExitStack, redirect_stdout
 from io import StringIO
 from unittest import IsolatedAsyncioTestCase, TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from clonker.controls import gpio
+from clonker.controls.recovery import Recovery
 from clonker.controls.encoders import CUSTOM, VOLUME
 from clonker.controls.selectors import CONFIG, ROOMS
 from clonker.display import oled
@@ -29,6 +30,26 @@ class Safety(TestCase):
             self.assertRaises(RuntimeError, probe.isolated)
             self.assertRaises(RuntimeError, probe.isolated)
             probe.isolated()
+
+    def test_drain_context(self):
+        timing = probe.Timing()
+        with ExitStack() as stack:
+            timing.inputs(stack, Mock())
+            request = stack.enter_context(Request())
+            reader = gpio.Reader(request, lambda *args: None, lambda levels: None, set())
+            reader.turn()
+            reader.recovery = Recovery()
+            pin = VOLUME[0]
+            for i in range(1, 258):
+                request.send(i, i, pin, bool(i % 2), gpio.clock())
+            read = request.read_edge_events
+            request.read_edge_events = lambda **kw: timing.read(read(**kw))
+            self.assertEqual(reader.turn(), "queue still ready")
+            _, kind, evidence, batches = timing.history[-1]
+            self.assertEqual((kind, evidence.drain, evidence.touched),
+                             ("drain", "queue still ready", 1 << pin))
+            self.assertEqual([size for size, *_ in batches], [64] * 4)
+            self.assertEqual(len(request.edges), 1)
 
     def test_stats(self):
         self.assertEqual(distribution(list(range(1, 101))), (100, 50.5, 95, 99, 100))
@@ -127,7 +148,7 @@ class Integration(IsolatedAsyncioTestCase):
             await edge(17)
             await until(lambda: bench.timing.window.samples["post-last-write"])
             for key in ("volume.edge-decode", "volume.decode-admit", "scroll.decode-post",
-                        "render", "SMBus", "governor remaining", "conversion+overhead"):
+                        "render", "SMBus", "command blocks", "data writes", "governor remaining", "conversion+overhead"):
                 self.assertTrue(bench.timing.window.samples[key], key)
             self.assertEqual(await bench.finish(), 0)
         self.assertTrue(pipe.closed)

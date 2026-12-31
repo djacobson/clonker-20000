@@ -159,6 +159,36 @@ async def until(condition):
 
 
 class Worker(unittest.IsolatedAsyncioTestCase):
+    def test_travel_grace(self):
+        for replacement, expected, start in (
+                ("Den", "Den", .05), ("Unassigned", "Unassigned", .100),
+                ("No room", "No room", .100), ("alert", "Stopped", .05)):
+            display = Display(None)
+            clock = 0
+            starts = []
+
+            class Output:
+                def update(self, frame):
+                    starts.append((frame.text, clock))
+                    display._stop = True
+
+            def wait(seconds):
+                nonlocal clock
+                if clock:
+                    clock += seconds
+                    return
+                clock = .05
+                if replacement == "alert":
+                    display.alert("Stopped")
+                else:
+                    display.room(replacement, transitional=replacement != "Den")
+
+            with patch("clonker.display.monotonic", lambda: clock), patch.object(
+                    display._changed, "wait", wait):
+                display.room("No room", transitional=True)
+                display._refresh(Output())
+            self.assertEqual(starts, [(expected, start)])
+
     def test_refresh_start_spacing(self):
         display = Display(None)
         clock = 0

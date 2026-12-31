@@ -805,7 +805,10 @@ before building the first graph. One SH1106 worker uses the platform's
 100 kHz bus. Graph construction binds short synchronous Controls and
 Dispatcher observers. Publication replaces the foreground and rearm waits
 for verified position. The switch mode heads the room name or missing-room
-message. An assigned no-op room still allows local selection and shows
+message. During travel, admission closes immediately. The worker allows
+100 ms from the first missing-room post for a settled room to replace
+No room or Unassigned before starting output. Later ordinary feedback
+cancels this wait and protected notices take priority. An assigned no-op room still allows local selection and shows
 No action for an unconfigured press. Quarantine and rejoin name the affected
 control. Inputs paused indicates wider loss. Recovery still requires a fresh
 selection when the Custom interlock is set.
