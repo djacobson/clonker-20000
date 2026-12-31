@@ -217,7 +217,7 @@ class Bench(RemoteFixture):
                 raise RuntimeError("Application stopped")
 
 
-async def run(interval):
+async def run(interval, transfer="stock"):
     from smbus2 import SMBus
 
     loop = asyncio.get_running_loop()
@@ -230,6 +230,15 @@ async def run(interval):
         elif display.REFRESH != .100:
             raise RuntimeError("Baseline governor changed")
         bench.timing.screen(stack, SMBus)
+        if transfer != "stock":
+            from luma.oled.device import sh1106
+            from .oled_102 import packed
+
+            def output(device, image):
+                packed(device, image, combined=transfer == "combined")
+
+            stack.enter_context(patch.object(sh1106, "display", output))
+        print("OLED transfer", transfer)
         await bench.launch()
         bench.panel = bench.r.feedback.display
         await until(lambda: bench.panel.ready and bench.input.room == "room-1")
@@ -268,8 +277,9 @@ async def run(interval):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ms", type=int, choices=(100, 80), default=100)
+    parser.add_argument("--transfer", choices=("stock", "packed", "combined"), default="stock")
     args = parser.parse_args()
     isolated()
     if not sys.stdin.isatty() or input("Preflight complete? Enter USB-ISOLATED: ") != "USB-ISOLATED":
         sys.exit("Cancelled")
-    asyncio.run(run(args.ms))
+    asyncio.run(run(args.ms, args.transfer))

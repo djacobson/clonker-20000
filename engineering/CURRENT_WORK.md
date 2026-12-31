@@ -39,16 +39,18 @@ pipe GPIO and loopback. The [combined regression](../docs/DEVELOPMENT.md#physica
 passed 325 tests on Linux CPython 3.12, including 17 new cases. No
 deployment or integrated hardware evidence.
 
-100 merged in #104 at `5b96d5b`. [Owner Pi results](investigations/100_WAKES.md#owner-results)
-cover all four cards with simulated destinations. Three Card 1 pass-limit
-losses recovered. Held Up across wide recovery remains unconfirmed.
+100 (#104) and 101 (#105, deployed `d04795c`) completed both four-card
+Pi rounds with clean shutdowns and simulated destinations. See the
+[consolidated evidence and comparison plan](investigations/102_REFLEXES.md).
+David reports responsive controls and no perceived selector flashing in
+the second round. Three natural acquisition pauses recovered in each.
 
-101 — [Taming the Monster](investigations/101_TAMING.md) prepared for review.
-Only missing-room feedback gets a short presentation grace. Bench now
-reports drain context and separate command/data times. Retain grouped
-acquisition, both decoders, full diagnostics, 100 kHz and 100 ms.
-[Focused recheck](investigations/101_TAMING.md#focused-pi-recheck) awaits
-deployment approval. No live equipment or platform changes authorized.
+102 — Refining the Monster’s Reflexes. Review pending. One bounded
+continuation for clean drain pressure in verified RUN. OLED packing
+and combined page writes are bench options only. Keep the stock worker,
+100 kHz, 100 ms, both encoders and diagnostics. No 102 deployment.
+Owner approval required before the short comparison and separately
+before live equipment qualification.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

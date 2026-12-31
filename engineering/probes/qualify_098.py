@@ -300,3 +300,126 @@ class Faults(PipeFixture):
         self.assertIsNone(self.r.deadline)
         self.assertEqual(await self.finish(), 0)
         self.assertTrue(source.task.cancelled())
+
+
+class Continuation(PipeFixture):
+    def burst(self, sizes, pin=CUSTOM[0]):
+        read = self.pipe.read_edge_events
+        batches = iter(sizes)
+
+        seq = self.reader.lines[pin]
+
+        def send_batch():
+            nonlocal seq
+            for _ in range(next(batches, 0)):
+                seq += 1
+                self.pipe.send(seq, seq, pin, False, self.now)
+
+        def arriving(max_events):
+            batch = read(max_events)
+            send_batch()
+            return batch
+
+        send_batch()
+        self.pipe.read_edge_events = arriving
+
+    async def test_small_batches_yield_and_preserve_release(self):
+        await self.boot()
+        self.button(17, True)
+        self.pipe.send(2, 2, 17, False, self.now)
+        self.burst([6, 8, 4, 3, 1])
+        seen = []
+        read = self.pipe.read_edge_events
+
+        def observe(max_events):
+            batch = read(max_events)
+            if batch[-1].line_seqno == 21:
+                asyncio.get_running_loop().call_soon(
+                    lambda: seen.append((self.reader.lines[CUSTOM[0]], bool(self.input.owners))))
+            return batch
+
+        self.pipe.read_edge_events = observe
+        self.input.wake()
+        await until(lambda: self.reader.lines[CUSTOM[0]] == 22)
+        self.assertEqual(seen, [(21, True)])
+        self.assertFalse(self.input.recovery.losses)
+        self.assertEqual(len(self.input.recovery.pressure), 1)
+        self.tick(30)
+        self.assertFalse(self.input.owners)
+        self.assertEqual(sum(e[0] == "released" for e in self.events), 1)
+        await self.graph.dispatcher.join()
+
+    async def test_snapshot_race_then_quiet(self):
+        await self.boot()
+        self.events.clear()
+        read = self.pipe.get_values
+        pin = VOLUME[0]
+
+        def race(pins):
+            values = read(pins)
+            seq = self.reader.lines[pin] + 1
+            if seq <= 4:
+                self.pipe.send(seq, seq, pin, bool(seq % 2), self.now)
+            return values
+
+        self.pipe.get_values = race
+        self.tick()
+        self.assertIsNotNone(self.reader.deferred)
+        self.tick()
+        self.assertIsNone(self.reader.deferred)
+        self.assertFalse(self.input.recovery.losses)
+        self.assertFalse(self.events)
+        self.assertEqual(self.reader.lines[pin], 4)
+
+    async def test_selector_blocks_deferral(self):
+        await self.boot()
+        self.burst([1]*5, CONFIG)
+        self.assertEqual(self.reader.turn(), "queue still ready")
+        self.assertIsNone(self.reader.deferred)
+        self.assertIsNone(self.input.room)
+
+    async def test_gap_after_yield(self):
+        await self.boot()
+        self.burst([5, 12, 10, 4, 1])
+        self.tick()
+        self.pipe.edges[0].line_seqno += 1
+        self.tick()
+        self.assertEqual(len(self.input.recovery.losses), 1)
+        self.assertIsNone(self.input.room)
+        self.tick(50)
+        self.assertEqual(self.input.room, "room-1")
+        self.assertTrue(self.input.interlocked)
+        self.assertFalse(self.requests)
+
+    async def test_one_yield_only(self):
+        await self.boot()
+        self.burst([1]*6)
+        self.tick()
+        self.assertEqual(self.reader.turn(), "queue still ready")
+        self.assertIsNone(self.reader.deferred)
+        self.assertIsNone(self.input.room)
+        self.assertEqual(len(self.pipe.edges), 1)
+
+    async def test_room_travel_during_yield_cancels_owner(self):
+        await self.boot()
+        self.button(17, True)
+        self.burst([1]*5)
+        self.tick()
+        self.assertIsNotNone(self.reader.deferred)
+        self.edge(ROOMS[0], False)
+        self.assertFalse(self.input.owners)
+        self.assertIsNone(self.input.room)
+        self.assertFalse(self.input.recovery.losses)
+        self.button(17, False)
+        self.assertEqual(sum(e[0] == "released" for e in self.events), 1)
+        await self.graph.dispatcher.join()
+
+    async def test_repeated_continuations_count_as_pressure(self):
+        await self.boot()
+        self.input.recovery.pressure.extend([self.now]*15)
+        self.burst([1]*5)
+        self.tick()
+        with self.assertRaisesRegex(gpio.SourceError, "persistent drain pressure"):
+            self.tick()
+        self.assertIsNone(self.input.room)
+        self.assertFalse(self.requests)

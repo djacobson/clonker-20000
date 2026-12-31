@@ -44,6 +44,8 @@ SELECTORS = {*ROOMS, CONFIG}
 PAIRS = (("volume", VOLUME), ("scroll", CUSTOM))
 WATCH_NS = 50_000_000
 RECOVERY_SECONDS = 0.030
+PASSES = 4
+BATCH = 64
 
 
 class Reader:
@@ -63,6 +65,7 @@ class Reader:
         self.position = None
         self.recovery = None
         self.joined = {}
+        self.deferred = None
         self.evidence = None
         self.reset_inputs = False
 
@@ -211,18 +214,28 @@ class Reader:
         self.evidence.selectors = offsets(touched & SELECTORS)
 
     def turn(self):
-        """Return the final pass reason only when the drain budget runs out."""
+        """Return a loss reason on exhaustion. Resume deferred work after yielding."""
         r = self.request
-        touched = set()
+        resume = self.deferred is not None
+        if resume:
+            touched, reason = self.deferred
+            attempts = (PASSES,)
+        else:
+            touched = set()
+            attempts = range(PASSES)
+        self.deferred = None
+        remaining = PASSES * BATCH
         policy = self.recovery
         mismatch = None
         self.evidence = None
         reports = 0
-        for attempt in range(4):
+        # A continuation gets one verification opportunity, never a new turn.
+        for attempt in attempts:
             if r.wait_edge_events(0):
-                batch = r.read_edge_events(max_events=64)
+                batch = r.read_edge_events(max_events=BATCH)
                 if not batch:
                     raise SourceError("GPIO stream closed")
+                remaining -= len(batch)
                 now = clock()
                 for edge in batch:
                     pin = edge.line_offset
@@ -287,7 +300,7 @@ class Reader:
                     self.predicted.update(wrong)
                 else:
                     self.invalidate("persistent level mismatch")
-            if policy and attempt == 3 and policy.crowded(now):
+            if policy and attempt >= PASSES - 1 and policy.crowded(now):
                 self.drain_evidence(reason, touched)
                 self.invalidate("persistent drain pressure")
                 raise SourceError("persistent drain pressure")
@@ -310,6 +323,15 @@ class Reader:
                            and self.run_due is None)
                 if policy.healthy is not None or settled:
                     policy.verified(now)
+            return
+        # A ready queue alone does not prove loss. Keep the prediction and
+        # touched buttons, but never advance a deadline on unverified levels.
+        # Reserve a full read within the original event budget. Selector
+        # evidence or even one quiet disagreement rules out deferral.
+        if (policy and not resume and remaining >= BATCH and self.decoder
+                and mismatch is None and touched.isdisjoint(SELECTORS)
+                and self.eligible() and not self.reset_inputs):
+            self.deferred = touched, reason
             return
         if policy:
             self.drain_evidence(reason, touched)
@@ -340,6 +362,9 @@ async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=No
             while True:
                 wake.clear()
                 exhausted = reader.turn()
+                if reader.deferred is not None:
+                    await asyncio.sleep(0)
+                    continue
                 if exhausted:
                     failures += 1
                     if failures >= 4:

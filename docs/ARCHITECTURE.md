@@ -736,8 +736,13 @@ Notifications wake one owner. Check per-line continuity and monotonic
 baseline bounds, then compare predicted levels with one grouped read.
 Repeated polarity and irregular request-wide numbering alone proved
 unreliable as loss signals. Retry a disagreement once. An unconfined
-mismatch, bad line counter or timestamp, or exhaustion of four passes
-of up to 64 notifications invalidates the input. Retain line history
+mismatch, bad line counter or timestamp, or exhausted verification
+invalidates input. Normally allow four passes of up to 64 notifications.
+In verified production RUN only, if readiness or a snapshot race consumes
+the fourth pass with no selector activity, disagreement or pending rearm
+and at least 64 of the 256 notifications still budgeted, yield once and
+finish with one read and verification. Preserve prediction and touched
+pins. No decode or deadline advancement until verified. Retain line history
 across reseeding. After an exhausted turn, suspend readiness for 30 ms
 while invalid, then drain again even without a new edge. Keep the request
 open. Four consecutive exhausted turns retire that request and end
@@ -787,7 +792,7 @@ Wider uncertainty revokes CONFIG and targeting, drops handshake progress
 and ends physical gesture demand. Even room acquisition loss revokes
 CONFIG conservatively. Normal room movement in CONFIG keeps the visit.
 Reopen after source errors, four losses within two seconds, four consecutive
-exhaustions or sixteen fourth-pass completions within one second. Remove
+exhaustions or sixteen completions on pass four or later within one second. Remove
 the reader and release the request before retrying indefinitely at 250 ms,
 500 ms, 1 s, 2 s, then 5 s. Only ten seconds of verified operation after
 the selector guard reset escalation. One deadline checks sustained health

@@ -62,6 +62,16 @@ class Timing:
         return batch
 
     def inputs(self, stack, physical):
+        turn = gpio.Reader.turn
+
+        def measure(reader):
+            reason = turn(reader)
+            if reader.deferred is not None:
+                _, cause = reader.deferred
+                self.window.counts["yield " + cause] += 1
+            return reason
+
+        stack.enter_context(patch.object(gpio.Reader, "turn", measure))
         drain = gpio.Reader.drain_evidence
 
         def pressure(reader, reason, touched):
