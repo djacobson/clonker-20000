@@ -2,7 +2,7 @@
 
 ## Clonker 10000
 
-The working 1.8-pound fully loaded remote houses a Pico 2 W and Cowbell screw terminals in a zippered case with an aluminum faceplate. Two Bourns encoders handle volume/mute and Custom Actions/run. A three-position selector chooses the room. Navigation, playback and the guarded Power Toggle control equipment. The guard protects a momentary command button, independent of the remote's supply.
+The original 1.8-pound fully loaded design uses a Pico 2 W and Cowbell screw terminals in a zippered case with an aluminum faceplate. Two Bourns encoders handle volume/mute and Custom Actions/run. A three-position selector chooses the room. Navigation, playback and the guarded Power Toggle control equipment. The guard protects a momentary command button, independent of the remote's supply.
 
 CONFIG/RUN controls management access. Internal SERVICE/DEVICE selects CircuitPython storage ownership at boot. David confirms the installed display is a 1.3-inch 128×64 SH1106 I²C OLED. The parts list still describes an earlier SSD1306.
 
@@ -18,6 +18,6 @@ for David’s confirmed views, WAGO topology, exact transfer order and gates.
 Physical pin 9 returns the OLED,
 25 and 39 return the buses and 17 supplies the retained OLED supply WAGO.
 
-Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. The [transplant and USB first power](../engineering/investigations/085_SURGERY.md#owner-results) succeeded. The battery board remains disconnected. Wired qualification stopped at the first Up test.
+Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. The [transplant and USB first power](../engineering/investigations/085_SURGERY.md#owner-results) succeeded. The battery board remains disconnected. Ground continuity and static resistance checks passed. The initial Up discontinuity prompted the [completed grouped acquisition investigation](../engineering/investigations/092_LIGHTER_TOUCH.md#owner-closeout). Final [standalone controls](DEVELOPMENT.md#schrödingers-switches), physical SH1106 operation and production integration remain pending.
 
 See the [hardware reuse investigation](../engineering/investigations/005_HARDWARE_REUSE.md) for part numbers, original GPIO assignments, evidence and staged checks.

@@ -44,9 +44,18 @@ def held(pin):
     print(f"{BUTTONS[pin]} BCM {pin} held {MONITOR_HOLD_NS // 1_000_000} ms")
 
 
+def status(message, pin):
+    if pin is None:
+        print(f"Controls {message}")
+    else:
+        print(f"{BUTTONS[pin]} BCM {pin} {message}")
+
+
 def main():
     try:
-        asyncio.run(listen(report, initial, observe_hold=held))
+        print("Monitor only · Room 1 assigned · Rooms 2 and 3 unassigned")
+        asyncio.run(listen(report, initial, observe_hold=held, observe=status,
+                           room_ids={"room-1"}))
     except KeyboardInterrupt:
         print("\nStopped.")
     except (ImportError, OSError, RuntimeError, ValueError) as error:

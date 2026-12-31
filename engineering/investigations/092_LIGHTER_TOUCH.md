@@ -143,3 +143,53 @@ Output order alone cannot prove continuous hand motion.
 [Focused tests](../probes/test_gpio_090.py) plus the
 [090 regression command](090_RHYTHM.md#portable-verification) passed
 79 checks. No deployment, physical testing or production integration.
+
+## Owner closeout
+
+David passed 092-A on the Zero 2 W at clean `82fce29`, 79/79 in
+2.151 s. The private 092-B report completed all seven rows, released
+GPIO and returned **review**. ACCEPT retained observations. It did
+not clear the discrepancies below.
+
+| Exercise | Confirmed motion | Observed |
+|---|---|---|
+| 1–2 ordinary Volume | +5 then −5 in separate rows | Both exact, no residual |
+| 3 brisk | +5 | Exact, no residual |
+| 4 brisk | −5 | −5, ending 11 with −2 transitions remaining |
+| 5 brisk reversal | +3 then −3 | Started 11, +3 then −2, ending 00 with −2 remaining |
+| 6 ordinary concurrent | +5 and Up | +2, Room 1 Up press and release, +3, no residual |
+| 7 selectors | 2 → 3 → 2 → 1 → CONFIG → RUN | Exact selector order, no Up activity |
+
+The guide cleared partial travel at arming before rows 5 and 6.
+These independent windows cannot establish what a continuous accumulator
+would have emitted. No diagonal, line gap, timestamp fault, persistent
+mismatch or exhausted turn was reported. Repeated levels and irregular
+global numbering persisted. Rotary output took at most 1.067 ms from
+the producing turn's start, excluding prior scheduling and physical
+motion. No attribution of the missed count to a particular cause.
+
+David confirmed correct selector operation but omitted **all four**
+requested taps in row 7. The guide’s combined sequence/recovery flag
+reflects missing evidence. Selector sequencing passed. Inhibition and
+recovery remain unverified due to incomplete operator execution, not a
+software failure.
+
+### Decision for 093
+
+Close the investigation from [085](085_SURGERY.md#owner-results),
+[086](086_TWITCHES.md), [087](087_NO_TWITCH.md), [088](088_GPIO_LAB.md)
+and [089](089_LISTENING.md). Adopt the [090](090_RHYTHM.md) grouped
+approach with the guards above. Retain [091](091_REFLEXES.md) for the
+earlier Custom Action evidence and fast-motion limits. David accepts
+occasional missed detents during exceptionally fast gestures to retain
+low latency. Ordinary accuracy, correct direction, responsive reversals,
+concurrent buttons and selector isolation still matter. No inferred
+steps or further stress campaign. The permanent reader has no guide,
+per-exercise reset or trace collection. Only the [standalone card](../../docs/DEVELOPMENT.md#schrödingers-switches)
+is next for controls after approval. Production integration remains open.
+
+Portable regression including historical tools and permanent acquisition:
+
+```sh
+python -m unittest engineering.probes.test_gpio_090 engineering.probes.test_replay_089 engineering.probes.test_gpio_lab engineering.probes.test_gpio_086 engineering.probes.test_controls engineering.probes.test_grouped
+```

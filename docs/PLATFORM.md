@@ -13,11 +13,10 @@ See the [official board specifications](https://www.raspberrypi.com/products/ras
 ## Header interfaces
 
 The Zero exposes BCM offsets on `/dev/gpiochip0` (pinctrl-bcm2835).
-The isolated project venv includes libgpiod v2 and the I²C display stack.
+The isolated project venv includes libgpiod v2 (Linux Python binding `gpiod==2.6.0` in [requirements](../requirements.txt)) and the I²C display stack.
 Header I²C1 is enabled at 100 kHz on BCM2 SDA1 and BCM3 SCL1 via /dev/i2c-1.
 [Owner qualification](../engineering/investigations/081_NERVES.md#owner-closeout)
-verified grouped input acquisition and release without sudo. Edge delivery,
-display transfers and electrical safety remain open.
+verified grouped input acquisition and release without sudo. Subsequent [bench checks](HARDWARE.md#clonker-20000) and grouped rotary acquisition passed owner review. Full standalone controls and display transfers remain open.
 
 ## Initial measured resource baseline
 
@@ -38,7 +37,7 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or physical switch test yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or complete panel qualification yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
 
 ## Initial boot timing (December 20, 2026)
 

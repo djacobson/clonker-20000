@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from clonker.controls import gpio
+from engineering.probes import legacy_gpio as gpio
 from clonker.controls.decode import BUTTONS, Decoder
 from clonker.controls.encoders import Encoder
 from clonker.controls.selectors import unique_room
@@ -17,7 +17,7 @@ def rising(e):
 
 
 class Integrity:
-    """Persistent request history, independent of production relearning."""
+    """Persistent request history, independent of legacy relearning."""
 
     def __init__(self):
         self.lines = dict.fromkeys(INPUTS, 0)
@@ -97,7 +97,7 @@ class Control:
     def quiet(self, levels, now, fence):
         if self.decoder is None:
             if now >= self.retry:
-                # Simulate the 64-record drains production would perform
+                # Simulate the 64-record drains the legacy reader would perform
                 # after each sleep while the common reader kept running.
                 if self.drained:
                     self.drained = max(0, self.drained - 64)

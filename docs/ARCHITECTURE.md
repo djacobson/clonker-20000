@@ -684,7 +684,7 @@ share one asyncio loop.
 |---|---|
 | [pins.py](../clonker/controls/pins.py) | BCM assignments, header positions, terminal labels and wiring notes |
 | gpio.py | One active-low request, one fd reader, bounded batches of 64 edges, resynchronization and release |
-| decode.py | Apply edges in kernel order, advance due work against monotonic timestamps and coordinate the next quiet deadline |
+| decode.py | Share phase state and monotonic deadlines for verified samples and edge replay |
 | buttons.py | All pushes including both knobs. Require 30 ms stable except 10 ms releases for arrows and skips |
 | encoders.py | Four net transitions per detent. Backtracking cancels travel and a diagonal jump clears it |
 | selectors.py | Seed a unique room, stabilize changes for 50 ms and retain through travel. Enter CONFIG after 50 ms grounded and exit immediately on open |
@@ -712,10 +712,25 @@ and the [source analysis](../engineering/investigations/080_MAPPING.md#what-the-
 
 ### Recovery
 
-A request-wide gap can hide edges on any line. Forget uncertain line
-counters, keep tracking the global sequence and learn each line counter
-on its next observed edge, including discarded edges during recovery.
-A line-only discontinuity leaves other known counters intact.
+Notifications wake one owner. Check per-line continuity and monotonic
+baseline bounds, then compare predicted levels with one grouped read.
+Repeated polarity and irregular request-wide numbering alone proved
+unreliable as loss signals. Retry a disagreement once. A persistent
+mismatch, bad line counter or timestamp, or exhaustion of four passes
+of up to 64 notifications invalidates the input. Retain line history
+across reseeding. Four consecutive exhausted turns stop the reader.
+Wake on readiness or pending deadlines, including a 50 ms check while
+buttons are down. No idle polling. A cycle between reads can disappear.
+
+The caller supplies assigned room IDs. Inhibit during startup, travel,
+ambiguous positions, unassigned rooms and CONFIG. Selector activity
+cancels live presses (`cancel` by BCM for original-owner cleanup), clears
+partial travel and mutes held inputs until release. Even discarded reads
+can veto. Only a single first-pass room notification with unchanged
+verified contacts, full prediction agreement and already eligible RUN
+can bypass this reset. CONFIG never qualifies. Revoke CONFIG immediately
+on activity and require 50 ms quiet before assertion or RUN admission.
+The validating sample itself cannot contribute travel.
 
 Discard partial travel, pending gestures and CONFIG on loss. Future
 consumers must end outstanding gestures on loss before accepting a new
