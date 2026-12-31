@@ -19,5 +19,8 @@ Physical pin 9 returns the OLED,
 25 and 39 return the buses and 17 supplies the retained OLED supply WAGO.
 
 Battery operation depends on demonstrating supply continuity, controlled shutdown, storage recovery and measured runtime under Linux. The [transplant and USB first power](../engineering/investigations/085_SURGERY.md#owner-results) succeeded. The battery board remains disconnected. Ground continuity and static resistance checks passed. The initial Up discontinuity prompted the [completed grouped acquisition investigation](../engineering/investigations/092_LIGHTER_TOUCH.md#owner-closeout). The [standalone monitor](../engineering/investigations/094_GRIP.md#owner-closeout) demonstrated controls with an accepted Custom Action rotation exception. Retain that encoder provisionally. The [physical SH1106 demo](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass) passed. The owner completed [integrated GPIO and OLED qualification](../engineering/investigations/100_WAKES.md#owner-results) with simulated destinations.
+[Live qualification](../engineering/investigations/105_GRADUATES.md) also
+passed on direct USB power with the stock OLED transfer at a provisional
+nominal 300 kHz. Battery and transition reliability remain open.
 
 See the [hardware reuse investigation](../engineering/investigations/005_HARDWARE_REUSE.md) for part numbers, original GPIO assignments, evidence and staged checks.

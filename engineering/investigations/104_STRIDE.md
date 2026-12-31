@@ -57,7 +57,11 @@ The accepted Custom rotation exception still matters when choosing a recipe.
 
 ## One live session
 
-**Proposal only.** Require separate explicit owner authorization for this
+**Closed successfully.** See [105](105_GRADUATES.md) for the owner-approved
+live results and limitations. The isolated OLED measurements above belong
+to a separate run. The original plan below grants no repeat authorization.
+
+**Original proposal.** Require separate explicit owner authorization for this
 session, revision, private configuration, LAN access, exact equipment,
 actions and limits before starting. PR approval alone grants none.
 [Two Pi rounds](102_REFLEXES.md#two-completed-pi-rounds) covered simulated

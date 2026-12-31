@@ -413,4 +413,6 @@ David approved six [071 lifecycle policies](../investigations/071_APPLICATION.md
 [072 owner qualification](../investigations/072_DANCE.md#owner-qualification)
 supports retaining the Linux LG implementation for the tested application
 workload. Both TVs advanced and dismissed their menus across cold, reused
-and post-idle operation. Handheld production qualification remains open.
+and post-idle operation. The [physical application session](../investigations/105_GRADUATES.md)
+supports retaining WS/WSS session policy on USB power. Pointer acceptance
+remains local and intermittent failure remains possible.
