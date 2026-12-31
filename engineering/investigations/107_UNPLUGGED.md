@@ -40,10 +40,15 @@ shows identical `clonker/` and `requirements.txt`.
   its display without bus power. Pad switching relative to USB and actual
   cable voltage remain unverified.
 * **A4.2–3 (owner report and photo).** Meter initially dark, board reported
-  off. During the HOLD single-press trial the USB meter remained lit at a
+  off. During the HOLD single-press trial the USB meter showed a
   sampled 5.127 V and displayed 0.000 A with no downstream load. Four red
   indicators visible. Exact duration and meter consumption unconfirmed.
   This does not establish loaded voltage, endurance or electrical isolation.
+* **A4.4 OFF indications passed (owner report).** Charger disconnected.
+  Before shutdown the meter display blanked and woke immediately on a
+  meter button press. Timeout interval unknown. Double-pressing DFR0969
+  ON/OFF darkened the meter immediately. Both meter and board indicators
+  stayed dark for 30 seconds. USB off-state voltage remains unmeasured.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
