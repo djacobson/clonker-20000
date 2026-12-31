@@ -152,6 +152,12 @@ shows identical `clonker/` and `requirements.txt`.
   restored the initial selection. Owner again reported very responsive OLED.
 * **D6 passed (owner report).** Den LG Picture Cycle worked perfectly.
   No per-step timing or capture review claimed.
+* **D7 owner report.** Diagnostic capture available, four LEDs indicated,
+  very responsive handheld operation. CONFIG to RUN return unconfirmed.
+* **Separate follow-up, unresolved.** Owner captured faster Custom Action
+  and volume turns separately, noted possible odd commands and perceived
+  quick recovery. Neither capture reviewed here. Actual unintended equipment
+  effects unknown. Pause live trials pending clarification and clean stop.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

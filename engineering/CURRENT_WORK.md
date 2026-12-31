@@ -15,7 +15,9 @@ C4 new boot ID, SSH and writable root confirmed. Early Wi-Fi error recurred.
 Cable insertion left supply off. One press started Pi. Fresh isolated Down passed.
 C6 exit 0, peer stopped, normal network restored. Gate C complete.
 Gate D approved with four LEDs. Private 287adc27 found. D2 safeguards
-confirmed. Live RUN confirmed on console. OLED and Denon volume confirmed. Roku taps passed. Den LG Picture Cycle passed. Diagnostics next. No deployment authorized.
+confirmed. Live RUN confirmed on console. OLED and Denon volume confirmed. Roku taps passed. Den LG Picture Cycle passed. Diagnostic capture reported.
+Pause live trials. Clarify possible odd commands during separate fast turns
+and verify orderly shutdown. No deployment authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
