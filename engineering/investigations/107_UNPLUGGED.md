@@ -115,7 +115,10 @@ shows identical `clonker/` and `requirements.txt`.
 * **C1 passed (owner screenshots, December 31, 2026).** Two Down POSTs
   with HTTP 200 in the corrected run. Application logged shutdown and
   exited 0. Responder terminated. No matches from pgrep for clonker.main
-  or fuser for gpiochip0 and i2c-1. Battery halt observation pending.
+  or fuser for gpiochip0 and i2c-1.
+* **C2 owner confirmed** battery shutdown reproduced the USB ACT cue,
+  9–10 flashes then dark. Four DFRobot LEDs remained lit in HOLD.
+  Electrical isolation and cold restart pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
