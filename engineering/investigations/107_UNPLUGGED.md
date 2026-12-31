@@ -72,6 +72,9 @@ shows identical `clonker/` and `requirements.txt`.
   at +23.696119 s. SSH responsive at recheck. Cause unresolved. Watch for
   recurrence or loss of connectivity during load and cold restart.
 * **B2 authorized** for isolated physical operation only. Launch pending.
+* **B2.1 preflight passed (owner screenshot, December 31, 2026).** Clean
+  qualified SHA, starter fixture and namespace tools present. No reported
+  GPIO or I²C users, no tmux server, 36.5 °C and throttled=0x0.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
@@ -138,10 +141,15 @@ Use [104 foreground launch](104_STRIDE.md#launch-once) in tmux with a
 fresh private v5 copy containing **only verified isolated test peers**
 and no fallback files. Verify every destination, room, action and observer
 before launch. No live keys or routes to equipment. Stop if unavailable.
+For B2 and the isolated C recheck use the published v5 Roku/Denon starter
+(`a2354e43`) in a fresh network namespace. Assign `192.0.2.3/32` to lo
+only, drop privileges, verify distinct namespace and no external interfaces
+or default route. Observe Den Down locally on port 8060. Omit admin flags
+for these isolated runs. The three prompts below apply to D only.
 Never acknowledge a USB-only probe on battery. Preserve physical input,
 full diagnostics and qualified defaults. No mode override.
 
-For each foreground launch supply absolute v5 path, private Pi IPv4 and
+For the live foreground launch supply absolute v5 path, private Pi IPv4 and
 trusted IPv4 CIDR in order, Enter after each, all untimed. No app tokens
 or response deadlines. Ctrl-C once to stop. Start released, knobs at rest,
 RUN and verified Den position. Require correct primary revision, settled
