@@ -17,7 +17,12 @@ shows identical `clonker/` and `requirements.txt`.
   users.
 * **A2.2 passed (owner Termius screenshot, December 31, 2026).** All 20
   applicable pins in `6247e44` match `pip freeze`. The `typing_extensions`
-  pin applies only below Python 3.13. USB halt cue and B–D pending.
+  pin applies only below Python 3.13.
+* **A2.3 passed (owner observation on direct USB).** After authenticated
+  `sudo poweroff`, Termius disconnected promptly. Green ACT flashed 9–10
+  times then stayed dark for at least 30 seconds with USB still attached.
+  Use that full sequence as the halt cue independent of SSH. One observation,
+  case open. Electrical isolation and battery operation remain unverified.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

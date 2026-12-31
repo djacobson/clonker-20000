@@ -3,8 +3,8 @@
 [107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) follows
 [106](investigations/106_HOMECOMING.md) and merged #110. David selected
 [HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
-A2.1–2 confirmed qualified Pi checkout and pins on USB. Halt observation, battery
-operation and live use remain pending separate approvals. No deployment.
+A2 confirmed checkout, pins and visible USB halt cue. Next is A3 access
+and inspection. No battery connection, deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
