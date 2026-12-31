@@ -1,10 +1,12 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 093 — The Monster Gets a Grip
+## 094 — The Monster Regains Its Grip
 
-Await review and David’s approval. Permanent grouped acquisition and
-Schrödinger’s Switches are prepared, portable tests only for this revision.
-No deployment, equipment work or production integration authorized.
+[093 owner evidence and 094 investigation](investigations/094_GRIP.md).
+Zero 2 W at `5546da9` passed 093-A and part of B before acquisition
+stopped. Retain all button mappings, Up hold and Volume results.
+Recovery-only scheduling fix awaiting review, 93 portable checks passed.
+No new deployment, hardware work or production integration authorized.
 
 * [085 owner results](investigations/085_SURGERY.md#owner-results) establish
   transplant, static electrical checks and first USB boot. Retain direct USB,
@@ -14,7 +16,7 @@ No deployment, equipment work or production integration authorized.
   tradeoff. No further stress experiments or count compensation. Selector
   sequence verified, inhibited taps omitted. See the [physical boundary](../docs/ARCHITECTURE.md#physical-input-boundary).
 * Next after approval, merge and authorized deployment, use the single
-  [standalone controls card](../docs/DEVELOPMENT.md#schrödingers-switches)
+  [093-B continuation for Custom Action, selectors and Ctrl-C](../docs/DEVELOPMENT.md#schrödingers-switches)
   in place of 085 stage 3. Record clean revision and results including
   positive evidence for inhibited and recovered Up. Keep reports private.
 * [084-A](investigations/084_OLED.md#084-a-owner-closeout) passed 22

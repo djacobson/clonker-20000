@@ -145,6 +145,18 @@ class Grouped(unittest.TestCase):
         self.assertFalse(self.r.eligible())
         self.assertEqual(self.r.decoder.encoders[VOLUME].travel, 0)
 
+    def test_transient_selector_veto_without_stable_change(self):
+        for pin, cause in ((ROOMS[0], "room"), (CONFIG, "CONFIG")):
+            active = self.req.levels[pin]
+            self.req.send(1, 1, pin, not active, self.now)
+            self.req.send(2, 2, pin, active, self.now)
+            self.tick(0)
+            self.assertEqual(self.status[-1], (f"inhibited ({cause} activity)", None))
+            self.tap()
+            self.tick(10)
+            self.assertEqual(self.status[-1], ("enabled", None))
+            self.assertFalse(self.events)
+
     def test_bounded_backlog(self):
         for n in range(257):
             self.req.send(n, n+1, B, n % 2 == 0, self.now)
@@ -191,3 +203,74 @@ class Lifecycle(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(asyncio.CancelledError):
                 await task
             self.assertTrue(req.closed)
+
+
+class Recovery(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.req = Request()
+        self.events = []
+        self.status = asyncio.Queue()
+        self.races = 0
+        self.settle = None
+        self.read_times = []
+        read = self.req.get_values
+
+        def race(pins):
+            values = read(pins)
+            self.read_times.append(gpio.clock())
+            if self.settle is None or self.races < self.settle:
+                self.races += 1
+                self.req.send(self.races, self.races, B, self.races % 2 == 1, gpio.clock())
+            return values
+
+        def initial(levels):
+            if not self.races:
+                self.req.get_values = race
+                self.req.send(0, 1, UP, True, gpio.clock())
+
+        def observe(message, pin):
+            self.status.put_nowait(message)
+
+        self.task = asyncio.create_task(gpio.listen(
+            lambda *e: self.events.append(e), initial, lambda: self.req, observe=observe))
+        self.addAsyncCleanup(self.stop)
+
+    async def stop(self):
+        if not self.task.done():
+            self.task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await self.task
+        self.assertTrue(self.req.closed)
+
+    async def next_status(self):
+        return await asyncio.wait_for(self.status.get(), 1)
+
+    async def test_contact_burst_settles_with_up_held(self):
+        self.settle = 8
+        self.assertEqual(await self.next_status(), "inhibited")
+        self.assertIn("snapshot race", await self.next_status())
+        self.req.send(1, 1, ROOMS[0], True, gpio.clock())
+        self.assertIn("snapshot race", await self.next_status())
+        self.assertEqual(await self.next_status(), "inhibited")
+        self.assertIn("reseeded", await self.next_status())
+        self.assertEqual(await self.next_status(), "enabled")
+        self.assertEqual(self.races, 8)
+        for i in (4, 8):
+            self.assertGreaterEqual(self.read_times[i] - self.read_times[i-1], 29 * MS)
+        self.assertEqual(self.events, [("loss", None, "pass limit")])
+        self.req.send(2, 2, UP, False, gpio.clock())
+        self.assertEqual(await self.next_status(), "inhibited release")
+        self.assertEqual(len(self.events), 1)
+
+    async def test_sustained_snapshot_races_are_bounded(self):
+        with self.assertRaisesRegex(RuntimeError, "four exhausted GPIO turns.*snapshot race"):
+            await asyncio.wait_for(self.task, 1)
+        self.assertEqual(self.races, 16)
+        self.assertEqual(self.events, [("loss", None, "pass limit")])
+
+    async def test_cancel_while_readable_during_recovery(self):
+        await self.next_status()
+        self.assertIn("recovering", await self.next_status())
+        self.assertTrue(self.req.edges)
+        await self.stop()
+        self.assertEqual(self.races, 4)
