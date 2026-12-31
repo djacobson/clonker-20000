@@ -125,7 +125,8 @@ shows identical `clonker/` and `requirements.txt`.
 * **C4 cold boot confirmed (owner screenshot, December 31, 2026).** New
   boot ID, SSH, uptime under a minute, writable ext4, zero failed units,
   39.2 °C and throttled=0x0. Same Wi-Fi ARP error at +23.664115 s, only
-  kernel error shown. Startup trigger and fresh input check pending.
+  kernel error shown. Owner confirmed cable insertion
+  left the board off until one deliberate press. Fresh input check pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
