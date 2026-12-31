@@ -31,6 +31,10 @@ shows identical `clonker/` and `requirements.txt`.
   with correct polarity. Board secure with adequate metal clearance. No
   pinched wires, exposed conductors or loose connectors seen. Cell voltage
   similarity and charge level remain unverified.
+* **A3.3 owner report.** Intended sole feed is DFR0969 USB-A to Pi Micro USB
+  PWR IN via the former Pico cable. Other USB port empty, no other known
+  feed. L11 USB meter and digital multimeter available. Cable rating, safe
+  measurement access and electrical isolation remain unverified.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

@@ -4,8 +4,8 @@
 [106](investigations/106_HOMECOMING.md) and merged #110. David selected
 [HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
-and HOLD. A3.2 visual inspection passed. Next confirm the single 5 V path
-and measurement access. No battery connection, deployment or live use authorized.
+and HOLD. A3.2 visual inspection passed. Single intended feed identified.
+Next confirm measurement access. No battery connection, deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
