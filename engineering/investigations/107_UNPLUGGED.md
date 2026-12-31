@@ -118,7 +118,10 @@ shows identical `clonker/` and `requirements.txt`.
   or fuser for gpiochip0 and i2c-1.
 * **C2 owner confirmed** battery shutdown reproduced the USB ACT cue,
   9–10 flashes then dark. Four DFRobot LEDs remained lit in HOLD.
-  Electrical isolation and cold restart pending.
+* **C3 passed by physical isolation (owner confirmed).** After 30 seconds
+  of ACT darkness, double press extinguished the board LEDs. Neither board
+  showed activity for 30 seconds. Owner unplugged the sole USB-A supply
+  at the DFRobot. Button-only USB isolation remains unverified.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
