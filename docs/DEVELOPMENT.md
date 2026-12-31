@@ -106,9 +106,8 @@ December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the la
 
 ## Schrödinger’s Switches
 
-### 093-B continuation
-
-One session after owner approval and deployment. Verify clean approved
+[Standalone results and Custom Action exception](../engineering/investigations/094_GRIP.md#owner-closeout).
+For isolated diagnostics, verify clean approved
 app/main, direct USB wall power, battery board disconnected, application
 and probes stopped. Start in Room 1, RUN, buttons released, knobs at rest.
 No confirmation tokens or deadlines. Use the existing Termius snippet.
@@ -121,23 +120,9 @@ cd ~/clonker-20000/app && ../venv/bin/python -m clonker.controls.monitor
 This says nothing about household assignments. CONFIG and uncertain
 selectors inhibit actions. No equipment commands, network or OLED.
 
-Retain the [completed checks](../engineering/investigations/094_GRIP.md).
-Wait for Room 1, RUN and `Controls enabled` before moving anything.
-
-1. Turn Custom Action two ordinary detents clockwise and two back.
-   Expect two +1 clockwise lines then two −1 counterclockwise lines.
-2. Pause a second at each stop. Select **2** (BCM13), tap Up, select
-   **3** (BCM6), tap Up. Expect `Controls inhibited` on leaving 1 and
-   **inhibited press and inhibited release** for each tap. Silence is
-   insufficient. Return through **2** to **1** (BCM19), wait for
-   `Controls enabled` and tap Up for a normal pair.
-3. Switch to **CONFIG** (BCM23), wait for CONFIG and tap Up for another
-   inhibited pair. Switch to **RUN**, wait for RUN and enabled, tap Up
-   for a normal pair. Release fully before every selector change.
-4. Ctrl-C once. Expect `Stopped.` and the shell prompt. Record revision
-   and observations. Stop on loss, missing, extra or reversed events,
-   unexpected admission, failed recovery or shutdown trouble. Capture
-   unexpected inhibition and any recovery or exit lines verbatim.
+Wait for Room 1, RUN and `Controls enabled`. Stop with Ctrl-C and expect
+`Stopped.` and the shell prompt. For unexpected inhibition or loss, retain
+the exact messages, retry reasons, reseed and admission status or exit.
 
 The two earlier unwired Zero runs verified initial readings, shutdown
 and reacquisition. Historical [GPIO laboratory](../engineering/investigations/088_GPIO_LAB.md)
@@ -168,9 +153,8 @@ root with `python3.13 -m unittest engineering.probes.test_display`.
 
 ### Wired demonstration
 
-**Future owner exercise only. Never run on the unwired Zero.**
-Require [085 preflight, transfer, first power and standalone approvals](../engineering/investigations/085_SURGERY.md).
-Keep production stopped.
+[Physical OLED qualification passed](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass).
+Use only on the wired Zero with the application stopped.
 
 Use the reviewed installed revision and owner account without sudo.
 
@@ -196,7 +180,7 @@ with a nonzero exit. A manual interruption does not qualify the panel.
    handshake. Expect Play on the first wake update about two seconds
    later. Compare actual visibility and timing with the shell cues.
 
-Permanent Termius snippet for that future approval only
+Permanent Termius snippet **Clonker - OLED Demo**
 
 ```sh
 cd ~/clonker-20000/app && ../venv/bin/python -m clonker.display.demo --hardware

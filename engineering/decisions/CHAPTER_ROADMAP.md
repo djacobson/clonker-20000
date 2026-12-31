@@ -107,15 +107,20 @@ operation. Keep full diagnostics enabled through physical qualification.
 
 ## Chapter 14 — The Monster Grows Fingers
 
-1. Review [080](../investigations/080_MAPPING.md) and collect standalone
-   platform evidence. Resolve electrical, fit and software risks before
-   David authorizes a single transplant.
-2. After implementation approval, exercise isolated input and display
-   paths with replay and bench checks. Transfer once after wiring approval.
-3. Verify wiring first with the standalone control monitor and the
-   application stopped. Then qualify groups incrementally with equipment
-   isolated. Check the OLED handshake separately from CONFIG access,
-   diagnostic downloads and incomplete feedback under load.
-4. With separate equipment approval, qualify physical gestures and Picture
-   Cycle end to end. Use measured rotary results to decide on experiments.
-   Battery continuity, shutdown margin and runtime remain a separate track.
+[Mapping](../investigations/080_MAPPING.md) and the
+[transplant](../investigations/085_SURGERY.md#owner-results) led to
+[standalone control results](../investigations/094_GRIP.md#owner-closeout)
+with a Custom Action rotation exception and a
+[physical OLED pass](../investigations/084_OLED.md#084-b--physical-oled-pass).
+
+## Chapter 15 — Physical integration
+
+Integrate controls and OLED feedback into the async application. Exercise
+[acquisition fault containment and recovery](../../docs/ARCHITECTURE.md#production-resilience)
+alongside healthy Volume traffic. Check selector isolation, the CONFIG
+handshake, diagnostic downloads and incomplete feedback under load.
+With separate equipment approval, consolidate physical gestures, room
+changes, saturation and Picture Cycle into end-to-end qualification.
+Verify transport behavior and command responsiveness. Reuse completed
+standalone evidence. Leave production service installation, battery
+continuity, shutdown margin, runtime and optional tuning for later work.

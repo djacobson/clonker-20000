@@ -742,6 +742,17 @@ retry if activity raced it. An interrupt delivered later with a timestamp
 older than that baseline forces a fresh read. Never synthesize a press
 from a held startup level. Sequence checks cannot prove electrical fidelity.
 
+### Production resilience
+
+A misbehaving control must never terminate the application. Contain
+persistent acquisition faults to the affected control wherever safely
+practical. Keep healthy controls responsive, especially Volume. Preserve
+CONFIG priority, room isolation and command safety throughout loss and
+recovery. Inhibit commands when admission is uncertain and prevent
+unintended equipment commands. Retain useful fault evidence without
+unnecessary normal-path overhead. The [observed global recoveries](../engineering/investigations/094_GRIP.md#owner-closeout)
+do not establish persistent fault containment.
+
 ## Independent OLED
 
 [Display](../clonker/display/__init__.py) accepts local feedback in a

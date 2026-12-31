@@ -64,7 +64,7 @@ room activity. Stable selection and veto rules are unchanged.
 After exhaustion only, detach the readiness callback and asynchronously
 wait 30 ms before an unconditional turn. This gives each retry one existing
 button debounce interval as a settling allowance, an engineering choice
-unverified on the Pi. Three waits give roughly 90 ms plus scheduling and
+initially unverified on the Pi. Three waits give roughly 90 ms plus scheduling and
 processing before terminal failure. Readiness cannot accelerate retries
 or spin the loop. Queued events can accumulate during the pause. Input
 is already invalid, so discard travel, update line history, mute held
@@ -82,6 +82,31 @@ python3 -m unittest engineering.probes.test_gpio_090 engineering.probes.test_rep
 Pipe tests cover 257 queued reports, a finite eight-race burst across
 spaced turns with Up held, sixteen continuous races through shutdown,
 cancellation while readable, selector transients, idle and release.
-These establish software behavior only. After review and separate owner
-authorization use the [093-B continuation](../../docs/DEVELOPMENT.md#schrödingers-switches)
-for Custom Action, actual inhibited and recovered Up taps and Ctrl-C.
+These establish software behavior only.
+
+## Owner closeout
+
+**094-A — PASS.** David deployed merge
+`599c0a78052e5491e9cf72c6421c7e294a334c97` on the physical Pi. With a
+clean `main` checkout, all 93 portable regression tests passed in 2.778 s.
+
+**093-B — Demonstrated controls.** Across the monitor sessions David
+verified press and release on all 13 pushbuttons, Up hold recognition,
+Volume in both directions, room selector transitions, unassigned-room
+inhibition, CONFIG priority, restored RUN admission and clean shutdown.
+The earlier unexpected inhibition pairs and terminal acquisition
+exhaustion remain part of the [owner evidence](#owner-evidence).
+
+**Custom Action rotation — accepted exception.** During final confirmation
+there were two separate pass-limit losses. Each reported `queue still ready`
+on the last pass, recovered on the first scheduled retry, reseeded the
+controls and restored admission. The monitor reported only one
+counterclockwise Custom Action detent during the exercise. Ctrl-C shut
+it down cleanly. Neither kernel overflow nor encoder failure is established.
+
+David traced the encoder wiring and confirmed correct mapping, secure
+connections at both ends and secure common ground. Keep this encoder
+provisionally. Occasional selection inaccuracies are acceptable. Defer
+replacement or soldering until actual use warrants it. Limit investigation
+to [production resilience](../../docs/ARCHITECTURE.md#production-resilience).
+No further exploratory rotary campaign.
