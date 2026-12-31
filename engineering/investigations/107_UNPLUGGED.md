@@ -160,6 +160,8 @@ shows identical `clonker/` and `requirements.txt`.
   [Feedback](../../clonker/feedback.py#L84) uses mode above room for room
   status and room above selection for scrolling. Owner raised consistency
   question. No behavior change or attribution to encoder or power.
+* **D8 owner confirmed** Ctrl-C shutdown of the live application with exit 0.
+  Final device release, Linux health and halt checks pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
