@@ -75,6 +75,9 @@ shows identical `clonker/` and `requirements.txt`.
 * **B2.1 preflight passed (owner screenshot, December 31, 2026).** Clean
   qualified SHA, starter fixture and namespace tools present. No reported
   GPIO or I²C users, no tmux server, 36.5 °C and throttled=0x0.
+* **B2.2 isolation confirmed (owner screenshot).** Unprivileged shell in
+  app checkout after network unshare, only lo with 192.0.2.3/32 and no
+  main IPv4 routes. Local peer and application still pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
