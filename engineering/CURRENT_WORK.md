@@ -2,8 +2,8 @@
 
 [107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) follows
 [106](investigations/106_HOMECOMING.md) and merged #110. David selected
-[HOLD](../docs/HARDWARE.md#dfr0969-supply). Gate A starts with recovery
-inventory only. Retain direct USB. Pi reconciliation, assembled battery
+[HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
+A2 ready on direct USB. Pi reconciliation, halt observation, battery
 operation and live use remain pending separate approvals. No deployment.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 

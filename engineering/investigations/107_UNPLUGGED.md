@@ -2,10 +2,16 @@
 
 ## Results to date
 
-Repository only. Main `933544a` includes #110. Git comparison against
+Main `933544a` includes #110. Git comparison against
 [105’s qualified revision](105_GRADUATES.md#qualified-production-application)
-shows identical `clonker/` and `requirements.txt`. No installed Pi inspection,
-deployment, test, power change or equipment contact. **A–D pending.**
+shows identical `clonker/` and `requirements.txt`.
+
+* **A1 passed (owner report).** Recovery image, restore tools, spare media,
+  private backup including keys and USB supply available. No restore attempted.
+* **A2 ready (owner report).** Running on direct USB with board disconnected,
+  Termius access and ACT visible with case open. Installed revision and halt
+  cue unverified. No deployment or power changes. B–D pending.
+
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
 Record boot ID comparison and configuration match without publishing secrets.
