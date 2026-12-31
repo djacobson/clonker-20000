@@ -1,7 +1,31 @@
 # 085 — Preparing for Surgery
 Chapter 14 — The Monster Grows Fingers
 
-**Planning only. Stop before step 1.** ChatGPT review, David’s documentation
+## Owner results
+
+David transferred all 27 retained conductors per the approved map and
+individually insulated both retired SERVICE leads. Mechanical inspection,
+tug checks and shared ground continuity passed. Post-transfer GND to 3V3
+measured 68 kΩ, GND to 5V 1.1 MΩ and 3V3 to 5V about 500–663 kΩ.
+SDA to SCL was stable at 3.059 kΩ versus 3.051 kΩ predicted from the
+Zero’s 1.8 kΩ and inferred OLED 10 kΩ pull-ups. Static resistance does
+not establish dynamic signal integrity.
+
+First power via direct USB wall charger succeeded with the DFRobot board
+disconnected. Linux boot, Wi-Fi, SSH and /dev/i2c-1 confirmed. Production
+stopped. The standalone monitor acquired all 21 inputs with 13 buttons
+released, Volume and Custom Action both 00, Room 1, RUN and no spontaneous
+events observed. The first Up press and release each independently produced
+
+> GPIO loss: sequence, timestamp or level discontinuity. Resetting controls.
+
+Replacement baselines showed BCM17 pressed then released, with all other
+displayed states unchanged. Stage 3 suspended immediately. No other controls
+exercised. OLED operation remains untested. See [086](086_TWITCHES.md).
+
+## Original bench procedure
+
+ChatGPT review, David’s documentation
 approval and merge grant no bench authority. David releases each gate
 separately after reviewing the preceding evidence. Record readings, exceptions
 and decisions alongside the checked rows in a working copy. On any mismatch,
