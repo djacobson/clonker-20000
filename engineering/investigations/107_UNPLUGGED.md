@@ -49,6 +49,10 @@ shows identical `clonker/` and `requirements.txt`.
   meter button press. Timeout interval unknown. Double-pressing DFR0969
   ON/OFF darkened the meter immediately. Both meter and board indicators
   stayed dark for 30 seconds. USB off-state voltage remains unmeasured.
+* **A4.5–6 (owner measurements, Pi and charger disconnected).** DMM on
+  5 V pads settled at 0.04–0.06 V after OFF. After one short press the
+  same pads read 5.133 V and the USB meter read 5.128 V. The 5 mV
+  agreement while energized cannot verify USB isolation when off.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

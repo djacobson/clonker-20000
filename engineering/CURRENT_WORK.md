@@ -5,7 +5,7 @@
 [HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
-HOLD meter-only sample 5.127 V. Double-press darkened indicators. Isolation pending.
+HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. Isolation pending.
 No Pi battery connection, deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
