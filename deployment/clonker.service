@@ -1,0 +1,24 @@
+[Unit]
+Description=Clonker 20000 physical remote
+After=network.target
+StartLimitIntervalSec=120s
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=clonker-svc
+Group=clonker-svc
+SupplementaryGroups=gpio i2c
+UMask=0077
+NoNewPrivileges=yes
+WorkingDirectory=/opt/clonker/app
+EnvironmentFile=/opt/clonker/settings/service.env
+ExecStart=/opt/clonker/.venv/bin/python -B -s -m clonker.main --input physical --config /opt/clonker/data/config.json --admin-address ${ADMIN_ADDRESS} --admin-subnet ${ADMIN_SUBNET}
+StandardOutput=journal
+StandardError=journal
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+
+[Install]
+WantedBy=multi-user.target

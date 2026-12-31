@@ -223,6 +223,21 @@ class Physical(PipeFixture):
         self.button(7, False)
         self.assertFalse(self.graph.dispatcher.status()["pending"])
 
+    async def test_restart_with_held_input(self):
+        await self.boot()
+        self.tap(17)
+        await until(lambda: self.requests)
+        self.assertEqual(await self.finish(), 0)
+        self.requests.clear()
+        await self.boot(1, (17,))
+        self.tick(500)
+        self.button(17, False)
+        await self.graph.dispatcher.join()
+        self.assertFalse(self.requests)
+        self.tap(17)
+        await until(lambda: self.requests)
+        self.assertEqual(self.paths(), [b"POST /keypress/Up"])
+
     async def test_listener_failure(self):
         site = Listener()
         site.start.side_effect = OSError()
@@ -233,6 +248,16 @@ class Physical(PipeFixture):
         self.tap(7)
         self.assertFalse(self.graph.dispatcher.status()["pending"])
         self.assertTrue(self.input.config)
+        site.start.assert_awaited_once()
+        site.start.side_effect = None
+        self.edge(CONFIG, False)
+        self.tick(50)
+        await until(lambda: self.r.actual == "run")
+        self.tick()
+        self.tick(50)
+        self.edge(CONFIG, True)
+        self.tick(50)
+        await until(lambda: self.r.admin)
 
     async def test_save_and_exit(self):
         await self.boot(1, (CONFIG,))
