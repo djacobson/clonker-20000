@@ -7,8 +7,8 @@ A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button acce
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
 B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through three
-minutes. Next seek B2 approval for isolated physical operation.
-No deployment, application launch or live use authorized.
+minutes. B2 approved for isolated physical operation only.
+No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

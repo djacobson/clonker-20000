@@ -71,6 +71,7 @@ shows identical `clonker/` and `requirements.txt`.
   uptime the sole error in the current kernel journal was that Wi-Fi event
   at +23.696119 s. SSH responsive at recheck. Cause unresolved. Watch for
   recurrence or loss of connectivity during load and cold restart.
+* **B2 authorized** for isolated physical operation only. Launch pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
