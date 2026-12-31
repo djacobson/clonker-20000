@@ -1,13 +1,13 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 090 — The Monster Finds Its Rhythm
+## 091 — The Monster Fine-Tunes Its Reflexes
 
-[089 / PR #93](investigations/089_LISTENING.md) merged at `cdf7fb2`.
-[Standalone grouped GPIO prototype and owner procedure](investigations/090_RHYTHM.md)
-await review. 72 portable checks passed. No deployment or physical
-qualification. Verify marked turns and concurrent Up independently before
-drawing conclusions about fast capture. Production and everyday monitor
-unchanged. [085 qualification](investigations/085_SURGERY.md#owner-results)
+090 merged in PR #94 at `a132e8b`. Both owner runs completed with
+review and GPIO release. [Comparative analysis](investigations/091_REFLEXES.md)
+recommends retaining grouped acquisition pending independently counted
+fast Volume qualification. Up interleaved successfully in run two.
+72 portable checks passed. Await review and owner approval. No production
+changes, deployment or new physical testing. [085](investigations/085_SURGERY.md#owner-results)
 remains suspended. OLED operation remains untested.
 
 ## 084-A — Closed
