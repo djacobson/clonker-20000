@@ -118,10 +118,12 @@ with a Custom Action rotation exception and a
 Reuse the standalone evidence above and the
 [hardware-free application regression](../../docs/DEVELOPMENT.md#physical-application-regression).
 No further exploratory rotary campaign. Keep the installed encoders,
-100 kHz bus, 100 ms governor and diagnostic defaults. Selective kernel
+provisional 300 kHz bus, 100 ms governor and diagnostic defaults. Selective kernel
 edge suppression stays disabled pending separate platform evidence and review.
 
-### Proposed Pi phase — separate deployment approval required
+### Original Pi plan
+
+See [two completed rounds](../investigations/102_REFLEXES.md#two-completed-pi-rounds) for actual coverage and gaps.
 
 Use direct USB wall power with the battery board disconnected. Use isolated
 fake destinations only. Confirm the exact approved revision, fake endpoints
@@ -151,6 +153,7 @@ and no household traffic before running.
 
 ### Proposed live phase — separate equipment approval required
 
+Use the [consolidated owner session](../investigations/104_STRIDE.md#one-live-session).
 Agree on systems, commands, safe levels, limits and stop conditions first.
 Exercise physical gestures and releases across rooms, safe saturation,
 Volume reversals and concurrent commands. Select and run actual physical
