@@ -30,7 +30,7 @@ passed 200 tests on pipes and loopback. No deployment, integrated Pi
 or household qualification. A persistent flood can still inhibit all
 physical input. Selective edge suppression awaits separate Pi approval.
 
-099 — The Monster Speaks! Review branch `assignment-099-oled`.
+099 — The Monster Speaks! Merged in #103 at `68870b6`.
 [Physical OLED feedback](../docs/ARCHITECTURE.md#independent-oled) spans
 graph saves. Ticket origin separates browser and promotion from physical
 focus. Protected failures use terminal evidence. D42 is presentation only.
@@ -39,10 +39,12 @@ pipe GPIO and loopback. The [combined regression](../docs/DEVELOPMENT.md#physica
 passed 325 tests on Linux CPython 3.12, including 17 new cases. No
 deployment or integrated hardware evidence.
 
-Next follow the [consolidated plan](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration).
-Pi timing, panel readability, responsiveness under mixed load and driver
-shutdown bounds remain open. A blocked I²C call can prevent exit despite
-the off-loop join. Pi deployment and live equipment each require approval.
+100 — The Monster Wakes! [Review the four cards, isolation, metrics,
+driver limits and conditional OLED comparison](investigations/100_WAKES.md)
+before authorizing deployment. [Bench](probes/operate_100.py) prepared
+for disposable loopback operation. Pipe evidence only. Integrated Pi
+performance, readability and resource release remain open. Keep 100 kHz
+and 100 ms. Platform changes and live equipment require separate approval.
 
 ## Chapter 13 — Giving the Monster a Black Box
 
