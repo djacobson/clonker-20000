@@ -718,7 +718,10 @@ Repeated polarity and irregular request-wide numbering alone proved
 unreliable as loss signals. Retry a disagreement once. A persistent
 mismatch, bad line counter or timestamp, or exhaustion of four passes
 of up to 64 notifications invalidates the input. Retain line history
-across reseeding. Four consecutive exhausted turns stop the reader.
+across reseeding. After an exhausted turn, suspend readiness for 30 ms
+while invalid, then drain again even without a new edge. Keep the request
+open. Four consecutive exhausted turns stop the reader. Successful
+reseeding resets the count and starts fresh selector guards.
 Wake on readiness or pending deadlines, including a 50 ms check while
 buttons are down. No idle polling. A cycle between reads can disappear.
 

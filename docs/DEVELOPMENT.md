@@ -106,7 +106,7 @@ December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the la
 
 ## Schrödinger’s Switches
 
-### Final standalone controls card
+### 093-B continuation
 
 One session after owner approval and deployment. Verify clean approved
 app/main, direct USB wall power, battery board disconnected, application
@@ -121,27 +121,23 @@ cd ~/clonker-20000/app && ../venv/bin/python -m clonker.controls.monitor
 This says nothing about household assignments. CONFIG and uncertain
 selectors inhibit actions. No equipment commands, network or OLED.
 
-1. Check 13 released, both A/B pairs displayed (any resting phase),
-   Room 1 and RUN. Wait for `Controls enabled`.
-2. Press and fully release each once, pausing between buttons. Expect one
-   correctly named `press` and `release` on the [mapped BCM](../clonker/controls/pins.py).
-   Hold **Up** for half a second for one additional `held 250 ms` between
-   them. This observes the native-hold threshold only. Then tap Down,
-   Left, Right, OK, Back, Home, Skip Back, Play/Pause, Skip Forward,
-   Power, Volume push (Mute) and Custom Action push (Run).
-3. At ordinary speed turn Volume, then Custom Action, two clicks clockwise
-   and two back each. Expect two +1 then two −1 lines per knob.
-4. Pause a second at each stop. Select **2** (BCM13), tap Up, select
+Retain the [completed checks](../engineering/investigations/094_GRIP.md).
+Wait for Room 1, RUN and `Controls enabled` before moving anything.
+
+1. Turn Custom Action two ordinary detents clockwise and two back.
+   Expect two +1 clockwise lines then two −1 counterclockwise lines.
+2. Pause a second at each stop. Select **2** (BCM13), tap Up, select
    **3** (BCM6), tap Up. Expect `Controls inhibited` on leaving 1 and
    **inhibited press and inhibited release** for each tap. Silence is
    insufficient. Return through **2** to **1** (BCM19), wait for
    `Controls enabled` and tap Up for a normal pair.
-5. Switch to **CONFIG** (BCM23), wait for CONFIG and tap Up for another
+3. Switch to **CONFIG** (BCM23), wait for CONFIG and tap Up for another
    inhibited pair. Switch to **RUN**, wait for RUN and enabled, tap Up
    for a normal pair. Release fully before every selector change.
-6. Ctrl-C once. Expect `Stopped.` and the shell prompt. Record revision
+4. Ctrl-C once. Expect `Stopped.` and the shell prompt. Record revision
    and observations. Stop on loss, missing, extra or reversed events,
-   unexpected admission, failed recovery or shutdown trouble.
+   unexpected admission, failed recovery or shutdown trouble. Capture
+   unexpected inhibition and any recovery or exit lines verbatim.
 
 The two earlier unwired Zero runs verified initial readings, shutdown
 and reacquisition. Historical [GPIO laboratory](../engineering/investigations/088_GPIO_LAB.md)

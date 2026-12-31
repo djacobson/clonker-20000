@@ -38,6 +38,7 @@ def snapshot(request):
 SELECTORS = {*ROOMS, CONFIG}
 PAIRS = (("volume", VOLUME), ("scroll", CUSTOM))
 WATCH_NS = 50_000_000
+RECOVERY_SECONDS = 0.030
 
 
 class Reader:
@@ -58,7 +59,7 @@ class Reader:
     @property
     def due(self):
         if not self.decoder:
-            return 0
+            return None
         return min((t for t in (self.decoder.deadline, self.watch, self.run_due)
                     if t is not None), default=None)
 
@@ -145,9 +146,14 @@ class Reader:
             elif ab != enc.state and (step := enc.sample(ab)):
                 self.emit(name, pair[0], step)
         if self.observe and (ready := self.eligible()) != enabled:
-            self.observe("enabled" if ready else "inhibited", None)
+            if ready:
+                self.observe("enabled", None)
+            else:
+                cause = "CONFIG" if CONFIG in selectors else "room"
+                self.observe(f"inhibited ({cause} activity)", None)
 
     def turn(self):
+        """Return the final pass reason only when the drain budget runs out."""
         r = self.request
         touched = set()
         mismatch = False
@@ -170,6 +176,7 @@ class Reader:
                     if self.decoder:
                         self.predicted[pin] = edge.event_type == edge.Type.RISING_EDGE
                 if r.wait_edge_events(0):
+                    reason = "queue still ready"
                     continue
             levels = snapshot(r)
             now = clock()
@@ -180,10 +187,12 @@ class Reader:
                     if levels[pin] != self.decoder.levels[pin]:
                         touched.add(pin)
             if raced:
+                reason = "snapshot race"
                 continue
             if self.decoder and levels != self.predicted:
                 if not mismatch:
                     mismatch = True
+                    reason = "level mismatch"
                     continue
                 self.invalidate("persistent level mismatch")
             if not self.decoder:
@@ -196,6 +205,7 @@ class Reader:
             self.sample(levels, touched, now)
             return
         self.invalidate("pass limit")
+        return reason
 
 
 async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=None,
@@ -214,10 +224,22 @@ async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=No
             failures = 0
             while True:
                 wake.clear()
-                reader.turn()
-                failures = 0 if reader.decoder else failures + 1
-                if failures >= 4:
-                    raise RuntimeError("sustained GPIO backlog")
+                exhausted = reader.turn()
+                if exhausted:
+                    failures += 1
+                    if failures >= 4:
+                        raise RuntimeError(f"four exhausted GPIO turns, last pass: {exhausted}")
+                    # A readable fd would spin the loop even during sleep.
+                    # Keep the request open and retry even if it goes quiet.
+                    loop.remove_reader(request.fd)
+                    if observe:
+                        observe(f"recovering ({failures}/3, last pass: {exhausted})", None)
+                    await asyncio.sleep(RECOVERY_SECONDS)
+                    loop.add_reader(request.fd, wake.set)
+                    continue
+                if failures and observe:
+                    observe("reseeded, awaiting selector stability", None)
+                failures = 0
                 await asyncio.sleep(0)
                 due = reader.due
                 timer = None
