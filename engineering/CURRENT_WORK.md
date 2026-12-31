@@ -1,12 +1,12 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 085 — Preparing for Surgery
+## 086 — The Monster Twitches
 
-[Bench checklist and approval gates](investigations/085_SURGERY.md)
-supersede 080 and match the corrected [wiring comments](../clonker/controls/pins.py). Review only.
-Donor intact. Electrical preflight, any powered platform measurements,
-transfer, first power and standalone exercises require separate approvals.
-No production integration.
+David completed the [085 transplant and first power](investigations/085_SURGERY.md#owner-results).
+Standalone qualification stopped on independent GPIO losses pressing and
+releasing Up. Await the [raw capture](investigations/086_TWITCHES.md)
+before diagnosing or changing production. OLED hardware untested.
+Keep the battery disconnected and production stopped.
 
 ## 084-A — Closed
 
