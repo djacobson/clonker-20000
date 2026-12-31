@@ -113,7 +113,7 @@ needs loopback sockets and no hardware. For the related Linux regression
 run the following in Bash.
 
 ```sh
-python -m unittest engineering.probes.{test_fingerprints,qualify_099,test_reports,qualify_098,qualify_097,test_diagnostics,test_controls,test_grouped,qualify_039,qualify_046,qualify_047,qualify_048,qualify_049,qualify_035,qualify_036,test_action_history,test_display}
+python -m unittest engineering.probes.{test_fingerprints,qualify_099,test_reports,qualify_098,qualify_097,test_diagnostics,test_controls,test_grouped,qualify_039,qualify_046,qualify_047,qualify_048,qualify_049,qualify_035,qualify_036,test_action_history,test_display,test_100,test_102}
 ```
 
 See [physical input](ARCHITECTURE.md#physical-input-boundary) for lifecycle
