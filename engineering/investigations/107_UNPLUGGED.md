@@ -23,6 +23,9 @@ shows identical `clonker/` and `requirements.txt`.
   times then stayed dark for at least 30 seconds with USB still attached.
   Use that full sequence as the halt cue independent of SSH. One observation,
   case open. Electrical isolation and battery operation remain unverified.
+* **A3.1 access confirmed (owner observation).** Button reachable with case
+  unzipped and board installed. Selector already on HOLD. Bottom plate
+  visible, material uncertain. No output measurement reported.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

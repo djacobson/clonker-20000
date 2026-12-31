@@ -18,8 +18,9 @@ independent inspection. Purchase identity does not establish board revision.
 
 * Two 18650 cells. Use the same brand and similar voltages. Check polarity
   even if an acrylic insulating bottom plate is present. The newer revision
-  adds that plate and reverse-polarity protection. David believes the fitted
-  unit has the plate. Revision and protection remain unconfirmed.
+  adds that plate and reverse-polarity protection. A bottom plate is visible.
+  Its material, board revision and reverse-polarity protection remain unconfirmed.
+* Unzip the case to reach the supply button. The board can stay mounted.
 * Rated 5 V / 2 A (3 A maximum, discouraged), 3.3 V / 1 A. Micro USB and
   USB-C charging inputs. Four LEDs indicate charge level and charging state.
   Overcharge and over-discharge protection. One short press starts output,

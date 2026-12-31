@@ -3,8 +3,8 @@
 [107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) follows
 [106](investigations/106_HOMECOMING.md) and merged #110. David selected
 [HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
-A2 confirmed checkout, pins and visible USB halt cue. Next is A3 access
-and inspection. No battery connection, deployment or live use authorized.
+A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
+and HOLD. Next is cell and clearance inspection. No battery connection, deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
