@@ -15,7 +15,7 @@ from .qualify_049 import RemoteFixture
 from .test_controls import MS, Request
 
 
-class Physical(RemoteFixture):
+class PipeFixture(RemoteFixture):
     async def boot(self, room=1, held=(), factory=None):
         self.now = MS
         self.enterContext(patch.object(gpio, "clock", lambda: self.now))
@@ -67,6 +67,7 @@ class Physical(RemoteFixture):
                 self.edge(pin, index == number)
         self.tick(50)
 
+class Physical(PipeFixture):
     async def test_held_and_unchanged(self):
         await self.boot(1, (17, 7))
         self.assertEqual(self.input.room, "room-1")
@@ -264,9 +265,9 @@ class Physical(RemoteFixture):
         await self.boot()
         self.button(17, True)
         self.pipe.get_values = Mock(side_effect=OSError)
-        with self.assertLogs(level="ERROR"):
-            self.input.wake()
-            await until(self.input.task.done)
+        self.input.wake()
+        await until(lambda: self.input.reader is None)
+        self.assertFalse(self.input.task.done())
         self.assertTrue(self.pipe.closed)
         self.assertFalse(self.input.owners)
         self.assertIsNone(self.input.room)

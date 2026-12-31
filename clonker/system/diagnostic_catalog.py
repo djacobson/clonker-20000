@@ -87,6 +87,10 @@ STOP = Definition(
     20109, "STOP", "actions", DEBUG,
     ("invocation", "reason", "phase"),
     "Stop i=%s reason=%s phase=%s")
+ACQUISITION = Definition(
+    20123, "ACQUISITION", "controls", INFO,
+    ("scope", "phase", "evidence"),
+    "GPIO scope=%s phase=%s evidence=%s")
 CONTROL_INPUT = Definition(
     20110, "CONTROL_INPUT", "controls", DEBUG,
     ("phase", "room", "action", "invocation"),
@@ -322,6 +326,7 @@ DEFINITIONS = (
     TERMINAL,
     STOP,
     CONTROL_INPUT,
+    ACQUISITION,
     ROUTE,
     LG_RECEIPT,
     LG_FAULT,

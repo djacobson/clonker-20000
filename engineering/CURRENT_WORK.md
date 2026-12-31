@@ -19,18 +19,18 @@
 [096](investigations/096_ANATOMY.md) merged in #100 at `d4f3d48`.
 David and ChatGPT approved the [integration decisions](decisions/APPLICATION_ARCHITECTURE.md#physical-integration-decisions).
 
-097 connects [physical input](../docs/ARCHITECTURE.md#physical-input-boundary)
-to the application. Simulation remains the default. One grouped reader
-owns input across saves. The switch owns CONFIG. Acquisition loss clears
-gesture demand and requires deliberate Custom selection before Run.
-[Automated qualification](probes/qualify_097.py) uses a pipe and loopback
-peers. The [combined regression](../docs/DEVELOPMENT.md#physical-application-regression)
-passed 173 tests including 17 integration cases. No integrated Pi or household qualification.
+097 merged in #101 at `fe21c8e`. [Physical input](../docs/ARCHITECTURE.md#physical-input-boundary)
+is optional. Simulation remains the default. The switch owns CONFIG.
+
+098 [Nerves of Steel](investigations/098_NERVES.md) adds production
+supervision, confined quarantine and guarded automatic recovery.
+[Combined regression](../docs/DEVELOPMENT.md#physical-application-regression)
+passed 200 tests on pipes and loopback. No deployment, integrated Pi
+or household qualification. A persistent flood can still inhibit all
+physical input. Selective edge suppression awaits separate Pi approval.
 
 Next per the [roadmap](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration)
 
-* Persistent containment and indefinite recovery. Terminal source faults
-  currently inhibit input until restart. Verify any reconfiguration on Pi.
 * Connect one OLED worker, including D42 and protected incomplete alerts.
 * Consolidate under load with separate approval for Pi and live equipment.
   Defer service installation, battery work and optional performance tuning.
