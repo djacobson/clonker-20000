@@ -1,15 +1,16 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 088 — The Monster’s GPIO Laboratory
+## 089 — Listening to the Monster
 
-[087 / PR #91](investigations/087_NO_TWITCH.md) merged after the
-[086 capture](investigations/086_TWITCHES.md). Consecutive line counters
-coexisted with repeated levels and irregular grouped numbers.
-[088 laboratory and proposed owner procedure](investigations/088_GPIO_LAB.md)
-await ChatGPT review and David’s approval. Portable tests only. No deploy
-or hardware run. Retain production loss checks and the everyday monitor.
-[085 physical qualification](investigations/085_SURGERY.md#owner-results)
-remains suspended. Production stopped, battery disconnected, OLED untested.
+[088 / PR #92](investigations/088_GPIO_LAB.md) merged at `2887829`.
+David supplied a silent run and an active run ending at Volume 11
+during C23. [Offline analysis and proposal](investigations/089_LISTENING.md)
+await David’s approval. Grouped phase samples retained more signed travel
+than either live candidate. Fast hand counts are approximate. Keep
+production unchanged pending one separately authorized counted check.
+No deployment or new hardware work in 089. The everyday monitor and
+[085 qualification hold](investigations/085_SURGERY.md#owner-results)
+remain in place. OLED operation remains untested.
 
 ## 084-A — Closed
 
