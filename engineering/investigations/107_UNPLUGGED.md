@@ -150,6 +150,8 @@ shows identical `clonker/` and `requirements.txt`.
   up restored the original level. Owner described OLED as very responsive.
 * **D5 passed (owner report).** Roku Down moved one position and Up
   restored the initial selection. Owner again reported very responsive OLED.
+* **D6 passed (owner report).** Den LG Picture Cycle worked perfectly.
+  No per-step timing or capture review claimed.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
