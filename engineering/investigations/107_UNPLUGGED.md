@@ -153,7 +153,7 @@ shows identical `clonker/` and `requirements.txt`.
 * **D6 passed (owner report).** Den LG Picture Cycle worked perfectly.
   No per-step timing or capture review claimed.
 * **D7 owner report.** Diagnostic capture available, four LEDs indicated,
-  very responsive handheld operation. CONFIG to RUN return unconfirmed.
+  very responsive handheld operation. Console later confirmed CONFIG to RUN.
 * **Separate follow-up.** During faster turns owner saw one brief RUN / Den
   among Custom Action selections, no recurrence. No specific unwanted
   equipment effect reported. Neither private capture reviewed. Trigger unknown.
@@ -161,7 +161,14 @@ shows identical `clonker/` and `requirements.txt`.
   status and room above selection for scrolling. Owner raised consistency
   question. No behavior change or attribution to encoder or power.
 * **D8 owner confirmed** Ctrl-C shutdown of the live application with exit 0.
-  Final device release, Linux health and halt checks pending.
+  D9 screenshot confirms exit 0 and CONFIG admin available then RUN unavailable.
+* **D9 passed (owner screenshot, December 31, 2026).** Same C4 boot at 34
+  minutes, ext4 rw, no failed units, 39.2 °C, throttled=0x0, four LEDs.
+  No application, GPIO or I²C users or TCP 9090 listener shown. Only the
+  earlier Wi-Fi kernel error. Event 20123 shows short GPIO retries (queue
+  still ready and snapshot race) and verification after about 83–90 ms.
+  Room reselection could explain the transient heading. No timing correlation
+  established. Final Linux halt and physical isolation pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
