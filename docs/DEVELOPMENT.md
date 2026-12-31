@@ -120,6 +120,12 @@ RUN. Neither run reported unexpected events or loss. Ctrl-C printed
 “Stopped” and returned to the shell both times. Immediate reacquisition
 succeeded on run two. Open contacts cannot establish wiring or edge delivery.
 
+## GPIO laboratory
+
+The separate [engineering laboratory and owner procedure](../engineering/investigations/088_GPIO_LAB.md)
+compare live GPIO interpretations and save one private report. Use only
+after separate owner authorization. Keep the application and monitor stopped.
+
 ## Standalone OLED
 
 ### Unwired Zero qualification

@@ -1,15 +1,15 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 087 — Teaching the Monster Not to Twitch
+## 088 — The Monster’s GPIO Laboratory
 
-[086 / PR #90](https://github.com/djacobson/clonker-20000/pull/90) merged.
-David captured repeated logical levels and irregular request numbers with
-consecutive observed line counters after the [085 transplant](investigations/085_SURGERY.md#owner-results).
-[087 research and proposed 088 comparison](investigations/087_NO_TWITCH.md)
-await ChatGPT review and owner approval. Retain production loss checks.
-Physical qualification remains suspended. Keep production stopped and
-battery disconnected. OLED hardware untested. No deployment or further
-experiments authorized.
+[087 / PR #91](investigations/087_NO_TWITCH.md) merged after the
+[086 capture](investigations/086_TWITCHES.md). Consecutive line counters
+coexisted with repeated levels and irregular grouped numbers.
+[088 laboratory and proposed owner procedure](investigations/088_GPIO_LAB.md)
+await ChatGPT review and David’s approval. Portable tests only. No deploy
+or hardware run. Retain production loss checks and the everyday monitor.
+[085 physical qualification](investigations/085_SURGERY.md#owner-results)
+remains suspended. Production stopped, battery disconnected, OLED untested.
 
 ## 084-A — Closed
 
