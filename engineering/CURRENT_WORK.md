@@ -1,32 +1,34 @@
-# Chapter 14 — The Monster Grows Fingers
+# Chapter 15 — Physical controls and OLED integration
 
-## 094 — The Monster Regains Its Grip
+## Chapter 14 closeout — The Monster Grows Fingers
 
-[093 owner evidence and 094 investigation](investigations/094_GRIP.md).
-Zero 2 W at `5546da9` passed 093-A and part of B before acquisition
-stopped. Retain all button mappings, Up hold and Volume results.
-Recovery-only scheduling fix awaiting review, 93 portable checks passed.
-No new deployment, hardware work or production integration authorized.
+* [085 transplant and USB boot](investigations/085_SURGERY.md#owner-results)
+  succeeded. Retain direct USB power with the battery board disconnected.
+* [094-A passed on the Pi](investigations/094_GRIP.md#owner-closeout) at
+  `599c0a7`. 093-B demonstrated buttons, Up hold, Volume, selectors,
+  admission and shutdown. **Custom Action rotation remains an accepted
+  exception.** Retain the encoder provisionally. Two losses recovered
+  on the first retry. Earlier unexpected inhibition and exhaustion remain
+  unexplained. No further exploratory rotary qualification.
+* [084-A software](investigations/084_OLED.md#084-a-owner-closeout) and
+  [084-B physical OLED](investigations/084_OLED.md#084-b--physical-oled-pass)
+  passed. Keep the independent worker, 100 ms governor and 100 kHz bus.
 
-* [085 owner results](investigations/085_SURGERY.md#owner-results) establish
-  transplant, static electrical checks and first USB boot. Retain direct USB,
-  disconnected battery board and stopped application for standalone work.
-* [092 closeout](investigations/092_LIGHTER_TOUCH.md#owner-closeout)
-  supersedes the earlier investigation plans. David accepted the rotary
-  tradeoff. No further stress experiments or count compensation. Selector
-  sequence verified, inhibited taps omitted. See the [physical boundary](../docs/ARCHITECTURE.md#physical-input-boundary).
-* Next after approval, merge and authorized deployment, use the single
-  [093-B continuation for Custom Action, selectors and Ctrl-C](../docs/DEVELOPMENT.md#schrödingers-switches)
-  in place of 085 stage 3. Record clean revision and results including
-  positive evidence for inhibited and recovered Up. Keep reports private.
-* [084-A](investigations/084_OLED.md#084-a-owner-closeout) passed 22
-  installed software checks without display traffic. The [wired OLED
-  demonstration](../docs/DEVELOPMENT.md#wired-demonstration) remains a
-  separate approval gate. No physical display qualification yet.
-* Production still uses simulated input. Future integration must preserve
-  original gesture ownership and sole native promotion in Controls.
-  Equipment feel, full-load timing, battery continuity, shutdown and
-  runtime remain separate. See [roadmap](decisions/CHAPTER_ROADMAP.md#chapter-14--the-monster-grows-fingers).
+## Next work
+
+The application still uses simulated input. Standalone results do not
+establish production readiness. Follow the [Chapter 15 roadmap](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration).
+
+* Integrate physical controls with the existing asynchronous application.
+  Preserve original gesture ownership, sole native promotion in Controls,
+  established transport behavior and command responsiveness.
+* Connect the OLED to real application state and command feedback.
+  Distinguish admission, completion and incomplete work.
+* Meet the [production resilience requirement](../docs/ARCHITECTURE.md#production-resilience).
+  Global reseeding alone leaves persistent faults unresolved.
+* Consolidate end-to-end qualification under load. Reuse standalone
+  evidence. Defer production service installation, battery characterization
+  and optional performance tuning.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

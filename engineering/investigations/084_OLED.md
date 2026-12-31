@@ -110,11 +110,23 @@ for future dependency review only. Leave packages and warning intact.
 
 > Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
 
-Physical transfers and panel behavior remain untested.
-[Wired demonstration](../../docs/DEVELOPMENT.md#wired-demonstration)
-requires the [085 gates](085_SURGERY.md).
+Physical transfers and panel behavior were outside 084-A.
 
-Target 1.3-inch 128×64 SH1106 at 0x3C on /dev/i2c-1, unchanged 100 kHz.
-Check offset, readability, blanking, release and actual transfer and final
-selection latency. Later measure with slow peers during integration.
-400 kHz needs separate electrical review and measured benefit.
+## 084-B — Physical OLED PASS
+
+David ran the complete [standalone demonstration](../../docs/DEVELOPMENT.md#wired-demonstration)
+on the installed SH1106 using the permanent Termius snippet `Clonker - OLED Demo`.
+
+```sh
+cd ~/clonker-20000/app && ../venv/bin/python -m clonker.display.demo --hardware
+```
+
+The demo reported no errors or retries, printed `Stopped.` and returned
+to the shell. David said it worked perfectly and preferred the larger
+fonts on both lines. Rendering felt slightly slower than Clonker 10000
+but responsiveness was perfectly acceptable. No comparative timing was measured.
+
+Retain the independent OLED worker, 100 ms refresh governor and 100 kHz
+I²C bus (0x3C on /dev/i2c-1). Optional later tuning could evaluate a
+shorter refresh interval and, after electrical qualification, 400 kHz
+I²C. Measure actual responsiveness before drawing performance conclusions.

@@ -21,7 +21,10 @@ events observed. The first Up press and release each independently produced
 
 Replacement baselines showed BCM17 pressed then released, with all other
 displayed states unchanged. Stage 3 suspended immediately. No other controls
-exercised. OLED operation remains untested. See [086](086_TWITCHES.md).
+exercised. OLED operation was untested at that point. See [086](086_TWITCHES.md).
+Later [control results](094_GRIP.md#owner-closeout) and the
+[OLED pass](084_OLED.md#084-b--physical-oled-pass) supersede the remaining
+standalone exercises below.
 
 ## Original bench procedure
 

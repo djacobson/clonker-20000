@@ -37,7 +37,7 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or complete panel qualification yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or integrated display qualification yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
 
 ## Initial boot timing (December 20, 2026)
 
