@@ -11,7 +11,8 @@ minutes. B2 isolated startup and selection passed. After correcting the HTTP
 responder, one fresh Down tap passed. Five-minute idle observation passed.
 Handheld controls responsive. Same boot, writable root, 39.2 °C. Loaded voltage deferred to avoid moving the pack.
 C1 exit 0. C2 battery halt cue matched USB. C3 physically disconnected.
-Next check cold restart, boot identity and fresh isolated admission.
+C4 new boot ID, SSH and writable root confirmed. Early Wi-Fi error recurred.
+Confirm start trigger and recheck isolated startup and input.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
