@@ -71,7 +71,7 @@ shows identical `clonker/` and `requirements.txt`.
   uptime the sole error in the current kernel journal was that Wi-Fi event
   at +23.696119 s. SSH responsive at recheck. Cause unresolved. Watch for
   recurrence or loss of connectivity during load and cold restart.
-* **B2 authorized** for isolated physical operation only. Launch pending.
+* **B2 authorized** for isolated physical operation only.
 * **B2.1 preflight passed (owner screenshot, December 31, 2026).** Clean
   qualified SHA, starter fixture and namespace tools present. No reported
   GPIO or I²C users, no tmux server, 36.5 °C and throttled=0x0.
@@ -79,7 +79,11 @@ shows identical `clonker/` and `requirements.txt`.
   app checkout after network unshare, only lo with 192.0.2.3/32 and no
   main IPv4 routes.
 * **B2.3 owner confirmed** isolated Python HTTP responder ready at
-  192.0.2.3:8060. It logs POST paths and returns 200. No app result yet.
+  192.0.2.3:8060. It logs POST paths and returns 200.
+* **B2.4 isolated startup passed (owner screenshot and report, December 31, 2026).**
+  Same boot as B1. Physical launch published `a2354e43`, activation 1, RUN
+  with admin unavailable. OLED showed RUN / Den then blanked. Timing unmeasured.
+  No unsolicited POST visible in the responder output.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
