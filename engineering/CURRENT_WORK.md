@@ -16,8 +16,8 @@ Cable insertion left supply off. One press started Pi. Fresh isolated Down passe
 C6 exit 0, peer stopped, normal network restored. Gate C complete.
 Gate D approved with four LEDs. Private 287adc27 found. D2 safeguards
 confirmed. Live RUN confirmed on console. OLED and Denon volume confirmed. Roku taps passed. Den LG Picture Cycle passed. Diagnostic capture reported.
-Pause live trials. Clarify possible odd commands during separate fast turns
-and verify orderly shutdown. No deployment authorized.
+One brief RUN / Den while scrolling, cause unknown. No further live exercise.
+Verify orderly shutdown. No deployment authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

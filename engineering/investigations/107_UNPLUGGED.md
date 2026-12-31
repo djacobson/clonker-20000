@@ -154,10 +154,12 @@ shows identical `clonker/` and `requirements.txt`.
   No per-step timing or capture review claimed.
 * **D7 owner report.** Diagnostic capture available, four LEDs indicated,
   very responsive handheld operation. CONFIG to RUN return unconfirmed.
-* **Separate follow-up, unresolved.** Owner captured faster Custom Action
-  and volume turns separately, noted possible odd commands and perceived
-  quick recovery. Neither capture reviewed here. Actual unintended equipment
-  effects unknown. Pause live trials pending clarification and clean stop.
+* **Separate follow-up.** During faster turns owner saw one brief RUN / Den
+  among Custom Action selections, no recurrence. No specific unwanted
+  equipment effect reported. Neither private capture reviewed. Trigger unknown.
+  [Feedback](../../clonker/feedback.py#L84) uses mode above room for room
+  status and room above selection for scrolling. Owner raised consistency
+  question. No behavior change or attribution to encoder or power.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
