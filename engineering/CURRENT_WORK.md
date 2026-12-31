@@ -6,7 +6,8 @@
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
-No Pi battery connection, deployment or live use authorized.
+A preparation confirmed. Await B1 approval for connection and Linux checks only.
+No deployment, application launch or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
