@@ -1,10 +1,18 @@
 # Chapter 16 — The Monster Comes Home
 
-[106 — The Homecoming Plan](investigations/106_HOMECOMING.md) proposes
-107 assembled battery qualification and supervised charger-free operation
-before service work. Manufacturer limits still need confirmation. No new
-hardware results, deployment or authorization. Retain USB until approved.
-See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+[107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) completed
+the supervised charger-free couch trial. David verified Denon volume,
+Roku taps, LG Picture Cycle and diagnostic capture after a battery cold
+restart. Final halt and physical isolation confirmed. Keep the
+[HOLD operating limits](../docs/HARDWARE.md#dfr0969-supply) and manual
+launch. No endurance, loaded voltage or button-only isolation claim.
+
+One brief RUN / Den during faster turns remains unexplained. GPIO
+retries recovered. An early Wi-Fi ARP error appeared once on each boot
+with SSH working. Preserve private captures for correlation if needed.
+No application changes. [106](investigations/106_HOMECOMING.md) outlines
+the next [service work](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+Further live tests, implementation and deployment need separate approval.
 
 ## Chapter 15 complete — The Monster Graduates
 
@@ -20,7 +28,7 @@ Keep the [physical integration decisions](decisions/APPLICATION_ARCHITECTURE.md#
 and qualified defaults. Occasional Custom Action selection inaccuracies
 remain accepted. See [prior Pi rounds](investigations/102_REFLEXES.md)
 and [GPIO disposition](investigations/103_FAST_LANE.md#gpio-disposition).
-The live pass is bounded. Long-term reliability and battery behavior remain open.
+The live pass is bounded. Long-term reliability and battery endurance remain open.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

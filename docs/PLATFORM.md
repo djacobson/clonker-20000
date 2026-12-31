@@ -165,7 +165,11 @@ The [original remote’s charging transition](HARDWARE.md) makes abrupt power lo
 
 ## L11 — Power and persistence qualification
 
-DFR0969 battery pack tested on expendable microSD, bare Zero 2 W with terminal HAT. NORMAL meter-only load cut off after 15–20 s; Pico test load ~41–43 mA stayed on for minutes. Zero battery boot succeeded (5.120 V, 132 mA); charger insertion survived in NORMAL and HOLD (output ~4.75 V). Charger removal rebooted Pi and meter in all three NORMAL trials and one HOLD trial; SSH recovered, no failed units or postboot throttling, no matching filesystem I/O errors in inspected logs. No scope measurement; interruption duration and long-term storage integrity unknown. HOLD does not prevent transition reboot. Halted Pi in HOLD drew ~47 mA / 0.241 W; pack remained on in NORMAL after shutdown even without meter for 60 s. Physical power disconnect needed; no native wake-on-LAN after poweroff. NORMAL provisional for 20000, HOLD retained for original remote. Battery runtime and battery-side HOLD overhead unqualified.
+DFR0969 battery pack tested on expendable microSD, bare Zero 2 W with terminal HAT. NORMAL meter-only load cut off after 15–20 s; Pico test load ~41–43 mA stayed on for minutes. Zero battery boot succeeded (5.120 V, 132 mA); charger insertion survived in NORMAL and HOLD (output ~4.75 V). Charger removal rebooted Pi and meter in all three NORMAL trials and one HOLD trial; SSH recovered, no failed units or postboot throttling, no matching filesystem I/O errors in inspected logs. No scope measurement; interruption duration and long-term storage integrity unknown. HOLD does not prevent transition reboot. Halted Pi in HOLD drew ~47 mA / 0.241 W; pack remained on in NORMAL after shutdown even without meter for 60 s. No native wake-on-LAN after poweroff.
+
+For assembled trials use [HOLD and the charging restrictions](HARDWARE.md#dfr0969-supply).
+Verify electrical shutdown separately after halt. Retain physical
+disconnection if button isolation cannot be verified.
 
 Retain writable ext4, ordered data, barriers, five-second journal commit, default dirty-page settings, volatile journal and RAM-backed temporary directories. Root errors=remount-ro applied and verified (PR #8; 20.708 s boot, zero failed units). No overlay or periodic global sync.
 

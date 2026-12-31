@@ -1,5 +1,9 @@
 # 106 — The Homecoming Plan
 
+> **Historical plan.** [107](107_UNPLUGGED.md) supersedes the provisional
+> NORMAL recommendation, documentation gap and preliminary battery gates
+> below. See [HOLD and manufacturer evidence](../../docs/HARDWARE.md#dfr0969-supply).
+
 **Recommendation for David.** Restore supervised, charger-free handheld use
 during 107, immediately after the assembled remote passes the short supply
 and shutdown check below. Keep the DFR0969. Service installation, charging

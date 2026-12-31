@@ -132,8 +132,9 @@ integration. Preserve the qualified Chapter 15 application.
 Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
 
 1. 106 — Read-only battery and deployment plan.
-2. 107 — Qualify the assembled battery path and restore supervised
-   charger-free handheld operation on the manual launch.
+2. [107 — The Monster Unplugged](../investigations/107_UNPLUGGED.md) —
+   completed supervised charger-free handheld operation on HOLD using
+   manual launch and physical disconnection after halt.
 3. 108 — Implement the service and private-state installation.
 4. 109 — Verify lifecycle, recovery and rollback on direct USB.
 5. 110 — Consolidate production qualification on battery.

@@ -337,8 +337,8 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 | Browser configuration editor | Operational | Implemented |
 | Browser Test Remote | Operational | Implemented |
 | Physical controls | Operational | [Live qualification passed](engineering/investigations/105_GRADUATES.md) with occasional Custom Action selection inaccuracies |
-| OLED feedback | Operational | Integrated and exercised on USB power |
-| Rechargeable battery operation | Operational | Requires validation |
+| OLED feedback | Operational | Exercised on USB and battery power |
+| Rechargeable battery operation | Operational | [Supervised charger-free use on HOLD](docs/HARDWARE.md#dfr0969-supply) |
 | Flight Recorder diagnostics | Implemented | Enabled during live qualification |
 | Apple TV | Future possibility | Future possibility |
 | Amazon Fire TV | Future possibility | Future possibility |
