@@ -8,6 +8,36 @@ CONFIG/RUN controls management access. Internal SERVICE/DEVICE selects CircuitPy
 
 Two 18650 cells power the remote through a DFRobot DFR0969 with panel USB-C charging access. David confirms that **removing charging power still interrupts DFR0969 output and reboots the Pico**. [L11](PLATFORM.md#l11--power-and-persistence-qualification) reproduced this reboot on a bench Zero 2 W in NORMAL and HOLD. David also observed that an unloaded, fully off board in HOLD started and charged on wall charger connection and remained on after removal. Controller state alone cannot establish uninterrupted output.
 
+## DFR0969 supply
+
+DigiKey Electronics, 1738-DFR0969-ND, purchased November 9, 2026.
+[DFRobot DFR0969](https://www.dfrobot.com/product-2578.html) specifications
+below come from the owner-supplied summary of ChatGPT’s review of
+`DFR0969_Web.pdf` and `4629101.pdf`. Neither PDF was available here for
+independent inspection. Purchase identity does not establish board revision.
+
+* Two 18650 cells. Use the same brand and similar voltages. Check polarity
+  even if an acrylic insulating bottom plate is present. The newer revision
+  adds that plate and reverse-polarity protection. David believes the fitted
+  unit has the plate. Revision and protection remain unconfirmed.
+* Rated 5 V / 2 A (3 A maximum, discouraged), 3.3 V / 1 A. Micro USB and
+  USB-C charging inputs. Four LEDs indicate charge level and charging state.
+  Overcharge and over-discharge protection. One short press starts output,
+  two presses within one second stop it. Verify electrically.
+* NORMAL shuts down at low output current. HOLD maintains output until
+  manual shutdown or over-discharge protection. Exact current and discharge
+  voltage thresholds, charging transition continuity and battery-side
+  efficiency are unspecified.
+
+**Use HOLD first for supervised trials.** David prefers predictable Linux
+power and has reliable HOLD experience on Clonker 10000. No measurable
+efficiency penalty has been established. Zero 2 W endurance remains unknown.
+Keep SSH and ample reserve. Never run to protection cutoff. Confirm Linux
+halt before switching off and verify power removal. Retain a physical
+disconnect. For charging, physically disconnect the Pi from the board
+before inserting the charger and throughout charging and charger removal.
+Insertion can activate an off board. Recheck output before reconnection.
+
 ## Clonker 20000
 
 The Zero 2 W now uses the physical controls, SH1106 and shared ground and 3.3 V WAGOs.
@@ -18,7 +48,7 @@ for David’s confirmed views, WAGO topology, exact transfer order and gates.
 Physical pin 9 returns the OLED,
 25 and 39 return the buses and 17 supplies the retained OLED supply WAGO.
 
-The [proposed supervised battery procedure](../engineering/investigations/106_HOMECOMING.md) excludes charger transitions and deep discharge. Integrated supply, halt and restart checks remain open. The [transplant and USB first power](../engineering/investigations/085_SURGERY.md#owner-results) succeeded. The battery board remains disconnected. Ground continuity and static resistance checks passed. The initial Up discontinuity prompted the [completed grouped acquisition investigation](../engineering/investigations/092_LIGHTER_TOUCH.md#owner-closeout). The [standalone monitor](../engineering/investigations/094_GRIP.md#owner-closeout) demonstrated controls with an accepted Custom Action rotation exception. Retain that encoder provisionally. The [physical SH1106 demo](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass) passed. The owner completed [integrated GPIO and OLED qualification](../engineering/investigations/100_WAKES.md#owner-results) with simulated destinations.
+The [proposed supervised battery procedure](../engineering/investigations/107_UNPLUGGED.md) excludes charger transitions and deep discharge. Integrated supply, halt and restart checks remain open. The [transplant and USB first power](../engineering/investigations/085_SURGERY.md#owner-results) succeeded. The battery board remains disconnected. Ground continuity and static resistance checks passed. The initial Up discontinuity prompted the [completed grouped acquisition investigation](../engineering/investigations/092_LIGHTER_TOUCH.md#owner-closeout). The [standalone monitor](../engineering/investigations/094_GRIP.md#owner-closeout) demonstrated controls with an accepted Custom Action rotation exception. Retain that encoder provisionally. The [physical SH1106 demo](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass) passed. The owner completed [integrated GPIO and OLED qualification](../engineering/investigations/100_WAKES.md#owner-results) with simulated destinations.
 [Live qualification](../engineering/investigations/105_GRADUATES.md) also
 passed on direct USB power with the stock OLED transfer at a provisional
 nominal 300 kHz. Battery and transition reliability remain open.

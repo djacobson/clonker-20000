@@ -1,9 +1,10 @@
 # Chapter 16 — The Monster Comes Home
 
-[106 — The Homecoming Plan](investigations/106_HOMECOMING.md) proposes
-107 assembled battery qualification and supervised charger-free operation
-before service work. Manufacturer limits still need confirmation. No new
-hardware results, deployment or authorization. Retain USB until approved.
+[107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) follows
+[106](investigations/106_HOMECOMING.md) and merged #110. David selected
+[HOLD](../docs/HARDWARE.md#dfr0969-supply). Gate A starts with recovery
+inventory only. Retain direct USB. Pi reconciliation, assembled battery
+operation and live use remain pending separate approvals. No deployment.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

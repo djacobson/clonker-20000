@@ -1,0 +1,126 @@
+# 107 — The Monster Unplugged
+
+## Results to date
+
+Repository only. Main `933544a` includes #110. Git comparison against
+[105’s qualified revision](105_GRADUATES.md#qualified-production-application)
+shows identical `clonker/` and `requirements.txt`. No installed Pi inspection,
+deployment, test, power change or equipment contact. **A–D pending.**
+Record each authorized step here with date, observer, pass/stop/unverified,
+measurements and omissions. Keep IDs, logs, configuration and captures private.
+Record boot ID comparison and configuration match without publishing secrets.
+
+## Proposed procedure
+
+Present one step at a time. Obtain explicit approval before each hardware
+change or test, including shutdown and restart. Before launch repeat the
+exact gestures, expected effects, prompts and timing for that step. Owner
+reports are untimed. No automatic progression. Keep direct USB recovery ready.
+
+**Stop immediately** for a reset, loss of power, questionable voltage, abnormal
+heat, intermittent contact, storage/filesystem errors, unintended command,
+lost supervision or uncertain halt or isolation. Release controls, secure
+equipment independently and stop the app if running. If halt is uncertain,
+maintain safe stable power and recover console access. Never pull power
+to diagnose a hang. If off is uncertain after confirmed halt, disconnect
+physically and verify isolation before proceeding. After unexpected loss
+follow [106 recovery](106_HOMECOMING.md#storage-upgrade-and-recovery)
+on isolated direct USB or inspect suspect media offline. No charger cycling.
+
+### A — Recovery and preparation
+
+1. **Inventory only.** Confirm access to the [verified recovery image and
+   restore tools](../../docs/DEVELOPMENT.md), spare media, direct USB supply
+   and a current readable off-device private configuration backup including
+   saved keys. Report gaps only. Resolve gaps before power work.
+2. On approved direct USB with battery disconnected, verify SSH and
+   [104 preflight](104_STRIDE.md#preflight-and-limits) for the installed
+   development app and venv. Require clean qualified SHA or reviewed
+   equivalent application and pins, free GPIO/I²C and 300000 Hz. Stop on
+   drift for review. No pull or install. With app stopped, establish a
+   repeatable visible halt cue usable on battery, e.g. observe the complete
+   final ACT shutdown pattern against a local console halt indication on
+   USB using `sudo poweroff`. Record exactly what is visible through the
+   case. SSH loss, dark OLED or simple inactivity are insufficient. Resolve
+   any ambiguity before disconnecting USB.
+3. With Pi isolated and charger absent, locate the board button and fallback
+   disconnect. Confirm safe access when assembled. Inspect markings, plate,
+   insulation, clearance from metal, matching charged cells, voltage similarity,
+   wraps, retention and polarity. Treat installed cells as live. Check rated
+   cable, routing, strain relief and secure connectors. Trace one 5 V path
+   from board to Pi PWR IN. Exclude USB data power, GPIO feeds and backfeed.
+4. Pi still disconnected. Confirm [HOLD and reserve](../../docs/HARDWARE.md#dfr0969-supply).
+   Agree safe insulated voltage measurement points and acceptable range
+   before energizing. Use [Pi guidance](005_HARDWARE_REUSE.md) (5.1 V,
+   2 A recommended supply) and board rating. Resolve uncertain limits first.
+   From measured off, short press once. Record actual DC voltage and polarity
+   at cable output. Press twice within one second and verify sustained 0 V
+   with an independently powered meter. LEDs or a blank tester cannot prove
+   isolation. Resolve failures before B.
+
+### B — Assembled battery, isolated destinations only
+
+After approval confirm halt, USB absent, charger absent and output off.
+Connect PWR IN, short press once and SSH in. On this and each later boot
+record `cat /proc/sys/kernel/random/boot_id`, inspect `findmnt -no FSTYPE,OPTIONS /`
+(ext4, rw), `systemctl --failed` and `sudo journalctl -k -b` for resets,
+MMC, I/O, ext4, voltage and thermal issues. Recheck after load. A quiet
+throttle flag cannot clear this supply. Zero lacks the cited detector.
+
+Use [104 foreground launch](104_STRIDE.md#launch-once) in tmux with a
+fresh private v5 copy containing **only verified isolated test peers**
+and no fallback files. Verify every destination, room, action and observer
+before launch. No live keys or routes to equipment. Stop if unavailable.
+Never acknowledge a USB-only probe on battery. Preserve physical input,
+full diagnostics and qualified defaults. No mode override.
+
+For each foreground launch supply absolute v5 path, private Pi IPv4 and
+trusted IPv4 CIDR in order, Enter after each, all untimed. No app tokens
+or response deadlines. Ctrl-C once to stop. Start released, knobs at rest,
+RUN and verified Den position. Require correct primary revision, settled
+room, enabled controls and no unsolicited traffic to equipment or action
+at the peer. Turn Custom Action one detent without pushing. Expect local
+OLED selection only. Tap Roku Down once briefly and release. Expect one
+matching tap at the isolated peer and feedback. Check voltage near Pi under
+load where safe, record location and limitations. Avoid exposed live probes.
+Observe ordinary handling, connectors and case heat. Idle five minutes
+without an inline meter from boot (never unplug one while running). Expect
+normal OLED blanking, continued SSH and unchanged boot ID. If measurement
+requires breaking power, plan a separate approved shutdown first.
+
+### C — Shutdown and cold start
+
+1. Release controls, drain work, retain private evidence and press Ctrl-C
+   once. Require exit 0, shell prompt, process absent, listener and devices
+   released per [104 exit](104_STRIDE.md#evidence-and-exit). Request
+   `sudo poweroff`. Wait for the complete A halt cue. Only then double
+   press within one second. Verify sustained 0 V at the Pi supply. Retain
+   physical disconnection as fallback. Investigate any failure before restart.
+2. From verified off, short press once. Repeat B boot checks, require a
+   different boot ID and repeat isolated launch with the same reviewed
+   configuration. Verify revision, no replay or startup command and one
+   fresh Down tap only on request. Exit cleanly as above, keeping Linux
+   running only if supervised with ample reserve for D. Otherwise halt and
+   isolate. Repeat boot checks if returning later.
+
+### D — Separate live approval after A–C
+
+Agree targets, limits and expected picture successor first. Apply
+[104 live safeguards](104_STRIDE.md#preflight-and-limits), including second
+observer, independent audio limits, mute and original remotes. Maintain
+SSH and ample reserve. Stop early on falling charge. Use the same launch
+prompts with reviewed **105 live** primary `287adc27`, activation 1.
+Verify RUN / Den and quiet startup. From the couch, pause after each effect.
+
+* Turn Denon Volume down one detent, then up one. Check actual level and OLED.
+* On a harmless Roku list tap Down then Up, releasing each. Expect one move
+  each way and no continued motion.
+* With reviewed TV focus, scroll to Den Picture Cycle, verify exact name,
+  push Run once. Expect admission, one intended mode advance and dismissal.
+  Check the TV and OLED completion independently.
+* Once idle select CONFIG, verify heading and download one private Diagnostics
+  capture. Return to RUN, verify Den and closed admin access. Record feel,
+  responsiveness, heat and any anomalous effects. Finish with C step 1.
+
+Supervised charger-free use only. Follow [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
+No endurance claim, cutoff trial, charger transition exercise or service work.

@@ -24,12 +24,8 @@ and full Black Box. Keep simulation the default.
 | Electrical off | Isolate the Pi supply physically after confirmed halt. Verify loss of Pi power separately from board indications. The guarded equipment button has no supply function. |
 | Next boot | Deliberately restore battery output to the isolated, halted Pi and verify a new boot ID and SSH. Board LEDs alone establish neither boot nor wake. |
 
-**Mode choice.** Retain provisional NORMAL for 107. Meter-only cutoff at
-15–20 s versus minutes on a 41–43 mA Pico load and successful Pi boot
-support trying it first. Check actual idle without a meter adding load.
-HOLD remains a candidate if assembled low-load cutoff is observed. Neither
-a HOLD failure at idle nor a battery-side efficiency penalty is established.
-Compare only for a demonstrated problem. Neither mode fixes removal.
+**Mode choice superseded.** David selected [HOLD](../../docs/HARDWARE.md#dfr0969-supply)
+for 107 in place of the provisional NORMAL proposal. Neither mode fixes removal.
 
 **Historical transfer.** At [10000 c908b67](https://github.com/djacobson/clonker-10000/tree/c908b67),
 [Chapter 9](https://github.com/djacobson/clonker-10000/blob/c908b67/docs/DEVELOPMENT_HISTORY.md#L3775-L3948)
@@ -41,53 +37,9 @@ wording in OPERATING_MODES, [sleep_manager.py](https://github.com/djacobson/clon
 defaults sleep off since 6dc65dc. The alarm probes in firmware/tests/hardware
 and button wake do not transfer to this Pi with no advertised sleep state.
 
-**Documentation gap.** DFRobot's product and wiki sites denied access from
-this environment. Its [GitHub wiki](https://github.com/DFRobot/Wiki) yielded
-no matching SKU document. Before connection verify the fitted revision
-against the manufacturer's DFR0969 sheet, including cell compatibility,
-polarity, output rating, protections, switch and start/stop instructions
-and charging limits. Do not infer a UPS guarantee or threshold. Compare
-with the [Pi supply guidance collected in 005](005_HARDWARE_REUSE.md)
-(5.1 V, 2 A recommended capacity). Zero lacks the cited undervoltage
-detector. Quiet throttle flags cannot clear a questionable supply.
-
-## 107 — Minimum supervised release gate
-
-1. Obtain David's approval for the connection, mode, media and trial.
-   Start with verified private backups, recoverable spare media, direct USB
-   recovery available, reliable SSH and an independently observable halt
-   indication established on USB. If halt cannot be confirmed or the Pi
-   cannot be isolated safely, resolve that first. With supplies disconnected
-   inspect cell condition, wraps, matching and retention, board clearance,
-   cable rating, strain relief, polarity and the single 5 V PWR IN route.
-   Exclude backfeed and simultaneous USB feeds. Resolve unknown ratings
-   or damaged hardware before use.
-2. Start well charged, charger absent. Check output before connection.
-   Boot on battery, record boot ID and check SSH, writable root and kernel
-   errors. Manually launch the [104 foreground setup](104_STRIDE.md#one-live-session)
-   with a disposable private configuration targeting isolated test peers,
-   physical input and no competing reader. Verify no startup action, OLED,
-   local selection and one intentional action under Wi-Fi load. Check
-   supply at the Pi under load where safely accessible, connector stability,
-   normal handling and case heat. Include several minutes idle without an
-   inline tester. Stop for reset, abnormal heat, supply outside limits,
-   intermittency, I/O errors or unexpected commands. Investigate on USB.
-3. End gestures, stop the application cleanly, confirm exit, request Linux
-   poweroff and verify halt independently of SSH loss or OLED blanking.
-   Disconnect the Pi physically. Verify off, then perform one deliberate
-   battery cold start. Check changed boot ID, filesystem health, expected
-   configuration identity and fresh input admission. Record pass or stop.
-4. **At that second boot**, with David's live-use approval, permit a short
-   attended session using the reviewed private 105 setup. Keep ample charge
-   reserve and SSH access, stop early on falling indication and never run
-   to cutoff. Repeat the clean stop and isolation before storage or charging.
-   Charge separately with the Pi disconnected throughout insertion and
-   removal. Assume output can remain live. If shutdown access fails, keep
-   stable power and recover local control. Never use charger cycling as reset.
-
-This isolates the new assembled-load risk. No repeat unplug experiment,
-full discharge, scope campaign or Chapter 15 replay. After accidental loss
-use the recovery path below. No unattended service claim.
+**Follow-up.** The [supplied manufacturer findings](../../docs/HARDWARE.md#dfr0969-supply)
+partially resolve the original documentation gap. Verify the fitted hardware.
+Use the [107 gates](107_UNPLUGGED.md) in place of the preliminary checklist.
 
 ## 108 — Proposed appliance contract
 
