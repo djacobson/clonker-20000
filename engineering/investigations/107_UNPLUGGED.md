@@ -58,8 +58,10 @@ shows identical `clonker/` and `requirements.txt`.
   disconnection after confirmed halt. No loaded Pi measurement yet.
 * **A final preparation (owner confirmed all six).** Probes and inline meter
   removed, board remounted in HOLD, charger and direct USB disconnected,
-  cable ready with adequate clearance and no strain. Pi connection pending
-  separate B1 approval. Treat connection itself as a possible boot event.
+  cable ready with adequate clearance and no strain.
+* **B1.1–2 passed (owner authorized and confirmed).** Assembled Pi booted
+  on HOLD without charger or inline meter. Termius connected. Start on
+  insertion versus button press unspecified. Linux health checks pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
