@@ -77,6 +77,7 @@ class Inputs(unittest.TestCase):
             self.req.send(2, 1, pin, True, clock())
         self.r.turn()
         self.assertEqual(self.stats["diagonal"], 1)
+        self.assertEqual(self.r.data["trace"][-1][2:], ("volume", 0, 3, 0, False))
         self.assertEqual(self.r.state()["travel"], {"volume": 0, "scroll": 1})
 
     def test_race_and_bound(self):
@@ -88,12 +89,33 @@ class Inputs(unittest.TestCase):
         with patch.object(self.req, "get_values", race):
             self.r.turn()
         self.assertEqual(self.stats["race"], 4)
+        self.assertEqual(self.stats["overflow"], 1)
+        self.assertEqual(self.stats["line_gap"], 0)
+        self.assertEqual([x[0] for x in self.r.data["trace"][-2:]], ["exhausted", "invalidate"])
         self.assertIsNone(self.r.decoder)
         self.r.turn()
         self.assertFalse(self.r.room())
         self.advance(51)
         self.assertTrue(self.r.room())
         self.assertFalse(self.out)
+
+    def test_backlog_exhaustion_cancels_and_preserves_line_history(self):
+        self.send(UP, True)
+        self.advance(31)
+        self.send(B, True)
+        for i in range(257):
+            self.req.send(i+3, i+2, B, bool(i%2), clock())
+        self.r.turn()
+        self.assertEqual(self.stats["backlog"], 4)
+        self.assertEqual(self.r.data["trace"][-1][2:], ("pass limit", (1, 0)))
+        self.assertEqual(self.out[-1], ("cancel", UP, "room-1"))
+        self.r.turn()
+        self.assertEqual(self.r.lines[B], 258)
+        self.assertEqual(self.stats["line_gap"], 0)
+        self.assertEqual(self.r.data["trace"][-1][0], "seed")
+        self.advance(51)
+        self.assertIn(UP, self.r.muted)
+        self.assertFalse(self.r.live)
 
     def test_concurrent_and_release(self):
         self.send(UP, True)
@@ -207,6 +229,85 @@ class Inputs(unittest.TestCase):
         self.assertIsNone(self.r.due)
 
 
+    def test_repeat_preserves_live_and_signed_travel(self):
+        self.send(UP, True)
+        self.advance(31)
+        self.send(B, True)
+        self.send(ROOMS[0], True)
+        self.assertEqual(self.stats["redundant"], 1)
+        row, = [x for x in self.r.data["trace"] if x[0] == "selector"]
+        self.assertEqual(row[2:], (ROOMS[0], True, row[4], True, True, 1))
+        self.assertLessEqual(row[4], row[1])
+        for pin in (A, B, A, A, B, A, B):
+            self.send(pin, not self.req.levels[pin])
+        self.assertEqual(self.out, [("press", UP, "room-1"), ("volume", A, 1), ("volume", A, -1)])
+        self.send(CONFIG, False)
+        self.assertEqual(self.out[-1], ("cancel", UP, "room-1"))
+        self.assertFalse(self.r.room())
+
+    def test_out_and_back_is_not_redundant(self):
+        self.send(B, True)
+        self.req.send(2, 1, ROOMS[0], False, clock())
+        self.req.send(3, 2, ROOMS[0], True, clock())
+        self.r.turn()
+        self.assertEqual(self.r.data["trace"][-1][2:], ("uncertain", (1, 0)))
+        self.assertFalse(self.r.room())
+        self.send(ROOMS[0], True)
+        self.assertEqual(self.stats["veto"], 2)
+        self.advance(51)
+        self.assertEqual(self.r.data["trace"][-1][0], "eligible")
+        self.assertEqual(self.r.travel(), (0, 0))
+
+    def test_transient_config_mismatch_vetoes_without_notification(self):
+        self.send(B, True)
+        self.send(UP, True)
+        self.advance(31)
+        read = self.req.get_values
+        self.req.levels[CONFIG] = True
+        def transient(pins):
+            values = read(pins)
+            self.req.levels[CONFIG] = False
+            return values
+        with patch.object(self.req, "get_values", transient):
+            self.r.turn()
+        self.assertEqual(self.stats["mismatch"], 1)
+        self.assertEqual(self.out[-1], ("cancel", UP, "room-1"))
+        self.assertFalse(self.r.room())
+        self.assertEqual(self.r.travel(), (0, 0))
+        self.advance(51)
+        self.assertTrue(self.r.room())
+        self.assertFalse(self.r.live)
+
+    def test_selector_card(self):
+        for index, i in enumerate((2, 3, 2, 1)):
+            self.send(ROOMS[self.r.decoder.selectors.room-1], False)
+            self.send(ROOMS[i-1], True)
+            self.advance(51)
+            if index < 2:
+                self.tap()
+        for active in (True, False):
+            self.send(CONFIG, active)
+            self.advance(51)
+            self.tap()
+        a = self.r.data
+        a.update(exercise=7, end=self.r.state())
+        self.assertFalse(probe.score(a))
+        a["trace"].clear()
+        self.assertTrue(probe.score(a))
+
+    def tap(self):
+        self.send(UP, True)
+        self.advance(31)
+        self.send(UP, False)
+        self.advance(11)
+
+    def test_trace_bound(self):
+        for _ in range(1100):
+            self.r.turn()
+        self.assertEqual(len(self.r.data["trace"]), 1024)
+        self.assertGreater(self.stats["trace_full"], 0)
+
+
 class Operator(unittest.TestCase):
     def test_retry_skip_silence(self):
         with Request() as req, redirect_stdout(StringIO()) as output:
@@ -214,7 +315,7 @@ class Operator(unittest.TestCase):
             r = Reader(req, evidence())
             report = dict(attempts=[], skipped=[])
             tokens = iter(["SKIP", "READY", "DONE", "+2", "RETRY", "READY", "DONE", "SKIP"]
-                          + ["SKIP"]*6)
+                          + ["SKIP"]*5)
 
             async def answer(*allowed):
                 token = next(tokens)
@@ -224,7 +325,7 @@ class Operator(unittest.TestCase):
             asyncio.run(self.drive(r, report, answer))
         self.assertIn("NO TARGET", output.getvalue())
         self.assertEqual(len(report["attempts"]), 2)
-        self.assertEqual(report["skipped"], list(range(1, 9)))
+        self.assertEqual(report["skipped"], list(range(1, 8)))
 
     async def drive(self, r, report, answer):
         report["outside"] = r.data
@@ -241,7 +342,7 @@ class Operator(unittest.TestCase):
             r = Reader(req, evidence())
             report = dict(attempts=[], skipped=[])
             tokens = iter(["SKIP", "READY", "DONE", "+2", "ACCEPT",
-                           "READY", "DONE", "-2", "RETRY", "SKIP"] + ["SKIP"]*5)
+                           "READY", "DONE", "-2", "RETRY", "SKIP"] + ["SKIP"]*4)
             owners = set()
             original = req.get_values
 
@@ -253,7 +354,7 @@ class Operator(unittest.TestCase):
                 token = next(tokens)
                 self.assertIn(token, allowed)
                 if token == "+2":
-                    self.assertNotIn("positive", output.getvalue())
+                    self.assertNotIn("Ordered outputs", output.getvalue())
                 if token == "ACCEPT":
                     req.send(1, 1, B, True, clock())
                 if token == "SKIP" and len(report["attempts"]) == 2 and req.levels[B]:
@@ -270,11 +371,27 @@ class Operator(unittest.TestCase):
             self.assertEqual(second["initial"]["travel"]["volume"], 0)
             self.assertEqual(second["realignment"]["stats"]["edges"], 1)
 
+    def test_reversal_blind_until_both_counts(self):
+        with Request() as req, redirect_stdout(StringIO()) as output:
+            req.levels.update(REST)
+            report = dict(attempts=[], skipped=[])
+            tokens = iter(["SKIP"]*4 + ["READY", "DONE", "+3", "-3", "ACCEPT", "SKIP", "SKIP"])
+
+            async def answer(*allowed):
+                token = next(tokens)
+                self.assertIn(token, allowed)
+                if token in ("+3", "-3"):
+                    self.assertNotIn("Ordered outputs", output.getvalue())
+                return token
+
+            asyncio.run(self.drive(Reader(req, evidence()), report, answer))
+            self.assertEqual(report["attempts"][0]["confirmed"], [3, -3])
+
     def test_zero_accept_without_count(self):
         with Request() as req, redirect_stdout(StringIO()):
             req.levels.update(REST)
             report = dict(attempts=[], skipped=[])
-            tokens = iter(["READY", "DONE", "ACCEPT"] + ["SKIP"]*7)
+            tokens = iter(["SKIP"]*6 + ["READY", "DONE", "ACCEPT"])
 
             async def answer(*allowed):
                 token = next(tokens)
@@ -288,7 +405,7 @@ class Operator(unittest.TestCase):
         with Request() as req, redirect_stdout(StringIO()):
             req.levels.update(REST)
             report = dict(attempts=[], skipped=[])
-            tokens = iter(["READY"] + ["SKIP"]*8)
+            tokens = iter(["READY"] + ["SKIP"]*7)
 
             async def answer(*allowed):
                 token = next(tokens)
@@ -346,28 +463,25 @@ class Scoring(unittest.TestCase):
         a["stats"]["volume"] = 2
         return a
 
-    def test_reversal_needs_evidence_and_no_output(self):
-        a = self.attempt(4, 0)
+    def test_ordered_reversal(self):
+        a = self.attempt(5, (3, -3))
+        a["confirmed"] = [3, -3]
+        a["outputs"] = [("volume", A, sign) for sign in [1]*3 + [-1]*3]
         self.assertFalse(probe.score(a))
-        a["outputs"] = [("volume", A, 1), ("volume", A, -1)]
-        self.assertTrue(probe.score(a))
-        self.assertEqual(a["volume"]["excess"], 2)
-        a["outputs"].clear()
-        a["stats"].clear()
-        self.assertTrue(probe.score(a))
+        a["outputs"].reverse()
+        self.assertIn("ordered Volume discrepancy", probe.score(a))
 
     def test_confirmed_count_and_concurrency(self):
-        a = self.attempt(6, -24)
-        a["confirmed"] = -23
-        step = ("volume", A, -1)
-        a["outputs"] = [step]*10 + [("press", UP, "room-1"), step,
-                                     ("release", UP, "room-1")] + [step]*12
+        a = self.attempt(6, (5,))
+        a["confirmed"] = [5]
+        step = ("volume", A, 1)
+        a["outputs"] = [step]*2 + [("press", UP, "room-1"), step,
+                                    ("release", UP, "room-1")] + [step]*2
         self.assertFalse(probe.score(a))
         a["outputs"].remove(("release", UP, "room-1"))
         self.assertTrue(probe.score(a))
-        a["outputs"][-1] = ("volume", A, 1)
-        probe.score(a)
-        self.assertEqual((a["volume"]["missed"], a["volume"]["opposite"]), (1, 1))
+        a["confirmed"] = [4]
+        self.assertIn("invalid movement", probe.score(a))
 
 
 class TerminalFlow(unittest.TestCase):

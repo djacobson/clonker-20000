@@ -12,23 +12,19 @@ from time import process_time_ns
 
 from clonker.controls.buttons import BUTTONS
 from clonker.controls.gpio import acquire
-from .gpio_lab import PAIRS, UP
+from .gpio_lab import CONFIG, PAIRS, ROOMS, UP
 from .gpio_lab.session import Terminal
 from .rhythm import Reader, acquire_loop, clock, evidence
 
-MARK = ("Align an existing knob landmark with a fixed reference. Watch it leave and "
-        "return exactly once at comfortable fast speed. Independently verify clicks.")
 TASKS = [
-    ("All controls", 0, "DO NOT TOUCH ANY CONTROLS for at least three seconds."),
-    ("Volume", 2, "Turn two slow clockwise clicks."),
-    ("Volume", -2, "Turn two slow counterclockwise clicks."),
-    ("Volume", 0, "Ease clockwise within ONE click and return to the original stop. "
-                  "Do not cross even one click. Multiple clicks out and back do not count."),
-    ("Volume", 24, "One clockwise revolution. " + MARK),
-    ("Volume", -24, "One counterclockwise revolution. Press and release Up once "
-                     "mid-turn while continuing to rotate. " + MARK),
-    ("Custom Action", 1, "Turn one slow clockwise click without pushing."),
-    ("Custom Action", -1, "Turn one slow counterclockwise click without pushing."),
+    ("Volume", (5,), "Five clockwise clicks at normal adjustment speed."),
+    ("Volume", (-5,), "Five counterclockwise clicks at normal adjustment speed."),
+    ("Volume", (5,), "Five brisk clockwise clicks."),
+    ("Volume", (-5,), "Five brisk counterclockwise clicks."),
+    ("Volume", (3, -3), "Three brisk clockwise clicks then three brisk counterclockwise."),
+    ("Volume", (5,), "Five normal clockwise clicks. Press and release Up once mid-motion."),
+    ("Selectors", (), "Pause a second at each stop. Room 2, tap Up. Room 3, tap Up. "
+                      "Return via 2 (pause) to 1. CONFIG, tap Up. RUN, tap Up."),
 ]
 COUNTS = tuple(f"{n:+}" for n in range(-99, 100))
 
@@ -37,44 +33,40 @@ COUNT_OPTIONS = (*COUNTS, "RETRY", "SKIP")
 
 def score(a):
     n = a["exercise"]
-    expected = a.get("confirmed", a["target"])
     stats = a["stats"]
-    issues = []
-    for key in ("before_go", "line_gap", "timestamp", "overflow", "loss", "diagonal", "selector"):
-        if stats[key]:
-            issues.append(key)
+    issues = [key for key in ("before_go", "line_gap", "timestamp", "overflow", "loss",
+                              "diagonal", "trace_full", "scroll") if stats[key]]
     if not a["end"]["ready"] or any(a["end"]["travel"].values()):
         issues.append("unresolved state")
-    if any(stats[f"BCM{pin}"] for pin in BUTTONS if n != 6 or pin != UP):
+    if any(stats[f"BCM{pin}"] for pin in BUTTONS if n < 6 or pin != UP):
         issues.append("unexpected button activity")
-    if n == 1 and (stats["edges"] or a["seconds"] < 3):
-        issues.append("activity or too short")
-    target = "scroll" if n >= 7 else "volume"
-    if n != 1 and not stats[target]:
-        issues.append("NO TARGET PHASE ACTIVITY")
-    if n == 4 and (stats[target] < 2 or a["initial"]["phases"] != a["end"].get("phases")):
-        issues.append("departure and return unverified")
-    if n != 1 and stats["volume" if target == "scroll" else "scroll"]:
-        issues.append("other knob moved")
-    for key in PAIRS:
-        steps = [v for k, _, v in a["outputs"] if k == key]
-        goal = expected if key == target else 0
-        same = sum(v * goal > 0 for v in steps)
-        opposite = sum(v * goal < 0 for v in steps)
-        a[key] = dict(positive=steps.count(1), negative=steps.count(-1),
-                      missed=max(0, abs(goal)-same), opposite=opposite,
-                      excess=max(0, same-abs(goal)) if goal else len(steps))
-        if opposite or same != abs(goal) or (not goal and steps):
-            issues.append(key + " incorrect count")
-    buttons = [(k, p) for k, p, _ in a["outputs"] if k not in PAIRS]
-    if buttons != ([("press", UP), ("release", UP)] if n == 6 else []):
-        issues.append("incorrect button/selector activity")
-    if n == 6:
-        kinds = [k for k, _, _ in a["outputs"]]
-        if not kinds or kinds[0] != "volume" or kinds[-1] != "volume":
+    up = [("press", UP, "room-1"), ("release", UP, "room-1")]
+    outputs = a["outputs"]
+    if n == 7:
+        rooms = [("room", ROOMS[i-1], i) for i in (2, 3, 2, 1)]
+        if outputs != rooms + [("config", CONFIG, None), ("run", CONFIG, None)] + up:
+            issues.append("selector sequence or recovery")
+        muted = [row[2:] for row in a["trace"] if row[0] == "muted"]
+        if muted != [(UP, i, config, i, True) for i, config in ((2, False), (3, False), (1, True))]:
+            issues.append("inhibition unverified")
+        if stats["volume"]:
+            issues.append("unexpected rotation")
+    else:
+        if stats["veto"]:
+            issues.append("selector veto")
+        if not stats["volume"]:
+            issues.append("NO TARGET PHASE ACTIVITY")
+        physical = tuple(a["confirmed"])
+        if physical != a["target"]:
+            issues.append("invalid movement")
+        expected = [1 if leg > 0 else -1 for leg in physical for _ in range(abs(leg))]
+        steps = [v for k, _, v in outputs if k == "volume"]
+        if steps != expected:
+            issues.append("ordered Volume discrepancy")
+        if [row for row in outputs if row[0] != "volume"] != (up if n == 6 else []):
+            issues.append("incorrect button/selector activity")
+        if n == 6 and (not outputs or outputs[0][0] != "volume" or outputs[-1][0] != "volume"):
             issues.append("Up overlap unverified")
-    if expected != a["target"] and (n not in (5, 6) or expected*a["target"] <= 0):
-        issues.append("wrong movement")
     a["issues"] = issues
     return issues
 
@@ -119,7 +111,7 @@ async def guide(r, report, prompt=ask):
 
     for n, (name, goal, task) in enumerate(TASKS, 1):
         while True:
-            label = f"{n}/8 {name} {goal:+} detents (nominal for revolutions). {task}"
+            label = f"{n}/{len(TASKS)} {name}. {task}"
             print(label, flush=True)
             choice = await prompt("READY", "SKIP")
             if aligning:
@@ -146,25 +138,22 @@ async def guide(r, report, prompt=ask):
                 await prompt("DONE")
                 await r.boundary("finish")
                 a["cpu_seconds"] = (process_time_ns()-cpu)/1e9
-                target = "scroll" if n >= 7 else "volume"
-                if n != 1 and not a["stats"][target]:
-                    print("WARNING: NO TARGET PHASE ACTIVITY")
                 choice = None
-                if goal:
-                    print("Enter independently observed signed clicks. If unsure RETRY or SKIP.")
+                a["confirmed"] = []
+                for index in range(len(goal)):
+                    print("Independent signed Volume clicks for leg", index + 1,
+                          "of", len(goal), "or RETRY if unsure, SKIP if invalid.")
                     token = await prompt(*COUNT_OPTIONS)
-                    if token in COUNTS:
-                        a["confirmed"] = int(token)
-                    else:
+                    if token not in COUNTS:
                         choice = token
-                issues = score(a)
-                print("Initial", a["initial"], "Final", a["end"])
-                print("Up", [k for k, p, _ in a["outputs"] if p == UP] or "none")
-                print("Physical" if "confirmed" in a else "Target", a.get("confirmed", goal),
-                      "Volume", a["volume"], "Custom Action", a["scroll"],
-                      "Activity", dict(a["stats"]), "Buttons/other",
-                      [x for x in a["outputs"] if x[0] not in PAIRS], issues or "exact")
+                        a["issues"] = ["uncertain" if token == "RETRY" else "invalid"]
+                        break
+                    a["confirmed"].append(int(token))
                 if choice is None:
+                    issues = score(a)
+                    print("Initial", a["initial"], "Final", a["end"])
+                    print("Physical", a["confirmed"], "Ordered outputs", a["outputs"][:32],
+                          "Activity", dict(a["stats"]), issues or "exact")
                     if not goal:
                         print("ACCEPT attests you performed the specified exercise correctly.")
                     print("ACCEPT records any failures. Keep controls still.")
@@ -216,7 +205,7 @@ def main(directory=None, run=session):
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     path = directory / f"rhythm-{stamp}.json"
-    report = dict(status="partial", attempts=[], skipped=[], outside=evidence(), released=False)
+    report = dict(assignment=92, status="partial", attempts=[], skipped=[], outside=evidence(), released=False)
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
         try:
             asyncio.run(run(report))
@@ -230,7 +219,7 @@ def main(directory=None, run=session):
                                           times[math.ceil(.95*len(times))-1], times[-1]]
         report["result"] = "review"
         outside = report["outside"]["stats"]
-        if (not any(outside[k] for k in ("edges", "line_gap", "timestamp", "loss", "overflow"))
+        if (not any(outside[k] for k in ("edges", "line_gap", "timestamp", "loss", "overflow", "trace_full"))
                 and report["status"] == "complete" and not report["skipped"]
                 and report["last"]["ready"] and not any(report["last"]["travel"].values())
                 and all(a.get("decision") == "ACCEPT" and not a["issues"]

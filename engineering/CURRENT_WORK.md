@@ -1,14 +1,15 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 091 — The Monster Fine-Tunes Its Reflexes
+## 092 — The Monster Develops a Lighter Touch
 
-090 merged in PR #94 at `a132e8b`. Both owner runs completed with
-review and GPIO release. [Comparative analysis](investigations/091_REFLEXES.md)
-recommends retaining grouped acquisition pending independently counted
-fast Volume qualification. Up interleaved successfully in run two.
-72 portable checks passed. Await review and owner approval. No production
-changes, deployment or new physical testing. [085](investigations/085_SURGERY.md#owner-results)
-remains suspended. OLED operation remains untested.
+[091 analysis](investigations/091_REFLEXES.md) and David's clarification
+led to a narrow room-repeat exception and stronger transient veto in
+[GPIO Rhythm](investigations/092_LIGHTER_TOUCH.md). Grouped reads remain
+the candidate. Four-pass recovery and signed decoding unchanged. 79 portable
+checks passed. Await review and separate approval for deployment and the
+[seven short exercises](investigations/092_LIGHTER_TOUCH.md#owner-card-after-separate-approval).
+Physical fidelity open. No production changes or hardware work.
+[085](investigations/085_SURGERY.md#owner-results) remains suspended.
 
 ## 084-A — Closed
 
