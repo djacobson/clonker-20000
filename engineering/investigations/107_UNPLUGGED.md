@@ -138,6 +138,8 @@ shows identical `clonker/` and `requirements.txt`.
   or GPIO/I²C users reported. Gate C complete using physical isolation.
 * **Gate D approved** by owner with four battery LEDs indicated. Scope is
   the supervised Den exercise and diagnostic check. Live launch pending.
+* **D1 owner confirmed** offline search of Chapter 15 session copies found
+  a valid v5 configuration matching revision 287adc27. No equipment test yet.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
