@@ -29,7 +29,7 @@ class Feedback(PipeFixture):
     async def test_selection_and_handshake(self):
         del self.data["rooms"]["room-2"]
         await self.boot()
-        self.ordinary("Den", "RUN")
+        self.ordinary("RUN", "Den")
         self.turn(CUSTOM)
         self.ordinary("Music", "Den")
         self.assertEqual(self.d.status()["peak_outstanding"], 0)
@@ -55,7 +55,7 @@ class Feedback(PipeFixture):
         await until(lambda: self.r.actual == "run")
         self.tick()
         self.tick(50)
-        self.ordinary("Room 3", "RUN")
+        self.ordinary("RUN", "Room 3")
 
     async def test_slow_output_and_release(self):
         fake = Fake()
@@ -134,7 +134,7 @@ class Feedback(PipeFixture):
             self.select(2)
             await self.d.join()
         self.assertEqual(self.state.notice, Frame("Cleanup! Movie", "Den", "1/3 OK 2? 1 skip"))
-        self.ordinary("Sunroom", "RUN")
+        self.ordinary("RUN", "Sunroom")
 
     async def test_cleanup_after_all_accepted(self):
         await self.boot()
@@ -201,7 +201,7 @@ class Feedback(PipeFixture):
         self.edge(7, True, 2)
         self.ordinary("Inputs paused")
         self.tick(50)
-        self.ordinary("Den", "RUN")
+        self.ordinary("RUN", "Den")
         self.turn(CUSTOM)
         self.assertFalse(self.input.interlocked)
         await self.d.join()

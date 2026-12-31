@@ -82,7 +82,10 @@ class Feedback:
             return
         self.owner = ticket
         if phase == "room":
-            self.display.room(room.name, self.mode)
+            if self.mode == "RUN":
+                self.display.room("RUN", room.name)
+            else:
+                self.display.room(room.name, self.mode)
         elif phase == "selection":
             self.display.show(subject.name if subject else "No actions", room.name)
         elif phase == "admitted":

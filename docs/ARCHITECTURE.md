@@ -808,7 +808,8 @@ pending [platform verification](../engineering/investigations/098_NERVES.md).
 Physical operation starts one optional [feedback owner](../clonker/feedback.py)
 before building the first graph. One SH1106 worker uses the [provisional 300 kHz bus](PLATFORM.md#oled-bus-and-rollback). Graph construction binds short synchronous Controls and
 Dispatcher observers. Publication replaces the foreground and rearm waits
-for verified position. The switch mode heads the room name or missing-room
+for verified position. An assigned RUN room heads the word RUN. In CONFIG the mode still
+heads room announcements. The mode also heads each missing-room
 message. During travel, admission closes immediately. The worker allows
 100 ms from the first missing-room post for a settled room to replace
 No room or Unassigned before starting output. Later ordinary feedback

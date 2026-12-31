@@ -10,9 +10,13 @@ launch. No endurance, loaded voltage or button-only isolation claim.
 One brief RUN / Den during faster turns remains unexplained. GPIO
 retries recovered. An early Wi-Fi ARP error appeared once on each boot
 with SSH working. Preserve private captures for correlation if needed.
-No application changes. [106](investigations/106_HOMECOMING.md) outlines
-the next [service work](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
-Further live tests, implementation and deployment need separate approval.
+[108](../docs/APPLIANCE.md) implements the [106](investigations/106_HOMECOMING.md)
+appliance tooling and unit. Only assigned RUN announcements change in the
+application (room above RUN). Local tests cover simulated deployment,
+admission, bind recovery and feedback. No Pi install or lifecycle result.
+Next is separately approved 109 on direct USB with isolated peers, including
+passive comparison of the boot ARP message. Keep battery service work for
+[110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
 

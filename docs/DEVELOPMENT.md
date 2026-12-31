@@ -61,12 +61,12 @@ The user-owned installation is rooted at `~/clonker-20000/`: app/ is the native 
 
 Install Git and python3-venv using APT; create the environment with `python3 -m venv ~/clonker-20000/venv`. Use its Python/pip rather than system-wide pip. Python 3.13.5 verified. Pi Git access uses a dedicated read-only deploy key and SSH host alias github-clonker20000; keep private keys private and verify host fingerprints. Clone the repository into app/ using that alias.
 
-Production: run `~/clonker-20000/bin/deploy.sh`. The local script checks main and a clean working tree, pulls fast-forward-only and reports previous/current commit. Clean no-op deployment and refusal of dirty checkout and non-main branch tested; no automatic app launch. For rollback, review the desired commit and deployment procedure with owner before changing checkout; no rollback tested.
+Development checkout update: run `~/clonker-20000/bin/deploy.sh`. The local script checks main and a clean working tree, pulls fast-forward-only and reports previous/current commit. Clean no-op deployment and refusal of dirty checkout and non-main branch tested; no automatic app launch. For rollback, review the desired commit and deployment procedure with owner before changing checkout; no rollback tested.
 
 For a fresh Pi environment use `../venv/bin/python -m pip install --only-binary=:all: -r requirements.txt`
 from app/ and check with `../venv/bin/python -m pip check`. The shared
 venv already has the [six qualified hardware wheels](../engineering/investigations/081_NERVES.md#owner-closeout).
-Deployment does not provision the venv.
+This checkout update does not provision the venv.
 
 Rapid experiments: Working Copy repository menu > SSH Command; server is the private Pi SSH endpoint, Remote is /home/clonker/clonker-20000/dev/, Local blank selects repository root. Verify host fingerprint. Command example: `../venv/bin/python deployment_test.py`. Initial upload, unchanged-file skip, new and modified file upload, remote execution and console output verified. Local deletion did NOT remove remote file; manually remove stale files or refresh disposable dev tree when needed. Blank Remote uploaded into home; explicitly set dev path. A validation error ("Cannot validate upload without visible presenter") occurred once; a fresh visible command session succeeded. Do not target app/ or runtime/. Remote changes may be downloaded; keep generated/private data outside synchronized tree. Test script removed after qualification.
 
@@ -84,7 +84,8 @@ Use `deactivate` and `cd ~` to leave the interactive environment.
 ### Persistent application console
 
 Prefer [tmux](LINUX_CUSTOMIZATION.md#persistent-console) for interactive
-engineering. A production systemd service remains future work.
+engineering. See the [appliance procedure](APPLIANCE.md) for the separate,
+unqualified systemd installation. Never run both readers together.
 
 1. In Termius tab A run **Clonker - Persistent Session** to create or attach
    to the named session. For a fresh shell inside tmux run
