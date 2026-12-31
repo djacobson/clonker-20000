@@ -95,7 +95,11 @@ shows identical `clonker/` and `requirements.txt`.
 * **B2.6** Owner confirmed application shutdown. Numeric exit status not
   separately reported.
 * **B2.7 owner confirmed** replacement peer passed local HEAD verification
-  (HTTP/1.1 200). Fresh physical Down tap pending.
+  (HTTP/1.1 200).
+* **B2.8 passed (owner report and screenshot, December 31, 2026).** Same
+  battery boot, fresh RUN with a2354e43 activation 1. One Down POST logged
+  with status 200, OLED confirmed and no exchange failure visible. Only
+  the test responder changed. Five-minute idle and handling checks pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

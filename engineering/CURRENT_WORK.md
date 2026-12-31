@@ -7,8 +7,8 @@ A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button acce
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
 B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through three
-minutes. B2 isolated physical startup passed. Selection passed. Down uncertain.
-Corrected isolated peer passed HTTP/1.1 HEAD. Fresh Down tap pending.
+minutes. B2 isolated startup and selection passed. After correcting the HTTP
+responder, one fresh Down tap passed. Next check idle stability and handling.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
