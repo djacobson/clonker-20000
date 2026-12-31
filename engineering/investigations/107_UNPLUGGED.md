@@ -104,8 +104,11 @@ shows identical `clonker/` and `requirements.txt`.
   No new Termius messages, four battery LEDs lit, no noticeable heat.
 * **B2.10 passed (owner report).** Comfortable handheld operation and
   responsive Custom Action rotation and Down navigation. No noticeable
-  heat or reported intermittency. Four LEDs lit. Post-load Linux checks
-  pending. No loaded voltage reading yet.
+  heat or reported intermittency. Four LEDs lit.
+* **B2.11 passed (owner screenshot, December 31, 2026).** At 38 minutes
+  uptime a second SSH session confirmed unchanged boot ID, ext4 rw, zero
+  failed units, 39.2 °C and throttled=0x0. Only the original +23.696119 s
+  Wi-Fi error at kernel error priority or higher. Loaded voltage unmeasured.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

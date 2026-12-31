@@ -6,10 +6,10 @@
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
 HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
-B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through three
+B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through 38
 minutes. B2 isolated startup and selection passed. After correcting the HTTP
 responder, one fresh Down tap passed. Five-minute idle observation passed.
-Handheld controls responsive. Next check post-load Linux health and boot identity.
+Handheld controls responsive. Same boot, writable root, 39.2 °C. Assess safe voltage access.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
