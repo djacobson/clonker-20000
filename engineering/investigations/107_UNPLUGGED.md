@@ -35,6 +35,10 @@ shows identical `clonker/` and `requirements.txt`.
   PWR IN via the former Pico cable. Other USB port empty, no other known
   feed. L11 USB meter and digital multimeter available. Cable rating, safe
   measurement access and electrical isolation remain unverified.
+* **A4.1 visual identification (owner photo and report).** Upper 5 V row
+  has repeated minus and plus pairs. Lower row is 3V3. USB meter loses
+  its display without bus power. Pad switching relative to USB and actual
+  cable voltage remain unverified. No button test yet.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
