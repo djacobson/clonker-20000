@@ -10,9 +10,12 @@ baseline. No hardware imports are needed for replay.
 """
 
 import asyncio
-import time
+from time import monotonic_ns as clock
 
+from .buttons import BUTTONS
 from .decode import Decoder, INPUTS
+from .encoders import CUSTOM, VOLUME
+from .selectors import CONFIG, ROOMS, STABLE_NS, unique_room
 
 CHIP = "/dev/gpiochip0"
 
@@ -32,104 +35,198 @@ def snapshot(request):
     return dict(zip(INPUTS, (bool(v.value) for v in request.get_values(INPUTS)), strict=True))
 
 
-class Sequence:
-    """Track request-wide and individual unsigned 32-bit counters."""
+SELECTORS = {*ROOMS, CONFIG}
+PAIRS = (("volume", VOLUME), ("scroll", CUSTOM))
+WATCH_NS = 50_000_000
 
-    def __init__(self):
-        self.total = 0
+
+class Reader:
+    """Validate notifications against grouped levels before advancing any input."""
+
+    def __init__(self, request, emit, initial, room_ids, observe_hold=None, observe=None):
+        self.request = request
+        self.emit = emit
+        self.initial = initial
+        self.room_ids = room_ids
+        self.observe_hold = observe_hold
+        self.observe = observe
         self.lines = dict.fromkeys(INPUTS, 0)
+        self.fence = 0
+        self.decoder = None
+        self.live = set()
 
-    def accept(self, edge):
-        pin = edge.line_offset
-        valid = edge.global_seqno == (self.total + 1) % 2**32
-        if not valid:
-            # Missing edges could belong to any line. A level snapshot
-            # cannot restore counters. Relearn each on its next event.
-            self.lines.clear()
-        previous = self.lines.get(pin)
-        if previous is not None and edge.line_seqno != (previous + 1) % 2**32:
-            valid = False
-        self.total = edge.global_seqno
-        self.lines[pin] = edge.line_seqno
-        return valid
+    @property
+    def due(self):
+        if not self.decoder:
+            return 0
+        return min((t for t in (self.decoder.deadline, self.watch, self.run_due)
+                    if t is not None), default=None)
 
+    def seed(self, levels, now):
+        self.fence = now
+        self.predicted = levels.copy()
+        self.run_due = None
+        self.muted = {p for p in BUTTONS if levels[p]}
+        self.watch = now + WATCH_NS if self.muted else None
+        self.decoder = d = Decoder(levels, now, self.output,
+                                   observe_hold=self.held if self.observe_hold else None)
+        d.pending["room", None] = now + STABLE_NS
+        self.initial(levels)
+        if self.observe:
+            self.observe("inhibited", None)
 
-async def baseline(request, sequence):
-    # Discard startup chatter and anything racing the level read.
-    for _ in range(100):
-        await asyncio.sleep(.005)
-        if not request.wait_edge_events(0):
-            levels = snapshot(request)
-            # Fence the completed read before the last readiness check.
-            # A later-delivered older interrupt cannot safely be replayed.
-            now = time.monotonic_ns()
-            if not request.wait_edge_events(0):
-                return levels, now
-        for edge in request.read_edge_events(max_events=64):
-            sequence.accept(edge)
-    raise RuntimeError("GPIO inputs did not settle")
+    def invalidate(self, reason):
+        if self.decoder:
+            self.decoder = None
+            self.live.clear()
+            self.emit("loss", None, reason)
 
+    def eligible(self):
+        d = self.decoder
+        return (self.run_due is None and not d.levels[CONFIG] and not d.selectors.config
+                and ("room", None) not in d.pending and unique_room(d.levels) is not None
+                and d.selectors.assigned_room(self.room_ids) is not None)
 
-async def listen(emit, initial, opener=acquire, *, observe_hold=None):
-    """Call initial(levels) at startup and each resync. Cancel to release."""
-    loop = asyncio.get_running_loop()
-    ready = asyncio.Event()
-    sequence = Sequence()
-    with opener() as request:
-        while True:
-            levels, now = await baseline(request, sequence)
-            decoder = Decoder(levels, now, emit, observe_hold=observe_hold)
-            initial(levels)
-            loop.add_reader(request.fd, ready.set)
-            try:
-                await consume(request, decoder, sequence, ready, now)
-            finally:
-                loop.remove_reader(request.fd)
+    def held(self, pin):
+        if pin in self.live:
+            self.observe_hold(pin)
 
-
-async def consume(request, decoder, sequence, ready, baseline_ns):
-    """Drain bounded batches before advancing quiet timers to the current monotonic time."""
-    loop = asyncio.get_running_loop()
-    while True:
-        now = time.monotonic_ns()
-        if request.wait_edge_events(0):
-            batch = request.read_edge_events(max_events=64)
-            if not batch:
-                raise RuntimeError("GPIO event stream closed")
-            lost = False
-            for edge in batch:
-                pin = edge.line_offset
-                # Kernel edge names already reflect active_low.
-                active = edge.event_type == edge.Type.RISING_EDGE
-                if (not sequence.accept(edge)
-                        or edge.timestamp_ns < baseline_ns
-                        or decoder.levels[pin] == active):
-                    lost = True
-                if not lost:
-                    decoder.edge(pin, active, edge.timestamp_ns)
-            if lost:
-                decoder.emit("loss", None, "sequence, timestamp or level discontinuity")
+    def output(self, kind, pin, value):
+        if kind == "press":
+            if pin in self.muted or not self.eligible():
+                if self.observe:
+                    self.observe("inhibited press", pin)
                 return
-            await asyncio.sleep(0)
-            continue
+            self.live.add(pin)
+        elif kind == "release":
+            self.muted.discard(pin)
+            if pin not in self.live:
+                if self.observe:
+                    self.observe("inhibited release", pin)
+                return
+            self.live.remove(pin)
+        self.emit(kind, pin, value)
 
-        due = decoder.deadline
-        if due is not None and due <= now:
-            levels = snapshot(request)
-            if request.wait_edge_events(0):
+    def sample(self, levels, touched, now):
+        d = self.decoder
+        enabled = self.eligible()
+        selectors = touched & SELECTORS
+        veto = not enabled or bool(selectors)
+        d.levels.update(levels)
+        if selectors:
+            for pin in self.live:
+                self.emit("cancel", pin, None)
+            self.live.clear()
+            if CONFIG in selectors:
+                d.selectors.run()
+                self.run_due = None if levels[CONFIG] else now + STABLE_NS
+            for pin in selectors:
+                d.selectors.edge(pin, levels[pin], now, d.pending)
+        if veto:
+            self.muted.update(p for p in BUTTONS if levels[p])
+        for pin in touched & BUTTONS.keys():
+            if not levels[pin] and not d.buttons.stable[pin]:
+                self.muted.discard(pin)
+            d.buttons.edge(pin, levels[pin], now, d.pending)
+        d.advance(now)
+        if self.run_due is not None and now >= self.run_due:
+            self.run_due = None
+        if not any(d.buttons.stable.values()):
+            self.watch = None
+        elif self.watch is None or now >= self.watch:
+            self.watch = now + WATCH_NS
+
+        # Discard travel even on the sample that completes a guard.
+        for name, pair in PAIRS:
+            enc = d.encoders[pair]
+            ab = d.ab(pair)
+            if veto:
+                enc.state, enc.travel = ab, 0
+            elif ab != enc.state and (step := enc.sample(ab)):
+                self.emit(name, pair[0], step)
+        if self.observe and (ready := self.eligible()) != enabled:
+            self.observe("enabled" if ready else "inhibited", None)
+
+    def turn(self):
+        r = self.request
+        touched = set()
+        mismatch = False
+        reports = 0
+        for attempt in range(4):
+            if r.wait_edge_events(0):
+                batch = r.read_edge_events(max_events=64)
+                if not batch:
+                    raise RuntimeError("GPIO stream closed")
+                now = clock()
+                for edge in batch:
+                    pin = edge.line_offset
+                    touched.add(pin)
+                    reports += pin in SELECTORS
+                    # Request-wide numbering is irregular on this platform.
+                    if (edge.line_seqno != (self.lines[pin] + 1) % 2**32
+                            or not self.fence <= edge.timestamp_ns <= now):
+                        self.invalidate("line sequence or timestamp")
+                    self.lines[pin] = edge.line_seqno
+                    if self.decoder:
+                        self.predicted[pin] = edge.event_type == edge.Type.RISING_EDGE
+                if r.wait_edge_events(0):
+                    continue
+            levels = snapshot(r)
+            now = clock()
+            raced = r.wait_edge_events(0)
+            if self.decoder:
+                # A discarded snapshot can still prove selector movement.
+                for pin in SELECTORS:
+                    if levels[pin] != self.decoder.levels[pin]:
+                        touched.add(pin)
+            if raced:
                 continue
-            if levels != decoder.levels:
-                decoder.emit("loss", None, "level mismatch")
+            if self.decoder and levels != self.predicted:
+                if not mismatch:
+                    mismatch = True
+                    continue
+                self.invalidate("persistent level mismatch")
+            if not self.decoder:
+                self.seed(levels, now)
                 return
-            decoder.advance(now)
-            continue
+            # Only a single redundant room notification in verified RUN.
+            if (attempt == 0 and reports == 1 and CONFIG not in touched
+                    and self.eligible() and all(levels[p] == self.decoder.levels[p] for p in ROOMS)):
+                touched.difference_update(ROOMS)
+            self.sample(levels, touched, now)
+            return
+        self.invalidate("pass limit")
 
-        ready.clear()
-        timer = None
-        if due is not None:
-            timer = loop.call_later((due - now) / 1e9, ready.set)
+
+async def listen(emit, initial, opener=acquire, *, observe_hold=None, observe=None,
+                 room_ids=("room-1", "room-2", "room-3")):
+    """Emit stable inputs. Cancel ends a press on selector activity, loss ends all.
+
+    The caller supplies assigned IDs and owns cleanup on shutdown. Optional
+    observe(status, pin) exposes the gate and suppressed buttons separately.
+    """
+    loop = asyncio.get_running_loop()
+    wake = asyncio.Event()
+    with opener() as request:
+        reader = Reader(request, emit, initial, room_ids, observe_hold, observe)
+        loop.add_reader(request.fd, wake.set)
         try:
-            await ready.wait()
+            failures = 0
+            while True:
+                wake.clear()
+                reader.turn()
+                failures = 0 if reader.decoder else failures + 1
+                if failures >= 4:
+                    raise RuntimeError("sustained GPIO backlog")
+                await asyncio.sleep(0)
+                due = reader.due
+                timer = None
+                if due is not None:
+                    timer = loop.call_later(max(0, (due - clock()) / 1e9), wake.set)
+                try:
+                    await wake.wait()
+                finally:
+                    if timer:
+                        timer.cancel()
         finally:
-            if timer is not None:
-                timer.cancel()
+            loop.remove_reader(request.fd)

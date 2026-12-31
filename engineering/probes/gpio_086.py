@@ -7,7 +7,8 @@ from pathlib import Path
 import platform
 import time
 
-from clonker.controls import gpio, monitor
+from clonker.controls import monitor
+from engineering.probes import legacy_gpio as gpio
 from clonker.controls.decode import BUTTONS, CONFIG, CUSTOM, Decoder, INPUTS, ROOMS, VOLUME
 
 LIMIT = 4096

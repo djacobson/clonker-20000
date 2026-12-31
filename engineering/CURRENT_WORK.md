@@ -1,48 +1,30 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 092 — The Monster Develops a Lighter Touch
+## 093 — The Monster Gets a Grip
 
-[091 analysis](investigations/091_REFLEXES.md) and David's clarification
-led to a narrow room-repeat exception and stronger transient veto in
-[GPIO Rhythm](investigations/092_LIGHTER_TOUCH.md). Grouped reads remain
-the candidate. Four-pass recovery and signed decoding unchanged. 79 portable
-checks passed. Await review and separate approval for deployment and the
-[seven short exercises](investigations/092_LIGHTER_TOUCH.md#owner-card-after-separate-approval).
-Physical fidelity open. No production changes or hardware work.
-[085](investigations/085_SURGERY.md#owner-results) remains suspended.
+Await review and David’s approval. Permanent grouped acquisition and
+Schrödinger’s Switches are prepared, portable tests only for this revision.
+No deployment, equipment work or production integration authorized.
 
-## 084-A — Closed
-
-[PR #88](https://github.com/djacobson/clonker-20000/pull/88) merged at
-`8258078f64ccdd0ede89b85a19599bf41e31b8bc`. David deployed and
-[passed all 22 installed Zero tests](investigations/084_OLED.md#084-a-owner-closeout).
-No real I²C traffic. Unwired software qualification complete.
-
-## 082 — Giving the Monster a Nervous System
-
-[PR #87](https://github.com/djacobson/clonker-20000/pull/87) merged at
-`de20d6a05f41389e0d8ddda99f93d60b552720a2`. David deployed via Clonker -
-Deploy in Termius. Installed app/main was clean and synchronized with
-origin/main. [082-A passed twice](../docs/DEVELOPMENT.md#schrödingers-switches).
-Unwired and platform checks are complete. Physical edges, wired behavior,
-boot safety, rotary comparisons and production integration remain open.
-Production Controls retains sole promotion authority.
-
-## 081 — Inspecting the Monster’s Nerves
-
-PR #86 merged at `a522e74`. [David completed platform preparation and
-grouped acquisition](investigations/081_NERVES.md#owner-closeout).
-Physical edges, switches and boot safety remain open.
-
-## 080 — Mapping the Nervous System (approved, #85 merged at `e85eabd`)
-
-[Investigation and provisional transfer sheet](investigations/080_MAPPING.md)
-reflect David’s review. He approved the approach and provisional map.
-D42 now preserves the selector gesture for OLED amusement only. Plan the
-standalone monitor first for wiring checks. Both board views confirmed.
-Retain panel controls, WAGOs and SH1106. Retire SERVICE/DEVICE outright.
-No implementation, wiring, deployment or equipment access authorized.
-Follow the [single-transplant roadmap](decisions/CHAPTER_ROADMAP.md#chapter-14--the-monster-grows-fingers).
+* [085 owner results](investigations/085_SURGERY.md#owner-results) establish
+  transplant, static electrical checks and first USB boot. Retain direct USB,
+  disconnected battery board and stopped application for standalone work.
+* [092 closeout](investigations/092_LIGHTER_TOUCH.md#owner-closeout)
+  supersedes the earlier investigation plans. David accepted the rotary
+  tradeoff. No further stress experiments or count compensation. Selector
+  sequence verified, inhibited taps omitted. See the [physical boundary](../docs/ARCHITECTURE.md#physical-input-boundary).
+* Next after approval, merge and authorized deployment, use the single
+  [standalone controls card](../docs/DEVELOPMENT.md#schrödingers-switches)
+  in place of 085 stage 3. Record clean revision and results including
+  positive evidence for inhibited and recovered Up. Keep reports private.
+* [084-A](investigations/084_OLED.md#084-a-owner-closeout) passed 22
+  installed software checks without display traffic. The [wired OLED
+  demonstration](../docs/DEVELOPMENT.md#wired-demonstration) remains a
+  separate approval gate. No physical display qualification yet.
+* Production still uses simulated input. Future integration must preserve
+  original gesture ownership and sole native promotion in Controls.
+  Equipment feel, full-load timing, battery continuity, shutdown and
+  runtime remain separate. See [roadmap](decisions/CHAPTER_ROADMAP.md#chapter-14--the-monster-grows-fingers).
 
 ## Chapter 13 — Giving the Monster a Black Box
 
@@ -69,9 +51,9 @@ Back recovery, RUN transition and shutdown passed. Automated regression
 covers terminal retention under recorder turnover.
 
 CPU (+9.68 core percentage points) and recipe (+3.854 ms) exceeded the
-investigation thresholds. Full diagnostics remain enabled. [Rotary
-optimization and physical comparisons](investigations/079_WEIGHING.md#rotary-decision)
-await physical measurements. GPIO and OLED integration remain untested.
+investigation thresholds. Full diagnostics remain enabled. [Application-level
+costs](investigations/079_WEIGHING.md#rotary-decision) under physical load
+remain unverified.
 
 ## Prior qualification
 
@@ -120,7 +102,6 @@ Retain the [original uncertain interruption](investigations/041_CANCELLATION.md)
 [HTTP correction](investigations/042_CANCELLATION.md) and
 [intermittent Denon evidence](investigations/037_SYNTHETIC_CONTROLS.md).
 
-Preserve qualified defaults. Roku volume selection awaits physical encoder
-evaluation. Repeat gesture boundaries, room changes and saturation with
+Preserve qualified defaults. Roku volume selection awaits equipment evaluation. Repeat gesture boundaries, room changes and saturation with
 physical controls. Evaluate Denon spacing and reversals with
 physical input during later qualification.

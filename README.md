@@ -336,8 +336,8 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 | Wake-on-LAN | Operational | Planned |
 | Browser configuration editor | Operational | Planned |
 | Browser Test Remote | Operational | Planned |
-| Physical controls | Operational | Planned integration |
-| OLED feedback | Operational | Planned |
+| Physical controls | Operational | [Standalone qualification pending](docs/DEVELOPMENT.md#schrödingers-switches), integration planned |
+| OLED feedback | Operational | Standalone software tested, panel pending |
 | Rechargeable battery operation | Operational | Requires validation |
 | Flight Recorder diagnostics | Implemented | Design to be reevaluated |
 | Apple TV | Future possibility | Future possibility |

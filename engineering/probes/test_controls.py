@@ -13,7 +13,7 @@ from clonker.controls import monitor
 from clonker.controls.buttons import NAV
 from clonker.controls.decode import Decoder, INPUTS
 from clonker.controls.encoders import Encoder, VOLUME, CUSTOM
-from clonker.controls.gpio import baseline, consume, listen, Sequence
+from engineering.probes.legacy_gpio import baseline, consume, listen, Sequence
 from clonker.controls.selectors import CONFIG, ROOMS
 
 MS = 1_000_000
@@ -164,7 +164,7 @@ class Request:
         os.write(self.writer, b"x")
 
 
-class Acquisition(unittest.IsolatedAsyncioTestCase):
+class LegacyAcquisition(unittest.IsolatedAsyncioTestCase):
     def test_wrap_and_line_gap(self):
         seq = Sequence()
         seq.total = seq.lines[4] = 0xffffffff
@@ -249,7 +249,11 @@ class Acquisition(unittest.IsolatedAsyncioTestCase):
 
 class Monitor(unittest.TestCase):
     def test_standalone_output_and_interrupt(self):
-        async def replay(emit, initial, *, observe_hold):
+        async def replay(emit, initial, *, observe_hold, observe, room_ids):
+            self.assertEqual(room_ids, {"room-1"})
+            observe("inhibited", None)
+            observe("inhibited press", 17)
+            observe("enabled", None)
             initial(dict.fromkeys(INPUTS, False))
             emit("press", 17, None)
             observe_hold(17)
@@ -264,7 +268,8 @@ class Monitor(unittest.TestCase):
         output = StringIO()
         with patch.object(monitor, "listen", replay), redirect_stdout(output):
             monitor.main()
-        for line in ("Room open", "Mute (Volume push)", "Run (Custom Action push)",
+        for line in ("Controls inhibited", "Up BCM 17 inhibited press", "Controls enabled",
+                     "Rooms 2 and 3 unassigned", "Room open", "Mute (Volume push)", "Run (Custom Action push)",
                      "Up BCM 17 press", "held 250 ms", "Up BCM 17 release",
                      "Volume BCM 5/11 +1 detent clockwise",
                      "Custom Action BCM 10/22 -1 detent counterclockwise",

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from clonker.controls import gpio
+from engineering.probes import legacy_gpio as gpio
 from engineering.probes.test_controls import Request
 from engineering.probes.test_gpio_086 import edge, Type
 from engineering.probes.gpio_lab import Block, REST, CONFIG, UP, VOLUME, FILTER, plan
