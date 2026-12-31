@@ -12,7 +12,7 @@
   unexplained. No further exploratory rotary qualification.
 * [084-A software](investigations/084_OLED.md#084-a-owner-closeout) and
   [084-B physical OLED](investigations/084_OLED.md#084-b--physical-oled-pass)
-  passed. Keep the independent worker, 100 ms governor and 100 kHz bus.
+  passed at the original 100 kHz.
 
 ## Chapter 15 — It’s Alive!
 
@@ -52,39 +52,22 @@ recommends stock OLED and closing the packing experiments. Keep 100 ms,
 full diagnostics and both encoders. Retain the bounded GPIO continuation
 provisionally. Physical benefit under drain pressure remains unproven.
 
-Stay at 100 kHz. One isolated stock comparison at 400 kHz awaits module,
-electrical and platform checks (recorded Trixie versus requested Bookworm)
-and explicit owner approval. No boot change or physical run in 103.
-Live equipment remains separately gated.
+103 merged #107 at `30352e7`. [104 — The Monster Finds Its Stride](investigations/104_STRIDE.md)
+records David’s isolated stock run on Trixie. Retain the owner-approved
+[provisional 300 kHz setting and rollback](../docs/PLATFORM.md#oled-bus-and-rollback).
+Packing comparisons closed. No 400 kHz trial planned. Electrical margin,
+long-duration reliability and power remain open.
+
+Next is [one physical live session](investigations/104_STRIDE.md#one-live-session)
+pending ChatGPT review and separate explicit owner authorization.
+No deployment or equipment contact in 104.
 
 ## Chapter 13 — Giving the Monster a Black Box
 
-David accepted all seven assignments. First-parent merges on main follow.
-
-| Assignment | PR | Merge |
-|---|---|---|
-| [073 Anatomy of the Black Box](investigations/073_BLACK_BOX.md) | [#78](https://github.com/djacobson/clonker-20000/pull/78) | `7678d24` |
-| [074 Visibility Without Interference](investigations/074_VISIBILITY.md) | [#79](https://github.com/djacobson/clonker-20000/pull/79) | `4962220` |
-| [075 Building the Black Box](investigations/075_FOUNDATION.md) | [#80](https://github.com/djacobson/clonker-20000/pull/80) | `6051212` |
-| [076 Connecting the Nervous System](investigations/076_ACTION_HISTORY.md) | [#81](https://github.com/djacobson/clonker-20000/pull/81) | `c4f4a58` |
-| [077 Fingerprinting the Gremlins](investigations/077_FINGERPRINTS.md) | [#82](https://github.com/djacobson/clonker-20000/pull/82) | `c58f28d` |
-| [078 Opening the Black Box](investigations/078_CAPTURE.md) | [#83](https://github.com/djacobson/clonker-20000/pull/83) | `01f8355` |
-| [079 Weighing the Black Box](investigations/079_WEIGHING.md) | [#84](https://github.com/djacobson/clonker-20000/pull/84) | `0b407ca` |
-
-[D36–D47](decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-govern the [capture policy](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
-and [CONFIG downloads](../docs/PLATFORM.md#diagnostic-downloads).
-
-The owner completed [five Pi rounds and profiling](investigations/079_WEIGHING.md#owner-pi-evidence)
-and [simulated Zero 2 W operational acceptance at `bd0f3dd`](investigations/079_WEIGHING.md#owner-operational-acceptance-at-bd0f3dd).
-Safari downloads, empty-slot errors, incident persistence and correlation,
-Back recovery, RUN transition and shutdown passed. Automated regression
-covers terminal retention under recorder turnover.
-
-CPU (+9.68 core percentage points) and recipe (+3.854 ms) exceeded the
-investigation thresholds. Full diagnostics remain enabled. [Application-level
-costs](investigations/079_WEIGHING.md#rotary-decision) under physical load
-remain unverified.
+[Chapter 13 closeout](investigations/079_WEIGHING.md#owner-operational-acceptance-at-bd0f3dd)
+covered simulated operation, incident retention and Safari downloads.
+Keep [full diagnostics](../docs/ARCHITECTURE.md#diagnostic-capture-and-retention)
+despite [measured overhead](investigations/079_WEIGHING.md#rotary-decision).
 
 ## Prior qualification
 

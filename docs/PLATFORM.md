@@ -14,9 +14,44 @@ See the [official board specifications](https://www.raspberrypi.com/products/ras
 
 The Zero exposes BCM offsets on `/dev/gpiochip0` (pinctrl-bcm2835).
 The isolated project venv includes libgpiod v2 (Linux Python binding `gpiod==2.6.0` in [requirements](../requirements.txt)) and the I²C display stack.
-Header I²C1 is enabled at 100 kHz on BCM2 SDA1 and BCM3 SCL1 via /dev/i2c-1.
+Header I²C1 is provisionally set to 300 kHz on BCM2 SDA1 and BCM3 SCL1 via /dev/i2c-1.
 [Owner qualification](../engineering/investigations/081_NERVES.md#owner-closeout)
 verified grouped input acquisition and release without sudo. Subsequent [bench checks](HARDWARE.md#clonker-20000) and grouped rotary acquisition passed owner review. See the [standalone OLED pass](../engineering/investigations/084_OLED.md#084-b--physical-oled-pass) and [control qualification and exception](../engineering/investigations/094_GRIP.md#owner-closeout).
+
+### OLED bus and rollback
+
+On direct USB wall power with DFRobot disconnected, David approved retaining
+`dtparam=i2c_arm=on,i2c_arm_baudrate=300000` in `/boot/firmware/config.txt`
+for the existing SH1106. This affects all of I²C1. See the
+[operational evidence and limits](../engineering/investigations/104_STRIDE.md).
+Keep offline boot recovery available.
+
+For owner-directed rollback to 100 kHz, stop the application and other
+bus users first. Inspect the original backup against the current file.
+
+```bash
+f=/boot/firmware/config.txt
+sudo diff -u "$f.before300" "$f"
+```
+
+Proceed with the copy **only** for exactly one replacement (diff exit 1),
+from `dtparam=i2c_arm=on` to the line above. On errors or other differences
+stop and reconcile manually, preserving unrelated edits. In that case
+reverse only the baudrate edit, verify the resulting configuration including
+overrides and reboot separately. Never overwrite later changes.
+
+```bash
+sudo cp "$f.before300" "$f" && sudo cmp "$f.before300" "$f" && sudo reboot
+```
+
+Reconnect and require 100000 from the following check. Verify released
+devices and normal display at next authorized startup. If SSH fails, use
+local console or, after safe shutdown, inspect and repair the boot partition
+offline with the same precautions.
+
+```bash
+od -An -tu4 --endian=big /sys/bus/i2c/devices/i2c-1/of_node/clock-frequency
+```
 
 ## Initial measured resource baseline
 
@@ -37,7 +72,7 @@ Owner-provided terminal output, with no Clonker application running and before s
 | System sleep states | None advertised by /sys/power/state |
 | CPU idle driver | None reported; does not establish absence of hardware idle behavior |
 
-Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or integrated display qualification yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
+Onboard audio, camera/display autodetection and VC4 graphics are configured; audit actual services and dependencies before changing anything. Retain recovery access. No bare-heatsink comparison, sustained workload, complete package manifest, battery runtime or long-duration OLED qualification yet. Offline recovery demonstrated on new media; see the service audit below. The installed OLED is SH1106; see [hardware reference](HARDWARE.md).
 
 ## Initial boot timing (December 20, 2026)
 

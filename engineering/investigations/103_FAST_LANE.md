@@ -1,5 +1,8 @@
 # 103 — The Monster’s Fast Lane
 
+**Historical proposal only.** [104](104_STRIDE.md) supersedes the 400 kHz
+procedure and rollback below. Neither was used. Do not run them.
+
 ## Owner comparison at 100 kHz
 
 David deployed #106, `6247e44fa06775024002cb5558f167fcb650726e`, clean.
@@ -94,9 +97,8 @@ give the checks at the panel.
 ## Clock and latency
 
 [Platform](../../docs/PLATFORM.md) records Zero 2 W Rev 1.0, **Trixie**
-13.8 arm64, 6.18.65+rpt-rpi-v8. Bookworm is unconfirmed. Raspberry Pi OS
-[Bookworm and later](https://www.raspberrypi.com/documentation/computers/config_txt.html)
-use /boot/firmware/config.txt. The [firmware parameter](https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README)
+13.8 arm64, 6.18.65+rpt-rpi-v8. The [installed OS](https://www.raspberrypi.com/documentation/computers/config_txt.html)
+uses /boot/firmware/config.txt. The [firmware parameter](https://github.com/raspberrypi/firmware/blob/master/boot/overlays/README)
 `i2c_arm_baudrate` changes the entire ARM bus on reboot.
 The [downstream bcm2835 driver](https://github.com/raspberrypi/linux/blob/rpi-6.18.y/drivers/i2c/busses/i2c-bcm2835.c)
 reads clock-frequency at probe and requests an exclusive rate. It rounds
