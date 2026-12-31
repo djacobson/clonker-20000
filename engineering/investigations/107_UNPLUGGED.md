@@ -133,7 +133,9 @@ shows identical `clonker/` and `requirements.txt`.
   HTTP/1.1 HEAD verified. Cold boot identity matched C4. Physical RUN
   published a2354e43 activation 1. No replay visible. One deliberate Down
   POST returned 200, OLED showed navigation feedback then blanked normally.
-  Isolated cleanup pending.
+* **C6 passed (owner screenshot, December 31, 2026).** Shutdown logged,
+  exit 0, peer terminated, isolated shell exited, wlan0 up. No application
+  or GPIO/I²C users reported. Gate C complete using physical isolation.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.

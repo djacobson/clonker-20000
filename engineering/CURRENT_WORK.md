@@ -13,7 +13,8 @@ Handheld controls responsive. Same boot, writable root, 39.2 °C. Loaded voltage
 C1 exit 0. C2 battery halt cue matched USB. C3 physically disconnected.
 C4 new boot ID, SSH and writable root confirmed. Early Wi-Fi error recurred.
 Cable insertion left supply off. One press started Pi. Fresh isolated Down passed.
-Stop isolated app and peer before separate live approval.
+C6 exit 0, peer stopped, normal network restored. Gate C complete.
+Check reserve and obtain separate Gate D approval.
 No deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
