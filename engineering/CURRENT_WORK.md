@@ -1,16 +1,14 @@
 # Chapter 14 — The Monster Grows Fingers
 
-## 089 — Listening to the Monster
+## 090 — The Monster Finds Its Rhythm
 
-[088 / PR #92](investigations/088_GPIO_LAB.md) merged at `2887829`.
-David supplied a silent run and an active run ending at Volume 11
-during C23. [Offline analysis and proposal](investigations/089_LISTENING.md)
-await David’s approval. Grouped phase samples retained more signed travel
-than either live candidate. Fast hand counts are approximate. Keep
-production unchanged pending one separately authorized counted check.
-No deployment or new hardware work in 089. The everyday monitor and
-[085 qualification hold](investigations/085_SURGERY.md#owner-results)
-remain in place. OLED operation remains untested.
+[089 / PR #93](investigations/089_LISTENING.md) merged at `cdf7fb2`.
+[Standalone grouped GPIO prototype and owner procedure](investigations/090_RHYTHM.md)
+await review. 65 portable checks passed. No deployment or physical
+qualification. Verify marked turns and concurrent Up independently before
+drawing conclusions about fast capture. Production and everyday monitor
+unchanged. [085 qualification](investigations/085_SURGERY.md#owner-results)
+remains suspended. OLED operation remains untested.
 
 ## 084-A — Closed
 
