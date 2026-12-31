@@ -140,6 +140,9 @@ shows identical `clonker/` and `requirements.txt`.
   the supervised Den exercise and diagnostic check. Live launch pending.
 * **D1 owner confirmed** offline search of Chapter 15 session copies found
   a valid v5 configuration matching revision 287adc27. No equipment test yet.
+* **D2 owner confirmed** Den readiness, safe audio limits, second observer,
+  independent controls, Roku focus, known LG successor, released controls
+  in Den RUN and trusted Wi-Fi with SSH. Live startup pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
