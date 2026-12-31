@@ -77,7 +77,9 @@ shows identical `clonker/` and `requirements.txt`.
   GPIO or I²C users, no tmux server, 36.5 °C and throttled=0x0.
 * **B2.2 isolation confirmed (owner screenshot).** Unprivileged shell in
   app checkout after network unshare, only lo with 192.0.2.3/32 and no
-  main IPv4 routes. Local peer and application still pending.
+  main IPv4 routes.
+* **B2.3 owner confirmed** isolated Python HTTP responder ready at
+  192.0.2.3:8060. It logs POST paths and returns 200. No app result yet.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
