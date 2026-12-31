@@ -109,6 +109,9 @@ shows identical `clonker/` and `requirements.txt`.
   uptime a second SSH session confirmed unchanged boot ID, ext4 rw, zero
   failed units, 39.2 °C and throttled=0x0. Only the original +23.696119 s
   Wi-Fi error at kernel error priority or higher. Loaded voltage unmeasured.
+* **B2.12 deferred.** Access would involve moving the installed pack while
+  powered. Gate B passed within observed limits. Cable drop and transient
+  margin remain unknown. Owner approved Gate C only. Shutdown pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
