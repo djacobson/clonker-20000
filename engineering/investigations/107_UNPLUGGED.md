@@ -145,7 +145,9 @@ shows identical `clonker/` and `requirements.txt`.
   in Den RUN and trusted Wi-Fi with SSH.
 * **D3 console (owner screenshot, December 31, 2026).** Physical launch
   on the C4 boot published 287adc27, activation 1, RUN, admin unavailable
-  as expected. OLED and household observations pending.
+  as expected. Owner confirmed RUN / Den on OLED. Quiet startup not separately reported.
+* **D4 passed (owner report).** One Denon volume detent down, then one
+  up restored the original level. Owner described OLED as very responsive.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
