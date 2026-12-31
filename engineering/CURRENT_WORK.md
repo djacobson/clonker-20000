@@ -5,7 +5,8 @@
 [HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
 A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
 and HOLD. A3.2 visual inspection passed. Single intended feed identified.
-Next confirm measurement access. No battery connection, deployment or live use authorized.
+HOLD meter-only sample 5.127 V. OFF and isolation checks pending.
+No Pi battery connection, deployment or live use authorized.
 See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

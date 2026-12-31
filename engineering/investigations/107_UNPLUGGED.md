@@ -38,7 +38,12 @@ shows identical `clonker/` and `requirements.txt`.
 * **A4.1 visual identification (owner photo and report).** Upper 5 V row
   has repeated minus and plus pairs. Lower row is 3V3. USB meter loses
   its display without bus power. Pad switching relative to USB and actual
-  cable voltage remain unverified. No button test yet.
+  cable voltage remain unverified.
+* **A4.2–3 (owner report and photo).** Meter initially dark, board reported
+  off. During the HOLD single-press trial the USB meter remained lit at a
+  sampled 5.127 V and displayed 0.000 A with no downstream load. Four red
+  indicators visible. Exact duration and meter consumption unconfirmed.
+  This does not establish loaded voltage, endurance or electrical isolation.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
