@@ -107,6 +107,10 @@ class _Work:
     promotion: bool = False
 
 
+class AdmissionClosed(RuntimeError):
+    """Dispatcher closed or a destination excluded for handoff."""
+
+
 class Dispatcher:
     """One immutable configuration lifetime. Feedback receives (operation, result)."""
 
@@ -241,10 +245,10 @@ class Dispatcher:
         work = _Work(room, action_id, action, due, ticket, promotion=promotion)
         if self._closed:
             self._decision(invocation, "closed", total)
-            raise RuntimeError("Dispatcher closed")
+            raise AdmissionClosed("Dispatcher closed")
         if self._excluded and self._affected(work):
             self._decision(invocation, "excluded", total)
-            raise RuntimeError("Destination temporarily unavailable")
+            raise AdmissionClosed("Destination temporarily unavailable")
         try:
             item = self._queue.admit(work)
         except OverflowError:

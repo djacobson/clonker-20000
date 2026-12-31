@@ -104,6 +104,22 @@ an abrupt SSH disconnect while attached, but that case was not tested.
 
 December 22: use Read Only Allocated Partitions in Win32 Disk Imager when the larger card retains original partition sizes. Image was 31,914,983,424 bytes. Verify Only failed twice at different sectors, then passed after restarting Imager. Raw SHA-256 matched on repeated reads: 1D5C84EE2897AD436071E1E575794CC8DC3006F8D8A448B3B862C8AD156402AF. First multithreaded archive failed CRC; single-thread Normal LZMA2 v2 passed. Archive Clonker20000_Optimized_Baseline_2026-12-22-v2.7z (542,602,881 bytes), companion .sha256 created. Use -mmt=1 for future compression on this Lenovo, test with 7z t -scrcSHA256 and compare decompressed data hash to raw hash. Cause of intermittent failures unknown. Physical restore of this particular archive not tested; retain earlier verified recovery point and separate private copies. Linux-native offline imaging and SSH backups remain future investigations.
 
+## Physical application regression
+
+From the repository root, run `python -m unittest -v engineering.probes.qualify_097`.
+This drives the application with a pipe-backed GPIO request, a controlled
+input clock, disposable configurations and local fake destinations. It
+needs loopback sockets and no hardware. For the related Linux regression
+run the following in Bash.
+
+```sh
+python -m unittest engineering.probes.{qualify_097,test_controls,test_grouped,qualify_039,qualify_046,qualify_047,qualify_048,qualify_049}
+```
+
+See [physical input](ARCHITECTURE.md#physical-input-boundary) for lifecycle
+and limits. The application defaults to `--input simulated`. Selecting
+`--input physical` opens GPIO and can control configured equipment.
+
 ## Schrödinger’s Switches
 
 [Standalone results and Custom Action exception](../engineering/investigations/094_GRIP.md#owner-closeout).

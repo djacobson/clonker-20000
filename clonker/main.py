@@ -124,7 +124,7 @@ def _persist(path, previous, proposed):
 class Requests:
     """Loop-local notifications and admission. One instance per run."""
 
-    def __init__(self, mode=RUN):
+    def __init__(self, mode=RUN, *, physical=False, opener=None):
         self.loop_samples = 0
         self.max_late_s = 0.0
         self.run_id = str(uuid4())
@@ -145,7 +145,13 @@ class Requests:
         self.writer_revision = None
         self.reports = None
         self.conflict = self.retiring = self.failed = False
-        self.request_mode(mode)
+        self.physical = None
+        if physical:
+            from clonker.controls.physical import Physical, gpio
+            if mode != RUN:
+                raise ValueError("Physical mode follows the CONFIG switch")
+            self.physical = Physical(self, opener or gpio.acquire)
+        self._mode(mode)
 
     @property
     def identity(self):
@@ -162,6 +168,11 @@ class Requests:
             return self.site
 
     def request_mode(self, mode):
+        # Keep signal handlers installed even when the switch has authority.
+        if not self.physical:
+            self._mode(mode)
+
+    def _mode(self, mode):
         if self.deadline is not None:
             return
         if mode not in (RUN, CONFIG):
@@ -179,6 +190,10 @@ class Requests:
             self.accepting = False
             self.invalidated = True
             self.wake.set()
+            if self.physical:
+                self.physical.pause()
+                if self.physical.task:
+                    self.physical.task.cancel()
             diagnostics.incident_handler = None
             diagnostics.emit(events.SHUTDOWN_REQUESTED)
             if self.reports:
@@ -241,6 +256,8 @@ class Requests:
             return SaveResult("failed", phase="prepare")
 
         self.accepting = False
+        if self.physical:
+            self.physical.pause()
         outcome, phase = "uncertain", "writer"
         try:
             outcome, phase = await self._write(previous, candidate, deadline)
@@ -252,6 +269,8 @@ class Requests:
                     if self.deadline is None:
                         phase = "publication"
                         self._publish(replacement)
+                        if self.physical:
+                            self.physical.rearm()
                         return SaveResult("saved", candidate.revision)
                 outcome, phase = "inactive", "stopping"
             elif outcome == "conflict":
@@ -268,6 +287,8 @@ class Requests:
         await _discard(self, replacement.dispatcher, replacement.router)
         if self.deadline is None:
             self.accepting = True
+            if self.physical:
+                self.physical.rearm()
         return SaveResult(outcome, revision, phase)
 
     def _publish(self, graph):
@@ -368,7 +389,7 @@ async def _enter(requests, factory):
         requests.startup = None
     except Exception as error:
         diagnostics.incident(events.ADMIN_START_FAILED, type(error).__name__)
-        if requests.generation == generation:
+        if requests.generation == generation and not requests.physical:
             requests.desired = RUN
         if requests.site is not None:
             await _leave(requests)
@@ -395,9 +416,11 @@ async def _modes(requests, factory):
             await _enter(requests, factory)
             if requests.deadline is not None:
                 break
-            if requests.site is None and requests.desired == CONFIG:
+            if requests.site is None and requests.desired == CONFIG and requests.invalidated:
                 continue
         if requests.actual != requests.desired:
+            if requests.physical and requests.desired == RUN and requests.physical.reader:
+                requests.physical.rearm()
             requests.actual = requests.desired
             diagnostics.emit(events.MODE_ACTIVE, requests.actual,
                              "available" if requests.admin is not None else "unavailable")
@@ -511,6 +534,8 @@ async def run(path, requests, factory=None):
                 await _discard(requests, graph.dispatcher, graph.router)
             else:
                 requests._publish(graph)
+                if requests.physical:
+                    requests.physical.start()
                 phase = "Administrative lifecycle failed"
                 await _modes(requests, factory)
     except (Exception, asyncio.CancelledError) as error:
@@ -521,6 +546,16 @@ async def run(path, requests, factory=None):
     finally:
         requests.tick.cancel()
         requests.shutdown()
+        if requests.physical and requests.physical.task:
+            task = requests.physical.task
+            try:
+                await _observe(requests, task, requests.deadline)
+            except asyncio.CancelledError:
+                if not task.cancelled():
+                    status = 1
+            except Exception as error:
+                diagnostics.emit(events.APPLICATION_FAILED, "Physical input", type(error).__name__)
+                status = 1
         if requests.site is not None:
             try:
                 await _leave(requests)
@@ -564,7 +599,8 @@ async def run(path, requests, factory=None):
 
 async def _serve(settings, lan=None):
     loop = asyncio.get_running_loop()
-    requests = Requests(settings.mode)
+    physical = getattr(settings, "input", "simulated") == "physical"
+    requests = Requests(settings.mode or RUN, physical=physical)
     failed = False
 
     def fatal(loop, context):
@@ -591,7 +627,8 @@ async def _serve(settings, lan=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True, help="absolute private v5 path")
-    parser.add_argument("--mode", choices=(RUN, CONFIG), default=RUN)
+    parser.add_argument("--input", choices=("simulated", "physical"), default="simulated")
+    parser.add_argument("--mode", choices=(RUN, CONFIG), help="Simulated startup mode (default run)")
     parser.add_argument("--log-level", choices=("INFO", "DEBUG"), default="INFO")
     parser.add_argument("--no-event-console", action="store_true",
                         help="Keep catalog events in RAM only. Other logging is unchanged.")
@@ -599,6 +636,8 @@ def main():
     parser.add_argument("--admin-subnet", help="trusted IPv4 CIDR")
     parser.add_argument("--admin-hostname", help="additional allowed DNS name")
     settings = parser.parse_args()
+    if settings.input == "physical" and settings.mode is not None:
+        parser.error("--mode conflicts with --input physical")
     lan = None
     if settings.admin_address or settings.admin_subnet or settings.admin_hostname:
         from clonker.admin_web import settings as lan_settings

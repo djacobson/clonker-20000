@@ -336,7 +336,7 @@ This already works on the Clonker 10000. We plan to preserve it on the Clonker 2
 | Wake-on-LAN | Operational | Planned |
 | Browser configuration editor | Operational | Planned |
 | Browser Test Remote | Operational | Planned |
-| Physical controls | Operational | [Standalone checks with Custom Action rotation exception](engineering/investigations/094_GRIP.md#owner-closeout), integration planned |
+| Physical controls | Operational | [Standalone checks with Custom Action rotation exception](engineering/investigations/094_GRIP.md#owner-closeout), application binding tested in simulation |
 | OLED feedback | Operational | [Standalone panel demo passed](docs/DEVELOPMENT.md#wired-demonstration), integration planned |
 | Rechargeable battery operation | Operational | Requires validation |
 | Flight Recorder diagnostics | Implemented | Design to be reevaluated |

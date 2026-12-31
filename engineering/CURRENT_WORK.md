@@ -14,21 +14,26 @@
   [084-B physical OLED](investigations/084_OLED.md#084-b--physical-oled-pass)
   passed. Keep the independent worker, 100 ms governor and 100 kHz bus.
 
-## Next work
+## Chapter 15 — It’s Alive!
 
-The application still uses simulated input. Standalone results do not
-establish production readiness. Follow the [Chapter 15 roadmap](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration).
+[096](investigations/096_ANATOMY.md) merged in #100 at `d4f3d48`.
+David and ChatGPT approved the [integration decisions](decisions/APPLICATION_ARCHITECTURE.md#physical-integration-decisions).
 
-* Integrate physical controls with the existing asynchronous application.
-  Preserve original gesture ownership, sole native promotion in Controls,
-  established transport behavior and command responsiveness.
-* Connect the OLED to real application state and command feedback.
-  Distinguish admission, completion and incomplete work.
-* Meet the [production resilience requirement](../docs/ARCHITECTURE.md#production-resilience).
-  Global reseeding alone leaves persistent faults unresolved.
-* Consolidate end-to-end qualification under load. Reuse standalone
-  evidence. Defer production service installation, battery characterization
-  and optional performance tuning.
+097 connects [physical input](../docs/ARCHITECTURE.md#physical-input-boundary)
+to the application. Simulation remains the default. One grouped reader
+owns input across saves. The switch owns CONFIG. Acquisition loss clears
+gesture demand and requires deliberate Custom selection before Run.
+[Automated qualification](probes/qualify_097.py) uses a pipe and loopback
+peers. The [combined regression](../docs/DEVELOPMENT.md#physical-application-regression)
+passed 173 tests including 17 integration cases. No integrated Pi or household qualification.
+
+Next per the [roadmap](decisions/CHAPTER_ROADMAP.md#chapter-15--physical-integration)
+
+* Persistent containment and indefinite recovery. Terminal source faults
+  currently inhibit input until restart. Verify any reconfiguration on Pi.
+* Connect one OLED worker, including D42 and protected incomplete alerts.
+* Consolidate under load with separate approval for Pi and live equipment.
+  Defer service installation, battery work and optional performance tuning.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

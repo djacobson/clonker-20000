@@ -57,9 +57,36 @@ An unchanged save must leave active work and sessions alone. A changed save must
 **Physical mode (approved design).** The CONFIG/RUN switch controls management
 access. A stable unassigned room inhibits new equipment commands while
 preserving releases and ongoing work. Prefer libgpiod Python v2 subject
-to platform verification. Share acquisition and decoding with the planned
+to platform verification. Share acquisition and decoding with the
 [standalone monitor](../investigations/080_MAPPING.md#standalone-control-monitor).
 Keep simulation independent of hardware dependencies. Direct action tests alone cannot qualify physical gesture timing.
+
+### Physical integration decisions
+
+David and ChatGPT approved the [integration review](../investigations/096_ANATOMY.md).
+
+* Select simulated or physical input explicitly, retaining simulation as
+  the default. In physical operation only the verified switch can request
+  CONFIG. Keep one acquisition owner through graph replacements. Admit
+  only against a settled assigned position. End gesture demand through
+  its original Controls owner independently of gates and publication.
+* Keep one grouped GPIO request for ordering and selector verification.
+  Isolate only demonstrably local faults. Inhibit more widely wherever
+  history or targeting is uncertain. Require indefinite automatic recovery
+  with capped backoff for production. Selective v2 line reconfiguration
+  remains a hypothesis requiring Pi verification.
+* After acquisition loss that compromises selection, require deliberate
+  Custom selection before physical Run. A fresh decoded scroll to a choice
+  suffices, including wrap with one choice. Ordinary imperfect detents
+  alone never set this interlock. Reject Fundamental ID collisions locally.
+* One eventual OLED worker spans graphs. New intent owns ordinary foreground
+  feedback. Associate tickets with their graph and originating room, suppress
+  stale results and never let delayed promotion take focus. Protect the latest
+  incomplete execution or cleanup alert across room and graph changes, with
+  original labels and four seconds from presentation. New important alerts
+  may replace it. Preserve acceptance, uncertainty and skipped counts
+  separately. D42 remains presentation only. Final wording and integrated
+  timing await feedback qualification.
 
 ## 5.1.07 — Dumb Queue
 
