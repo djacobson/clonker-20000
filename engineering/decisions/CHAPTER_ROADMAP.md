@@ -123,22 +123,21 @@ on direct USB power. The [application regression](../../docs/DEVELOPMENT.md#phys
 coverage and gaps. The owner closes the original plan at this coverage.
 No further exploratory rotary campaign or tuning is scheduled.
 
-## Chapter 16 — Production deployment (proposed)
+## Chapter 16 — The Monster Comes Home
 
-1. Define systemd service ownership, device access and lifecycle. Plan
-   automatic startup, bounded restart on failure and deliberate stops.
-   Specify graceful shutdown, outstanding releases and resource cleanup.
-2. Choose private configuration placement, ownership and permissions.
-   Define logging, diagnostic persistence, retention limits and access.
-3. Plan for delayed network readiness, loss and recovery without replaying
-   uncertain commands. Preserve physical CONFIG authority.
-4. Document deployment, verification, rollback and recovery for the
-   application and compatible private configuration. Retain a known-good
-   USB-powered recovery path.
-5. Investigate the battery board and power architecture separately. Review
-   [prior transition evidence](../../docs/PLATFORM.md#l11--power-and-persistence-qualification),
-   supply continuity, Linux shutdown and storage integrity before assuming
-   any Pico-era arrangement can be reused.
+Design for portability. Deploy for the appliance. David selected a
+self-contained /opt/clonker installation with conventional systemd
+integration. Preserve the qualified Chapter 15 application.
 
-Scope only. Service installation, deployment and hardware work await
-separate owner authorization.
+Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
+
+1. 106 — Read-only battery and deployment plan.
+2. 107 — Qualify the assembled battery path and restore supervised
+   charger-free handheld operation on the manual launch.
+3. 108 — Implement the service and private-state installation.
+4. 109 — Verify lifecycle, recovery and rollback on direct USB.
+5. 110 — Consolidate production qualification on battery.
+
+Hardware, implementation, live contact and deployment require separate
+approval. Scope charging continuity, power control, endurance and closeout
+according to remaining needs.

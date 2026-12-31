@@ -36,7 +36,7 @@ Reproduce the Clonker 20000 configuration from a fresh Raspberry Pi OS Lite imag
 - Rollback if needed: `sudo cp -a /etc/fstab.pre-l11 /etc/fstab`, validate, then reboot. Rollback not tested.
 - [x] Retain existing volatile system journal, RAM-backed `/tmp` and `/run`, zram swap, default Linux write-back settings, ext4 ordered data mode, barriers and five-second journal commit interval. No periodic system-wide sync or read-only overlay added.
 
-Application-level durable writes are planned for `clonker/system/storage.py`; implementation and extended power-loss write-integrity testing are deferred. The error policy limits further writes after detected filesystem errors; it does not guarantee power-loss durability.
+[Durable configuration writes](PLATFORM.md#configuration-storage) are implemented. Physical power-loss write integrity remains unqualified. The error policy limits further writes after detected filesystem errors; it does not guarantee power-loss durability.
 
 Unchecked entries are planned or awaiting verification, not applied settings. Retain Cloud-init packages. Never commit credentials, wireless profiles or private network addresses here.
 

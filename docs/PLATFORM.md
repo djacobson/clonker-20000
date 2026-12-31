@@ -161,11 +161,7 @@ Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transm
 
 ## Unexpected power loss
 
-The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W transition tests are recorded in L11 below. Application-level mechanisms remain unimplemented.
-
-- **Durable atomic configuration saves and backup recovery.** Test interruption during each save stage. Check that startup can recover a complete, valid configuration and that acknowledged changes survive restart. Include a damaged primary and a missing or invalid backup.
-- **RAM-based diagnostics and fewer routine storage writes.** Identify frequent writes and measure how much diagnostic evidence would disappear on power loss. Decide what must survive for troubleshooting.
-- **Raspberry Pi read-only or overlay filesystems.** Assess protection of the base system, how configuration and backups would persist, and how maintenance and updates would work. Verify which changes survive reboot.
+The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W transition tests are recorded in L11 below. [Configuration storage](#configuration-storage) and [bounded incident capture](ARCHITECTURE.md#diagnostic-capture-and-retention) are implemented. Physical interruption during writes remains unqualified. See the [proposed appliance and recovery plan](../engineering/investigations/106_HOMECOMING.md).
 
 ## L11 — Power and persistence qualification
 
