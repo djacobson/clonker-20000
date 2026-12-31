@@ -148,6 +148,8 @@ shows identical `clonker/` and `requirements.txt`.
   as expected. Owner confirmed RUN / Den on OLED. Quiet startup not separately reported.
 * **D4 passed (owner report).** One Denon volume detent down, then one
   up restored the original level. Owner described OLED as very responsive.
+* **D5 passed (owner report).** Roku Down moved one position and Up
+  restored the initial selection. Owner again reported very responsive OLED.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
