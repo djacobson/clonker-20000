@@ -4,7 +4,7 @@
 
 [089 / PR #93](investigations/089_LISTENING.md) merged at `cdf7fb2`.
 [Standalone grouped GPIO prototype and owner procedure](investigations/090_RHYTHM.md)
-await review. 65 portable checks passed. No deployment or physical
+await review. 72 portable checks passed. No deployment or physical
 qualification. Verify marked turns and concurrent Up independently before
 drawing conclusions about fast capture. Production and everyday monitor
 unchanged. [085 qualification](investigations/085_SURGERY.md#owner-results)

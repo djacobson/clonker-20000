@@ -7,7 +7,7 @@ from time import monotonic_ns as clock
 from clonker.controls.buttons import BUTTONS
 from clonker.controls.decode import Decoder, INPUTS
 from clonker.controls.gpio import snapshot
-from clonker.controls.selectors import CONFIG, ROOMS, unique_room
+from clonker.controls.selectors import CONFIG, ROOMS, STABLE_NS, unique_room
 from .gpio_lab import PAIRS
 
 MS = 1_000_000
@@ -29,7 +29,10 @@ def record(rows, item):
 class Reader:
     def __init__(self, request, data):
         self.request = request
-        self.data = data
+        self.data = self.outside = data
+        self.wake = asyncio.Event()
+        self.command = None
+        self.run_due = None
         self.lines = dict.fromkeys(INPUTS, 0)
         self.total = self.fence = self.changed = 0
         self.decoder = self.watch = None
@@ -41,10 +44,11 @@ class Reader:
     def due(self):
         if not self.decoder:
             return 0
-        return min((t for t in (self.decoder.deadline, self.watch) if t is not None),
+        return min((t for t in (self.decoder.deadline, self.watch, self.run_due) if t is not None),
                    default=None)
 
     def seed(self, levels, now):
+        self.run_due = None
         self.decoder = d = Decoder(levels, now, self.emit)
         d.selectors.edge(ROOMS[0], levels[ROOMS[0]], now, d.pending)
         self.muted = {p for p in BUTTONS if levels[p]}
@@ -64,7 +68,7 @@ class Reader:
 
     def room(self):
         d = self.decoder
-        if (not d or d.levels[CONFIG] or d.selectors.config
+        if (not d or self.run_due is not None or d.levels[CONFIG] or d.selectors.config
                 or ("room", None) in d.pending or not unique_room(d.levels)):
             return None
         # Only the installed exercise position is authorized.
@@ -95,6 +99,8 @@ class Reader:
             self.cancel()
             if CONFIG in touched:
                 d.selectors.run()
+                # Revoke immediately, but require quiet RUN before rearming.
+                self.run_due = None if levels[CONFIG] else now + STABLE_NS
             for pin in touched & SELECTORS:
                 d.selectors.edge(pin, levels[pin], now, d.pending)
         if veto:
@@ -104,7 +110,12 @@ class Reader:
                 self.muted.discard(pin)
             d.buttons.edge(pin, levels[pin], now, d.pending)
         d.advance(now)
-        self.watch = now + WATCH if any(d.buttons.stable.values()) else None
+        if self.run_due is not None and now >= self.run_due:
+            self.run_due = None
+        if not any(d.buttons.stable.values()):
+            self.watch = None
+        elif self.watch is None or now >= self.watch:
+            self.watch = now + WATCH
 
         for name, pair in PAIRS.items():
             enc = d.encoders[pair]
@@ -140,6 +151,9 @@ class Reader:
                 stats["line_gap"] += 1
                 bad = True
             self.lines[pin] = edge.line_seqno
+            if edge.timestamp_ns < self.data.get("go_ns", 0):
+                stats["before_go"] += 1
+                bad = True
             if not self.fence <= edge.timestamp_ns <= now:
                 stats["timestamp"] += 1
                 bad = True
@@ -204,10 +218,58 @@ class Reader:
                     travel={k: d.encoders[p].travel for k, p in PAIRS.items()},
                     active=[p for p in INPUTS if d.levels[p]], pending=list(d.pending))
 
+    def outside_activity(self):
+        stats = self.outside["stats"]
+        return stats["edges"] + stats["loss"] + stats["overflow"]
+
+    async def boundary(self, action, data=None):
+        """The guide has one outstanding request. Only the owner services it."""
+        future = asyncio.get_running_loop().create_future()
+        self.command = (action, data, future, clock())
+        self.wake.set()
+        return await future
+
+    def service(self):
+        if not self.command:
+            return None
+        action, data, future, requested = self.command
+        now = clock()
+        state = self.state()
+        if action == "arm":
+            quiet = max(requested, self.changed) + 100 * MS
+            limit = requested + 600 * MS
+            if now < min(quiet, limit):
+                return min(quiet, limit)
+            if now < quiet or not state["ready"]:
+                state["ready"] = False
+            elif self.outside_activity() != data["checked_activity"]:
+                state.update(ready=False, unexpected=True)
+            else:
+                # Preserve verified selectors, counters and button inhibition.
+                data["before_seed"] = state
+                for encoder in self.decoder.encoders.values():
+                    encoder.travel = 0
+                self.fence = now
+                self.data = data
+                state = self.state()
+                data["initial"] = state
+        elif action == "finish":
+            if now - self.changed < 100 * MS:
+                state.update(ready=False, reason="not quiet at DONE")
+            self.data["end"] = state
+            self.data["seconds"] = (now - self.data["go_ns"]) / 1e9
+            self.data = self.outside
+        elif action == "route":
+            self.data = data
+        self.command = None
+        if not future.cancelled():
+            future.set_result(state)
+        return None
+
 
 async def acquire_loop(reader):
-    """Only GPIO readiness and pending deadlines wake the acquisition task."""
-    wake = asyncio.Event()
+    """Sole GPIO owner. Combine guide requests with ordinary reader deadlines."""
+    wake = reader.wake
     loop = asyncio.get_running_loop()
     loop.add_reader(reader.request.fd, wake.set)
     try:
@@ -218,8 +280,11 @@ async def acquire_loop(reader):
             failures = 0 if reader.decoder else failures + 1
             if failures >= 4:
                 raise RuntimeError("sustained GPIO backlog")
+            boundary_due = reader.service()
             await asyncio.sleep(0)
             due = reader.due
+            if boundary_due is not None:
+                due = min(due, boundary_due) if due is not None else boundary_due
             timer = None
             if due is not None:
                 timer = loop.call_later(max(0, (due - clock()) / 1e9), wake.set)

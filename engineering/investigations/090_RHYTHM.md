@@ -22,19 +22,24 @@ independent recording if needed to verify the movement before confirmation.
 Type uppercase tokens followed by Return. **No human response deadlines.**
 
 1. **READY** confirms preflight before opening GPIO.
-2. For each numbered exercise **READY** arms after quiet verification.
-   **SKIP** omits it. Realign before READY if prompted. Wait for **GO**.
-3. Perform only the repeated instruction. Rest a second and type **DONE**.
-4. Read signed outputs, phases, residuals, Up and warnings. **CONFIRM**
-   attests the physical movement independently of the display. For
-   nonzero targets then enter the actual signed integer with explicit
-   sign, e.g. **+2**, **-2**, **+24**, **-24**, **+1**, **-1**.
-   Range -99 through +99, zero as **+0**, no leading zeros. Zero-target
-   exercises need no numeric entry. **RETRY** or **SKIP** instead of
-   CONFIRM if movement is uncertain. Never copy a software count as proof.
-5. **ACCEPT** records the confirmed comparison including any failure.
-   **RETRY** preserves the evidence and repeats from step 2. **SKIP**
-   preserves the attempt and advances. Realign between attempts only.
+2. **READY** arms the numbered exercise after quiet verification.
+   **SKIP** omits it. Wait for **GO** and the repeated instruction.
+3. Perform only the requested movement. Rest a second and type **DONE**.
+   Keep all controls still during count entry and result review.
+4. For nonzero targets enter the independently observed signed physical
+   count before seeing decoded counts. Examples include **+2**, **-2**,
+   **+24**, **-24**, **+1**, **-1**. Range -99 through +99 with an
+   explicit sign, zero as **+0**, no leading zeros. If unsure, use
+   **RETRY** or **SKIP** here instead. A missing phase activity warning
+   appears immediately. Exercises 1 and 4 go straight to comparison.
+5. Review signed outputs, phases, residuals, Up and warnings. **ACCEPT**
+   records the result including failures. For zero targets ACCEPT also
+   attests the specified exercise was performed correctly. **RETRY**
+   preserves the evidence and repeats from step 2. **SKIP** preserves
+   the attempt and advances. Realign only when explicitly invited after
+   RETRY or refused arming. The realignment window closes at the next
+   READY or SKIP. Other activity outside GO requires review and can
+   prevent arming. Restore the specified setup and follow the prompt.
 6. **STOP** at any prompt, Ctrl-C or EOF ends early. Wait for the saved
    path. An acquisition exception also leaves a partial report.
 
@@ -93,7 +98,12 @@ Keep it outside Git. Check status, released and any release_error first.
   events each precede a fairness yield. Discard raced snapshots. A
   persistent backlog invalidates the decoder and four failed turns stop
   acquisition. Idle has no periodic wake. Explicit exercise boundaries
-  use bounded quiet checks and reseed from measured AB before GO.
+  go through the same acquisition task. READY requires 100 ms quiet
+  within a 600 ms verification window. The owner clears fractional travel
+  at the observed AB while preserving verified selector and button state.
+  DONE closes the window on the owner's drain and flags less than 100 ms
+  of rest. Late pre-GO timestamps invalidate the attempt. These are
+  software boundaries, subject to scheduling and terminal display delay.
 * Unsigned line counters survive reseeds. Global discontinuities and
   redundant reports count diagnostically. Compare the latest reported
   endpoints with the grouped sample, retry one mismatch. Persistent
@@ -106,17 +116,24 @@ Keep it outside Git. Check status, released and any release_error first.
   Production Buttons and Decoder.advance validate quiet levels after
   30 ms (10 ms navigation release). A 50 ms deadline while stable
   buttons are down detects a lost final release even with no further
-  input. Startup holds stay muted until release. No native hold owner,
+  input. Other samples do not postpone that deadline. The earliest
+  pending timer wins, a watch read leaves ordinary debounce intact and
+  supervision ends at stable release or invalidation. Startup holds stay
+  muted until stable release. No native hold owner,
   promotion, dispatcher or service exists here.
 * Selector activity vetoes the drain, clears travel and cancels live
   pushes against original room tags. Require 50 ms stable one-hot Room 1
   (the probe's only eligible room). Preserve prior assignment through
   ambiguity. CONFIG activity revokes prior privilege and resets gesture
-  progress, verified assertion takes 50 ms. No action while uncertain.
+  progress. Assertion and return to RUN each require 50 ms quiet.
+  The veto covers the entire drain validating the last selector deadline,
+  including overlapping room and CONFIG transitions.
 * Each attempt keeps changed phases (monotonic ns, volume/scroll, AB as
   integer), outputs and anomaly counters. Evidence lists stop at 1024
   entries each and the session at 32 attempts. Outside activity is
-  separate. Report formatting follows release. CPU seconds divided by
+  separate from explicit realignment evidence attached to the preceding
+  attempt. Unexpected outside activity prevents a clean result even if
+  the knobs return to the same phases. Report formatting follows release. CPU seconds divided by
   elapsed seconds gives the fraction of one core including operator wait.
   Peak RSS in KiB covers the process. max_turn_ns includes drain, checks,
   sampling and decoding. Rotary latency_ns measures completing turn start
@@ -143,6 +160,6 @@ including reversal and loss behavior. No polling, threads or driver changes.
 python -m unittest engineering.probes.test_gpio_090 engineering.probes.test_replay_089 engineering.probes.test_gpio_lab engineering.probes.test_gpio_086 engineering.probes.test_controls
 ```
 
-65 tests passed on CPython 3.12.14, including 15 focused tests using
+72 tests passed on CPython 3.12.14, including 22 focused tests using
 synthetic levels and pipe fakes. No Pi binding, physical speed, hardware
 latency, installed performance or deployment verified.

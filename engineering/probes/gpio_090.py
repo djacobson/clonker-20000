@@ -14,7 +14,7 @@ from clonker.controls.buttons import BUTTONS
 from clonker.controls.gpio import acquire
 from .gpio_lab import PAIRS, UP
 from .gpio_lab.session import Terminal
-from .rhythm import MS, Reader, acquire_loop, clock, evidence
+from .rhythm import Reader, acquire_loop, clock, evidence
 
 MARK = ("Align an existing knob landmark with a fixed reference. Watch it leave and "
         "return exactly once at comfortable fast speed. Independently verify clicks.")
@@ -32,13 +32,15 @@ TASKS = [
 ]
 COUNTS = tuple(f"{n:+}" for n in range(-99, 100))
 
+COUNT_OPTIONS = (*COUNTS, "RETRY", "SKIP")
+
 
 def score(a):
     n = a["exercise"]
     expected = a.get("confirmed", a["target"])
     stats = a["stats"]
     issues = []
-    for key in ("line_gap", "timestamp", "overflow", "loss", "diagonal", "selector"):
+    for key in ("before_go", "line_gap", "timestamp", "overflow", "loss", "diagonal", "selector"):
         if stats[key]:
             issues.append(key)
     if not a["end"]["ready"] or any(a["end"]["travel"].values()):
@@ -92,8 +94,8 @@ async def ask(*tokens):
         except Exception as exc:
             result.set_exception(exc)
 
-    print("Type", ("signed clicks (+0 or ±1…99)" if tokens == COUNTS else " / ".join(tokens)),
-          "or STOP. No deadline.", flush=True)
+    options = "signed clicks (+0 or ±1…99) / RETRY / SKIP" if tokens == COUNT_OPTIONS else " / ".join(tokens)
+    print("Type", options, "or STOP. No deadline.", flush=True)
     loop.add_reader(terminal.fd, receive)
     try:
         return await result
@@ -101,78 +103,89 @@ async def ask(*tokens):
         loop.remove_reader(terminal.fd)
 
 
-async def settle(r):
-    await asyncio.sleep(.1)
-    for _ in range(10):
-        r.turn()
-        if r.decoder and clock() - r.changed >= 100*MS:
-            return r.state()
-        await asyncio.sleep(.05)
-    return r.state() | {"ready": False, "reason": "not quiet"}
-
-
 async def guide(r, report, prompt=ask):
-    outside = r.data
+    outside = report["outside"]
+    checked = 0
+    aligning = False
+
+    async def check_outside():
+        nonlocal checked
+        await r.boundary("route", outside)
+        count = r.outside_activity()
+        if count != checked:
+            print("WARNING: unexpected activity outside GO. Run requires review.",
+                  count - checked, "new activity or loss records. Keep controls still.", flush=True)
+            checked = count
+
     for n, (name, goal, task) in enumerate(TASKS, 1):
         while True:
-            print("Set knobs at natural stops before READY. Keep other controls still.")
             label = f"{n}/8 {name} {goal:+} detents (nominal for revolutions). {task}"
             print(label, flush=True)
             choice = await prompt("READY", "SKIP")
+            if aligning:
+                await check_outside()
+                aligning = False
             if choice == "SKIP":
                 report["skipped"].append(n)
                 break
-            state = await settle(r)
-            if not state["ready"]:
-                print("Cannot arm.", state, "Restore Room 1, RUN, release buttons and rest knobs.")
-                continue
-            a = evidence()
-            a.update(exercise=n, target=goal, before_seed=state)
             if len(report["attempts"]) >= 32:
                 raise RuntimeError("attempt limit reached")
+            a = evidence()
+            a.update(exercise=n, target=goal, checked_activity=checked)
             report["attempts"].append(a)
-            r.data = a
-            r.seed(r.decoder.levels, clock())
-            a["initial"] = await settle(r)
-            if (not a["initial"]["ready"] or a["stats"]["edges"]
-                    or any(a["initial"]["travel"].values())):
-                print("Unstable start. Realign knobs at natural stops and retry.")
-                r.data = outside
-                a["decision"] = "unstable"
-                continue
-            start, cpu = clock(), process_time_ns()
-            a["go_ns"] = start
-            print("GO", label, "Pause one second at rest before DONE.", flush=True)
-            await prompt("DONE")
-            a["end"] = await settle(r)
-            a["seconds"] = (clock()-start)/1e9
-            a["cpu_seconds"] = (process_time_ns()-cpu)/1e9
-            r.data = outside
-            score(a)
-            print("Initial", a["initial"], "Final", a["end"])
-            print("Up", [k for k, p, _ in a["outputs"] if p == UP] or "none")
-            print("Volume", a["volume"], "Custom Action", a["scroll"],
-                  "Activity", dict(a["stats"]), "Buttons/other",
-                  [x for x in a["outputs"] if x[0] not in PAIRS], a["issues"], flush=True)
-            print("Confirm independently witnessed movement only. If uncertain use RETRY or SKIP.")
-            choice = await prompt("CONFIRM", "RETRY", "SKIP")
-            if choice == "CONFIRM":
-                a["confirmed"] = int(await prompt(*COUNTS)) if goal else 0
+            state = await r.boundary("arm", a)
+            if not state["ready"]:
+                a.update(decision="unstable", refused=state)
+                await check_outside()
+                print("Cannot arm.", state, "Restore Room 1, RUN and release buttons.")
+                choice = "RETRY"
+            else:
+                cpu = process_time_ns()
+                a["go_ns"] = clock()
+                print("GO", label, "Pause one second at rest before DONE.", flush=True)
+                await prompt("DONE")
+                await r.boundary("finish")
+                a["cpu_seconds"] = (process_time_ns()-cpu)/1e9
+                target = "scroll" if n >= 7 else "volume"
+                if n != 1 and not a["stats"][target]:
+                    print("WARNING: NO TARGET PHASE ACTIVITY")
+                choice = None
+                if goal:
+                    print("Enter independently observed signed clicks. If unsure RETRY or SKIP.")
+                    token = await prompt(*COUNT_OPTIONS)
+                    if token in COUNTS:
+                        a["confirmed"] = int(token)
+                    else:
+                        choice = token
                 issues = score(a)
-                print("Confirmed comparison", a["volume"], a["scroll"], issues or "exact")
-                print("ACCEPT records this result including any failures.")
-                choice = await prompt("ACCEPT", "RETRY", "SKIP")
-            a["decision"] = choice
+                print("Initial", a["initial"], "Final", a["end"])
+                print("Up", [k for k, p, _ in a["outputs"] if p == UP] or "none")
+                print("Physical" if "confirmed" in a else "Target", a.get("confirmed", goal),
+                      "Volume", a["volume"], "Custom Action", a["scroll"],
+                      "Activity", dict(a["stats"]), "Buttons/other",
+                      [x for x in a["outputs"] if x[0] not in PAIRS], issues or "exact")
+                if choice is None:
+                    if not goal:
+                        print("ACCEPT attests you performed the specified exercise correctly.")
+                    print("ACCEPT records any failures. Keep controls still.")
+                    choice = await prompt("ACCEPT", "RETRY", "SKIP")
+                a["decision"] = choice
+                await check_outside()
             if choice == "SKIP":
                 report["skipped"].append(n)
             if choice != "RETRY":
                 break
-            print("Attempt saved. Realign at natural stops now. READY reseeds both knobs.")
+            a["realignment"] = evidence()
+            await r.boundary("route", a["realignment"])
+            aligning = True
+            print("Realignment allowed now until READY or SKIP. Rest knobs at natural stops.")
+    await check_outside()
 
 
 async def session(report, opener=acquire, run=guide):
     print("Confirm production and monitor stopped, direct USB wall power, battery board "
           "disconnected, Room 1, RUN, buttons released and knobs at natural stops.")
+    print("Keep controls still outside GO unless explicitly invited to realign.")
     await ask("READY")
     request = opener()
     try:
@@ -217,7 +230,7 @@ def main(directory=None, run=session):
                                           times[math.ceil(.95*len(times))-1], times[-1]]
         report["result"] = "review"
         outside = report["outside"]["stats"]
-        if (not any(outside[k] for k in ("line_gap", "timestamp", "loss", "overflow"))
+        if (not any(outside[k] for k in ("edges", "line_gap", "timestamp", "loss", "overflow"))
                 and report["status"] == "complete" and not report["skipped"]
                 and report["last"]["ready"] and not any(report["last"]["travel"].values())
                 and all(a.get("decision") == "ACCEPT" and not a["issues"]
