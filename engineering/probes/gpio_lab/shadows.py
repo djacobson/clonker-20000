@@ -117,7 +117,8 @@ class Control:
 class Candidate:
     """Only commit after a drained, bracketed sample. No phase timers."""
 
-    def __init__(self, paired, mixed, emit):
+    def __init__(self, paired, mixed, emit, detent=None):
+        self.detent = detent
         self.paired, self.mixed, self.emit = paired, mixed, emit
         self.d = None
         self.held = set()
@@ -204,10 +205,10 @@ class Candidate:
         for name, pair in PAIRS.items():
             enc = d.encoders[pair]
             states = []
-            for e in edges:
+            for index, e in enumerate(edges):
                 if e.line_offset in pair:
                     d.levels[e.line_offset] = rising(e)
-                    states.append(d.ab(pair))
+                    states.append((d.ab(pair), index))
             if not states:
                 if veto and enc.travel:
                     self.blocked.add(name)
@@ -218,25 +219,29 @@ class Candidate:
                 self.blocked.add(name)
                 self.emit("local", pair[0], "selector or phase order")
             if self.paired:
-                changes = sum(a != b for a, b in zip([enc.state] + states, states))
+                path = [state for state, _ in states]
+                changes = sum(a != b for a, b in zip([enc.state] + path, path))
                 if changes > 1:
                     self.blocked.add(name)
                     self.emit("local", pair[0], "possible skipped states")
                 a, b = pair
-                states = [(levels[a] << 1) | levels[b]]
+                states = [((levels[a] << 1) | levels[b], None)]
             steps = []
-            for state in states:
+            for state, index in states:
                 if enc.state ^ state == 3:
                     self.blocked.add(name)
                     self.emit("local", pair[0], "diagonal")
                 step = enc.sample(state)
                 if step:
-                    steps.append(step)
+                    steps.append((step, index))
             if name in self.blocked:
                 d.encoders[pair] = Encoder(d.ab(pair))
                 if d.ab(pair) == 0:
                     self.blocked.remove(name)
                     self.emit("anchor", pair[0], 0)
             else:
-                for step in steps:
-                    self.emit(name, pair[0], step)
+                for step, index in steps:
+                    if self.detent:
+                        self.detent(name, pair[0], step, index)
+                    else:
+                        self.emit(name, pair[0], step)

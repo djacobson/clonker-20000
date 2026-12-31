@@ -59,11 +59,14 @@ class Stream:
         self.pins = (UP,) if journal.mode == "B" else INPUTS
         self.history = Integrity()
         self.receipt = {}
-        self.last_batch = None
+        self.edge_receipts = []
+        self.drain_start = None
         self.control = Control(self.sink("control"))
         self.control.retry = clock() + (SETTLE if journal.mode == "C" else 5*MS)
-        self.tests = [Candidate(name == "paired", journal.mode == "C", self.sink(name))
-                      for name in ("fifo", "paired")]
+        self.tests = []
+        for name in ("fifo", "paired"):
+            sink = self.sink(name)
+            self.tests.append(Candidate(name == "paired", journal.mode == "C", sink, detent=sink))
         self.changed = self.recovering = clock()
         self.next_check = self.changed + SETTLE
         self.previous = None
@@ -72,16 +75,18 @@ class Stream:
         self.clear()
 
     def sink(self, name):
-        def record(kind, pin, value):
+        def record(kind, pin, value, index=None):
             source = pin
             if kind in ("volume", "scroll", "room"):
                 source = kind
             seen = self.receipt.get(source) if kind not in ("loss", "baseline") else None
-            # FIFO may complete several steps from different reads at once.
-            # Use the end of the validating drain for all rotary comparisons.
-            if kind in PAIRS and name != "control":
-                seen = self.last_batch
-            self.j.add("emit", name, kind, pin, value, seen)
+            if kind in PAIRS:
+                if name == "fifo":
+                    seen = self.edge_receipts[index]
+                elif name == "paired":
+                    seen = self.last_sample
+            self.j.add("emit", name, kind, pin, value, seen,
+                       self.drain_start if kind in PAIRS else None)
         return record
 
     def timeout(self):
@@ -102,7 +107,7 @@ class Stream:
             if not batch:
                 raise RuntimeError("GPIO stream closed")
             self.j.remaining -= len(batch)
-            self.last_batch = now
+            self.edge_receipts.extend([now] * len(batch))
             flags, ambiguous = self.history.check(batch, now)
             self.j.add("batch", now, batch, flags, ambiguous)
             for e in batch:
@@ -124,7 +129,9 @@ class Stream:
         return edges, uncertain, loss
 
     def drain(self):
-        start = clock()
+        if not self.busy:
+            self.drain_start = clock()
+        start = self.drain_start
         edges, uncertain, loss = self.batches()
         before = clock()
         levels = REST.copy()
@@ -144,16 +151,12 @@ class Stream:
             self.busy += 1
             if self.busy >= 8:
                 raise RuntimeError("sustained snapshot races")
-            if not self.pending:
-                self.pending_start = start
             self.pending.extend(edges)
             self.uncertain.update(uncertain)
             self.loss = loss or self.loss
             self.next_check = end
             return
         self.busy = 0
-        if self.pending:
-            start = self.pending_start
         edges = self.pending + edges
         uncertain.update(self.uncertain)
         loss = loss or self.loss
@@ -169,6 +172,7 @@ class Stream:
                 c.apply(edges, levels, end, uncertain)
             if edges:
                 self.j.add("cost", c.paired, clock()-t)
+        self.edge_receipts.clear()
         if edges or timers:
             self.j.add("turn", start, end, len(edges))
         self.next_check = end + 50*MS
@@ -188,6 +192,40 @@ class Stream:
     def clear(self):
         self.pending, self.uncertain, self.loss = [], set(), None
 
+    def boundary(self):
+        """Snapshot before intervention. Only called after uncontested physical rest."""
+        repairs = []
+        for name, shadow in zip(("control", "fifo", "paired"), (self.control, *self.tests)):
+            d = shadow.decoder if shadow is self.control else shadow.d
+            if d is None or self.recovering or self.busy:
+                raise RuntimeError("unresolved recovery at block boundary")
+            state = {
+                "pending": dict(d.pending),
+                "levels": [p for p in INPUTS if d.levels[p] != REST[p]],
+                "pressed": [p for p, active in d.buttons.stable.items() if active],
+                "selectors": (d.selectors.room, d.selectors.config, d.selectors.progress),
+                "encoders": {pair: (enc.state, enc.travel) for pair, enc in d.encoders.items()
+                             if enc.state or enc.travel},
+            }
+            if shadow is not self.control:
+                state.update(blocked=sorted(shadow.blocked), held=sorted(shadow.held),
+                             muted=sorted(shadow.muted))
+            reasons = {key: value for key, value in state.items()
+                       if value and (key != "selectors" or value != (1, False, 0))}
+            self.j.add("state", name, state, reasons)
+            if reasons:
+                repairs.append((name, shadow, reasons))
+        return repairs
+
+    def reanchor(self, repairs, preceding):
+        # Outside the measurement. Never replace Sequence or Integrity.
+        for name, shadow, reasons in repairs:
+            self.j.add("reanchor", preceding, name, reasons, self.last_sample)
+            if shadow is not self.control:
+                shadow.cancel("boundary reanchor")
+            shadow.seed(self.previous, self.last_sample)
+        self.receipt.clear()
+
     def settle(self, terminal, minimum=0):
         start = clock()
         while True:
@@ -202,6 +240,10 @@ class Stream:
                     raise RuntimeError(f"Unexpected BCM {bad}. Restore Room 1, RUN, released, 00. Review before retry.")
                 if not self.recovering and self.control.decoder:
                     self.j.add("rest", self.previous)
+                    repairs = self.boundary()
+                    if self.j.attempt:
+                        return repairs
+                    self.reanchor(repairs, 0)
                     return
             if clock() - start > 5_000*MS:
                 raise RuntimeError("inputs failed to settle")
@@ -235,16 +277,12 @@ class Stream:
                 print("GO", flush=True)
                 result = self.prompt(terminal, "DONE", "REPEAT")
                 # Include a minimum stationary window even on early DONE.
-                self.settle(terminal, max(0, minimum - clock()))
-                for name, c in zip(("fifo", "paired"), self.tests):
-                    j.add("state", name, c.d.selectors.room, c.d.selectors.config,
-                          sorted(c.blocked), sorted(c.held), [e.travel for e in c.d.encoders.values()])
-                d = self.control.decoder
-                j.add("state", "control", d.selectors.room, d.selectors.config, [], [],
-                      [e.travel for e in d.encoders.values()])
+                repairs = self.settle(terminal, max(0, minimum - clock()))
                 j.add("end", process_time_ns())
                 j.blocks[j.attempt][2] = result
+                preceding = j.attempt
                 j.attempt = 0
+                self.reanchor(repairs, preceding)
                 if result == "DONE":
                     break
 

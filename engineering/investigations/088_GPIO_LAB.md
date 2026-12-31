@@ -113,9 +113,30 @@ settling the session stops. Five seconds bounds recovery and rest checks,
 not human responses. These are conservative engineering limits, not proof
 of overflow. The journal budgets 60,000 rows plus edges combined with
 shutdown reserve. Unchanged idle checks without deadlines are elided.
-Exclusive creation prevents overwriting a prior report. Formatting follows
+Reports use exclusive creation with mode 0600 from the first open.
+The same account can retrieve them by SFTP. Existing files stay intact. Formatting follows
 GPIO release. Power loss, a killed process or unwritable storage can still
 prevent saving.
+
+## Block boundaries and review verdicts
+
+After READY and again after DONE or REPEAT, wait for quiet physical rest
+and resolved recovery. Snapshot every shadow’s deadlines, levels, stable
+buttons, simulated holds, inhibited buttons, selector state and gesture
+progress, phase state, partial travel and quarantine. A dirty end state
+counts against that shadow even if the actions look right. Preserve the
+snapshot before cancelling stale demand and seeding only affected shadows
+from the verified sample. These interventions appear outside the attempt
+with the preceding attempt number (zero before measurement), reason and
+fence. Request counters continue through every block and retry.
+
+The summary separates collection status, DONE, REPEAT and incomplete
+attempts from review counts. Only a completed DONE attempt can match.
+The card separates action accuracy from measurement validity and recovery.
+Unexpected stationary reports, late records timestamped before GO or
+no Up report inside the observed rotary span of a concurrent block veto
+all three verdicts. Overlap is a software proxy. A delayed worker may
+stamp earlier activity after GO. No quiet check can exclude that case.
 
 ## Reading the comparison
 
@@ -134,8 +155,13 @@ batch cost, each candidate’s incremental work and complete drain duration.
 These live costs include scheduling and instrumentation. Fixed order
 favors earlier shadows. No uninstrumented counterfactual or offline speed
 is presented as response latency. Kernel-to-receipt excludes prior
-classification and worker delay. Latest relevant receipt is an approximation
-for delayed batches. A complete invisible round trip, legal-looking swapped
+classification and worker delay. For control and FIFO detents the reference is
+receipt of the batch containing the completing transition, even if the
+FIFO verdict waits for later batches or a racing read. Paired timing starts
+at the end of the completing grouped read and excludes acquisition.
+Compare all three using drain start to emission, including work before
+each emission and any preceding retries in that drain. Switch latency
+still uses the latest relevant receipt, approximate for delayed batches. A complete invisible round trip, legal-looking swapped
 phases, exact partial travel, electrical timing, maximum human speed and
 hand-to-command latency cannot be established.
 
@@ -150,8 +176,10 @@ authorized isolated pair comparison only if concurrency warrants it.
 python -m unittest engineering.probes.test_gpio_lab engineering.probes.test_gpio_086 engineering.probes.test_controls
 ```
 
-39 passed on CPython 3.12.14, including 18 laboratory tests. Pipe fakes,
+47 passed on CPython 3.12.14, including 26 laboratory tests. Pipe fakes,
 synthetic edge records and controlled time cover acquisition, equivalence,
 loss, recovery, scoring, terminal input, repeats, cleanup and reports.
+Review regressions cover dirty boundaries, preserved counters, invalid
+attempts, multi-batch attribution across a race and private exclusive files.
 No installed Pi binding, real interrupt, physical control or equipment
 execution was tested.

@@ -309,3 +309,132 @@ class Integrated(unittest.TestCase):
             os.write(pipe.writer, b"DY\n")
             with redirect_stdout(StringIO()):
                 self.assertEqual(s.prompt(term, "READY"), "READY")
+
+
+class Boundaries(unittest.TestCase):
+    def setUp(self):
+        self.j = Journal()
+        self.j.mode = "A"
+        self.s = Stream(None, self.j)
+        self.s.previous = REST.copy()
+        self.s.last_sample = 100
+        self.s.recovering = None
+        for shadow in (self.s.control, *self.s.tests):
+            shadow.seed(REST.copy(), 1)
+        self.j.attempt = 1
+        self.j.blocks[1] = ["A", Block("partial"), "DONE"]
+        self.j.add("GO", 0)
+
+    def finish(self, result="DONE"):
+        repairs = self.s.boundary()
+        self.j.add("end", 1)
+        self.j.blocks[1][2] = result
+        self.j.attempt = 0
+        self.s.reanchor(repairs, 1)
+        return "\n".join(report(self.j, "partial" if result == "incomplete" else "complete"))
+
+    def test_reanchor_preserves_state_evidence_and_counters(self):
+        s = self.s
+        s.history.check([edge()], 100)
+        s.control.seq.accept(edge())
+        s.control.decoder.pending["hold", UP] = 500
+        s.control.decoder.buttons.stable[UP] = True
+        fifo, paired = s.tests
+        fifo.d.encoders[VOLUME].travel = 2
+        fifo.blocked.add("volume")
+        fifo.held.add(UP)
+        paired.d.selectors.room = 2
+        paired.d.selectors.config = True
+        paired.d.pending["room", None] = 500
+        output = self.finish("REPEAT")
+        self.assertIn("attempt 1 REPEAT", output)
+        self.assertIn("boundary intervention after attempt 1", output)
+        for key in ("pending", "held", "blocked", "encoders", "selectors", "pressed"):
+            self.assertIn(key, output)
+        self.assertFalse(s.boundary())
+        self.assertEqual(s.history.lines[UP], 1)
+        self.assertEqual(s.control.seq.lines[UP], 1)
+        self.assertTrue(all(r[1] == 0 for r in self.j.rows if r[3] == "reanchor"))
+
+    def test_recovery_and_unresolved_accepted_attempt(self):
+        self.s.recovering = 1
+        with self.assertRaisesRegex(RuntimeError, "recovery"):
+            self.s.boundary()
+        self.s.recovering = None
+        self.s.tests[0].muted.add(UP)
+        output = self.finish()
+        self.assertIn("fifo REVIEW", output)
+        self.assertIn("paired match", output)
+        self.assertIn("REVIEW attempts [1]", output)
+
+    def test_incomplete_and_repeat_cannot_match(self):
+        for disposition in ("incomplete", "REPEAT"):
+            self.j.blocks[1][2] = disposition
+            output = "\n".join(report(self.j, "partial"))
+            self.assertNotIn(" match ", output)
+            self.assertIn("incomplete measurement", output)
+        output = self.finish("REPEAT")
+        self.assertNotIn(" match ", output)
+        self.assertIn("accuracy=counts/order agree", output)
+
+    def test_late_pre_go_activity_requires_review(self):
+        self.j.add("batch", 100, [edge()], {}, set())
+        output = self.finish()
+        self.assertIn("late pre-GO evidence", output)
+        self.assertNotIn(" match ", output)
+
+    def test_idle_activity_in_summary(self):
+        self.j.blocks[1][1] = next(plan("A"))
+        self.j.add("batch", 100, [edge()], {}, set())
+        output = self.finish()
+        self.assertIn("REVIEW stationary activity", output)
+        self.assertNotIn(" match ", output)
+        self.assertIn("REVIEW attempts [1]", output)
+
+    def test_concurrent_overlap_required_even_with_correct_counts(self):
+        self.j.blocks[1][1] = Block("concurrent", steps=1, taps=1)
+        start = self.j.rows[-1][2]
+        for name in ("control", "fifo", "paired"):
+            for kind, pin, value in [("volume", A, 1), ("press", UP, None), ("release", UP, None)]:
+                self.j.add("emit", name, kind, pin, value, 100, 90)
+        events = [edge(when=start+10, pin=A), edge(when=start+40, pin=B), edge(when=start+100)]
+        self.j.add("batch", start+120, events, {}, set())
+        output = self.finish()
+        self.assertIn("REVIEW concurrency unverified", output)
+        self.assertNotIn(" match ", output)
+        self.assertIn("accuracy=counts/order agree", output)
+        self.assertIn("paired grouped sample end to volume", output)
+        self.assertIn("fifo drain start to volume", output)
+
+    def test_fifo_receipts_survive_snapshot_race_and_later_batch(self):
+        with Request() as r, patch.object(live, "clock", side_effect=range(1000, 2000)):
+            r.levels.update(REST)
+            self.s.r = r
+            r.edges.extend(CYCLE)
+            os.write(r.writer, b"xxxx")
+            with patch.object(r, "wait_edge_events", side_effect=[True, False, True]):
+                self.s.drain()
+            start = self.s.drain_start
+            r.edges.append(edge(5, 1, when=50))
+            r.levels[UP] = True
+            os.write(r.writer, b"x")
+            self.s.drain()
+        first, last = [r[4] for r in self.j.rows if r[3] == "batch"]
+        emission, = [r for r in self.j.rows if r[3:6] == ("emit", "fifo", "volume")]
+        self.assertLess(first, last)
+        self.assertEqual(emission[-2:], (first, start))
+        self.assertGreater(emission[2], last)
+
+    def test_private_exclusive_partial_report(self):
+        with TemporaryDirectory() as folder, redirect_stdout(StringIO()), \
+                patch("engineering.probes.gpio_lab.__main__.datetime") as date:
+            date.now.return_value.strftime.return_value = "fixed"
+            def stop(j):
+                raise KeyboardInterrupt
+
+            self.assertEqual(main(Path(folder), stop), 1)
+            path, = Path(folder).iterdir()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            with self.assertRaises(FileExistsError):
+                main(Path(folder), stop)
+            self.assertIn("partial Ctrl-C", path.read_text())

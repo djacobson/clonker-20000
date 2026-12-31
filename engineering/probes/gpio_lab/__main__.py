@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from pathlib import Path
+import os
 import signal
 
 from .report import report
@@ -15,7 +16,9 @@ def main(directory=None, run=session):
     path = (directory / f"gpio-lab-{stamp}.txt").absolute()
     journal = Journal()
     status = "complete"
-    with path.open("x", encoding="utf8") as output:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf8") as output:
+        os.fchmod(fd, 0o600)
         try:
             run(journal)
         except KeyboardInterrupt:
