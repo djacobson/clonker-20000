@@ -84,6 +84,14 @@ shows identical `clonker/` and `requirements.txt`.
   Same boot as B1. Physical launch published `a2354e43`, activation 1, RUN
   with admin unavailable. OLED showed RUN / Den then blanked. Timing unmeasured.
   No unsolicited POST visible in the responder output.
+* **B2.5a passed, B2.5b paused (owner report and screenshot).** Custom
+  rotation woke the OLED and advanced selection. One Down tap produced one
+  logged POST /keypress/Down and server status 200. Client 9101 reported
+  RemoteProtocolError receiving headers, 20105 UNCERTAIN, OLED UNCERTAIN
+  NAV DOWN. The supplied BaseHTTPRequestHandler lacked protocol_version,
+  defaulting responses to HTTP/1.0. The log shows the request version.
+  [Client](../../clonker/net/http.py#L102) requires HTTP/1.1. Correct only
+  the test peer, then verify a fresh intentional tap. No automatic replay.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
