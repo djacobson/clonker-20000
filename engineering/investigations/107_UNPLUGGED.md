@@ -126,9 +126,14 @@ shows identical `clonker/` and `requirements.txt`.
   boot ID, SSH, uptime under a minute, writable ext4, zero failed units,
   39.2 °C and throttled=0x0. Same Wi-Fi ARP error at +23.664115 s, only
   kernel error shown. Owner confirmed cable insertion
-  left the board off until one deliberate press. Fresh input check pending.
+  left the board off until one deliberate press.
 * **C5.1 passed (owner screenshot).** Cold-boot unprivileged shell in the
   app checkout with only lo, test address 192.0.2.3/32 and no default route.
+* **C5.2–3 passed (owner screenshot and report, December 31, 2026).**
+  HTTP/1.1 HEAD verified. Cold boot identity matched C4. Physical RUN
+  published a2354e43 activation 1. No replay visible. One deliberate Down
+  POST returned 200, OLED showed navigation feedback then blanked normally.
+  Isolated cleanup pending.
 
 Record each authorized step here with date, observer, pass/stop/unverified,
 measurements and omissions. Keep IDs, logs, configuration and captures private.
