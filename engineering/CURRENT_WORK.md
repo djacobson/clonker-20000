@@ -1,24 +1,18 @@
 # Chapter 16 — The Monster Comes Home
 
-[107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) follows
-[106](investigations/106_HOMECOMING.md) and merged #110. David selected
-[HOLD](../docs/HARDWARE.md#dfr0969-supply). A1 inventory confirmed by owner.
-A2 confirmed checkout, pins and visible USB halt cue. A3.1 confirmed button access
-and HOLD. A3.2 visual inspection passed. Single intended feed identified.
-HOLD pads 0.04–0.06 V off, 5.133 V on. USB 5.128 V on. OFF repeated. Retain physical disconnection.
-B1 boot and SSH passed. One early Wi-Fi ARP error, no repeat through 38
-minutes. B2 isolated startup and selection passed. After correcting the HTTP
-responder, one fresh Down tap passed. Five-minute idle observation passed.
-Handheld controls responsive. Same boot, writable root, 39.2 °C. Loaded voltage deferred to avoid moving the pack.
-C1 exit 0. C2 battery halt cue matched USB. C3 physically disconnected.
-C4 new boot ID, SSH and writable root confirmed. Early Wi-Fi error recurred.
-Cable insertion left supply off. One press started Pi. Fresh isolated Down passed.
-C6 exit 0, peer stopped, normal network restored. Gate C complete.
-Gate D approved with four LEDs. Private 287adc27 found. D2 safeguards
-confirmed. Live RUN confirmed on console. OLED and Denon volume confirmed. Roku taps passed. Den LG Picture Cycle passed. Diagnostic capture reported.
-One brief RUN / Den while scrolling, cause unknown. No further live exercise.
-D8 exit 0, D9 health passed. GPIO retries recovered. Halt and isolate. No deployment authorized.
-See the [sequence](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+[107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) completed
+the supervised charger-free couch trial. David verified Denon volume,
+Roku taps, LG Picture Cycle and diagnostic capture after a battery cold
+restart. Final halt and physical isolation confirmed. Keep the
+[HOLD operating limits](../docs/HARDWARE.md#dfr0969-supply) and manual
+launch. No endurance, loaded voltage or button-only isolation claim.
+
+One brief RUN / Den during faster turns remains unexplained. GPIO
+retries recovered. An early Wi-Fi ARP error appeared once on each boot
+with SSH working. Preserve private captures for correlation if needed.
+No application changes. [106](investigations/106_HOMECOMING.md) outlines
+the next [service work](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+Further live tests, implementation and deployment need separate approval.
 
 ## Chapter 15 complete — The Monster Graduates
 
@@ -34,7 +28,7 @@ Keep the [physical integration decisions](decisions/APPLICATION_ARCHITECTURE.md#
 and qualified defaults. Occasional Custom Action selection inaccuracies
 remain accepted. See [prior Pi rounds](investigations/102_REFLEXES.md)
 and [GPIO disposition](investigations/103_FAST_LANE.md#gpio-disposition).
-The live pass is bounded. Long-term reliability and battery behavior remain open.
+The live pass is bounded. Long-term reliability and battery endurance remain open.
 
 ## Chapter 13 — Giving the Monster a Black Box
 

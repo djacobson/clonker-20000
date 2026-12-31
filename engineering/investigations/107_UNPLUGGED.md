@@ -1,10 +1,26 @@
 # 107 — The Monster Unplugged
 
-## Results to date
+## Disposition — December 31, 2026
+
+David completed gates A–D for supervised, charger-free handheld use on
+HOLD with the Chapter 15 manual launch. The Pi is halted and physically
+disconnected. See [operating limits](../../docs/HARDWARE.md#dfr0969-supply).
+No application change, installation or deployment. No runtime estimate.
+
+**Measurement limits.** USB ON was sampled at the board. OFF readings were
+on the 5 V pads only. Physical unplugging established isolation. Cable
+rating, individual cell voltages, loaded Pi voltage and transient margin
+were not measured or independently verified. Four LEDs indicate reserve
+only. The two uptime samples describe separate boots.
+
+## Owner-assisted results
 
 Main `933544a` includes #110. Git comparison against
 [105’s qualified revision](105_GRADUATES.md#qualified-production-application)
 shows identical `clonker/` and `requirements.txt`.
+
+
+### Recovery and board checks
 
 * **A1 passed (owner report).** Recovery image, restore tools, spare media,
   private backup including keys and USB supply available. No restore attempted.
@@ -22,7 +38,7 @@ shows identical `clonker/` and `requirements.txt`.
   `sudo poweroff`, Termius disconnected promptly. Green ACT flashed 9–10
   times then stayed dark for at least 30 seconds with USB still attached.
   Use that full sequence as the halt cue independent of SSH. One observation,
-  case open. Electrical isolation and battery operation remain unverified.
+  case open.
 * **A3.1 access confirmed (owner observation).** Button reachable with case
   unzipped and board installed. Selector already on HOLD. Bottom plate
   visible, material uncertain. No output measurement reported.
@@ -33,8 +49,7 @@ shows identical `clonker/` and `requirements.txt`.
   similarity and charge level remain unverified.
 * **A3.3 owner report.** Intended sole feed is DFR0969 USB-A to Pi Micro USB
   PWR IN via the former Pico cable. Other USB port empty, no other known
-  feed. L11 USB meter and digital multimeter available. Cable rating, safe
-  measurement access and electrical isolation remain unverified.
+  feed. L11 USB meter and digital multimeter available.
 * **A4.1 visual identification (owner photo and report).** Upper 5 V row
   has repeated minus and plus pairs. Lower row is 3V3. USB meter loses
   its display without bus power. Pad switching relative to USB and actual
@@ -59,6 +74,9 @@ shows identical `clonker/` and `requirements.txt`.
 * **A final preparation (owner confirmed all six).** Probes and inline meter
   removed, board remounted in HOLD, charger and direct USB disconnected,
   cable ready with adequate clearance and no strain.
+
+### Assembled battery operation
+
 * **B1.1–2 passed (owner authorized and confirmed).** Assembled Pi booted
   on HOLD without charger or inline meter. Termius connected. Start on
   insertion versus button press unspecified.
@@ -112,6 +130,9 @@ shows identical `clonker/` and `requirements.txt`.
 * **B2.12 deferred.** Access would involve moving the installed pack while
   powered. Gate B passed within observed limits. Cable drop and transient
   margin remain unknown. Owner approved Gate C only.
+
+### Shutdown and restart
+
 * **C1 passed (owner screenshots, December 31, 2026).** Two Down POSTs
   with HTTP 200 in the corrected run. Application logged shutdown and
   exited 0. Responder terminated. No matches from pgrep for clonker.main
@@ -136,6 +157,9 @@ shows identical `clonker/` and `requirements.txt`.
 * **C6 passed (owner screenshot, December 31, 2026).** Shutdown logged,
   exit 0, peer terminated, isolated shell exited, wlan0 up. No application
   or GPIO/I²C users reported. Gate C complete using physical isolation.
+
+### Supervised household use
+
 * **Gate D approved** by owner with four battery LEDs indicated. Scope is
   the supervised Den exercise and diagnostic check.
 * **D1 owner confirmed** offline search of Chapter 15 session copies found
@@ -168,13 +192,15 @@ shows identical `clonker/` and `requirements.txt`.
   earlier Wi-Fi kernel error. Event 20123 shows short GPIO retries (queue
   still ready and snapshot race) and verification after about 83–90 ms.
   Room reselection could explain the transient heading. No timing correlation
-  established. Final Linux halt and physical isolation pending.
+  established.
+* **D10 passed (owner confirmed all five steps).** After Linux poweroff,
+  ACT flashed 9–10 times then stayed dark for 30 seconds. Double press
+  extinguished the board LEDs. Owner disconnected the USB-A supply.
 
-Record each authorized step here with date, observer, pass/stop/unverified,
-measurements and omissions. Keep IDs, logs, configuration and captures private.
-Record boot ID comparison and configuration match without publishing secrets.
+## Qualification procedure
 
-## Proposed procedure
+Keep raw IDs, logs, configuration and captures private. The results above
+identify where direct measurements were unavailable.
 
 Present one step at a time. Obtain explicit approval before each hardware
 change or test, including shutdown and restart. Before launch repeat the
@@ -220,12 +246,13 @@ on isolated direct USB or inspect suspect media offline. No charger cycling.
    From measured off, short press once. Record actual DC voltage and polarity
    at cable output. Press twice within one second and verify sustained 0 V
    with an independently powered meter. LEDs or a blank tester cannot prove
-   isolation. Resolve failures before B.
+   isolation. Where a safe USB OFF reading is unavailable, record that
+   limitation and use physical disconnection for isolation.
 
 ### B — Assembled battery, isolated destinations only
 
 After approval confirm halt, USB absent, charger absent and output off.
-Connect PWR IN, short press once and SSH in. On this and each later boot
+Connect PWR IN. Check for startup before pressing once if still off. SSH in. On this and each later boot
 record `cat /proc/sys/kernel/random/boot_id`, inspect `findmnt -no FSTYPE,OPTIONS /`
 (ext4, rw), `systemctl --failed` and `sudo journalctl -k -b` for resets,
 MMC, I/O, ext4, voltage and thermal issues. Recheck after load. A quiet
@@ -263,9 +290,9 @@ requires breaking power, plan a separate approved shutdown first.
    once. Require exit 0, shell prompt, process absent, listener and devices
    released per [104 exit](104_STRIDE.md#evidence-and-exit). Request
    `sudo poweroff`. Wait for the complete A halt cue. Only then double
-   press within one second. Verify sustained 0 V at the Pi supply. Retain
-   physical disconnection as fallback. Investigate any failure before restart.
-2. From verified off, short press once. Repeat B boot checks, require a
+   press within one second. Physically unplug the sole USB feed.
+   Only claim button isolation if directly verified at the Pi. Investigate any failure before restart.
+2. Reconnect, observe for 10 seconds and press once only if still off. Repeat B boot checks, require a
    different boot ID and repeat isolated launch with the same reviewed
    configuration. Verify revision, no replay or startup command and one
    fresh Down tap only on request. Exit cleanly as above, keeping Linux
