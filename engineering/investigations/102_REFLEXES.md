@@ -137,6 +137,8 @@ No deployment, Pi access, bus change or live equipment contact in 102.
 
 ## One optional comparison session after owner approval
 
+Completed. See [103 results and disposition](103_FAST_LANE.md). Historical procedure follows.
+
 Use [100 preflight and stop rules](100_WAKES.md#termius-after-separate-approval)
 on the approved clean revision, USB wall power, battery disconnected,
 exclusive panel, 100 kHz, full diagnostics, isolated loopback, RUN 1.
