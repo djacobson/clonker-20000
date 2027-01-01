@@ -1,6 +1,8 @@
 # Appliance installation and Assignment 109
 
-**Pending owner approval and Pi qualification.** Use Bash and stop at
+[Direct USB lifecycle qualification](../engineering/investigations/109_MOVES_IN.md)
+completed on the Pi Zero 2 W with isolated peers. Battery service operation
+remains pending. Use Bash and stop at
 any unexpected result. All prompts below are untimed, in command order.
 No application confirmation tokens or deadlines. RUN can send immediately.
 

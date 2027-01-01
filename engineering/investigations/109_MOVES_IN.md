@@ -1,6 +1,14 @@
 # 109 — The Monster Moves In
 
-## Direct USB qualification in progress
+## Disposition — January 1, 2027
+
+The Pi Zero 2 W completed direct USB lifecycle qualification with isolated
+destinations. Installed release `ba36572bf82b912f9c5b711000fb15a4905e651f`
+is **stopped and disabled** with disposable configuration. The independent
+development launcher remains available. Battery service qualification
+and any live configuration migration require separate approval.
+
+## Initial installation — December 31, 2026
 
 David's Termius screenshots and OLED observations, December 31, 2026.
 Pi Zero 2 W, direct USB procedure with DFRobot disconnected. No household
@@ -104,9 +112,9 @@ convey that status. No persistent interlock is proposed. Follow the
   expected bytes, both 0600, no .bak.old. Stop command returned 0 in
   0.618 s. Process exited 42, unit failed and disabled, zero restarts
   after 12 s. No application, hardware users or listener shown.
-  Inspection required before restart. Ordinary crash recovery still pending.
+  E0 records the inspection before restart. F1 covers ordinary crashes.
 
-## Cloud validation of proposed correction
+## Cloud validation of the correction
 
 Python 3.12.14, 224 tests passed using local fixtures and loopback.
 
@@ -122,6 +130,9 @@ temporary copy with only the executable path changed to Cloud Python.
 See D4–D6 above for subsequent Pi evidence.
 
 ## Automatic startup and recovery — January 1, 2027
+
+David confirmed direct USB as the sole supply with DFRobot disconnected
+for the resumed tests, and holding Down as directed through E3, E4 and F1.
 
 * **E0–E2.** On return to wall USB, no disabled-service startup shown.
   Primary and backup passed the D6 hash and isolation checks. Ordinary
@@ -150,4 +161,36 @@ See D4–D6 above for subsequent Pi evidence.
   Restored exact primary and backup bytes, service ownership and 0600,
   removed the trial .bak.old. Recovered 2c0244ef activation 1 in RUN.
   Zero unexpected peer commands. Ordinary stop succeeded, exit 0,
-  production inactive and disabled. Temporary observer remains enabled.
+  production inactive and disabled. Observer retained for G3.
+
+## Rollback, manual recovery and cleanup — January 1, 2027
+
+* **G1–G2.** Encrypted snapshot round trip and both retained archive
+  comparisons against Git exports passed. With production inactive and
+  disabled throughout, rolled back to 267cd0c and reinstalled ba36572.
+  Both venv checks passed. The exit exclusion was empty on rollback
+  and 42 after restoration, matching the installed application each time.
+  Private tree comparisons and modes passed throughout. Both revisions
+  validated primary 2c0244ef and backup fc81a517. No protection exceptions
+  reported. Neither release was started during this maintenance exercise.
+* **G3.** Clean independent checkout at
+  `6247e44fa06775024002cb5558f167fcb650726e` and its own venv passed
+  dependency and launch checks. Physical RUN used a separate verified
+  copy of 2c0244ef with six loopback endpoints and no admin options.
+  Quiet activation 1, exactly one deliberate POST /keypress/Down, then
+  SIGTERM shutdown and exit 0. No live configuration was used.
+* **G4.** Temporary observer stopped, disabled and removed. Production
+  inactive/dead, disabled, zero restarts, on-failure policy excluding 42.
+  Production settings and data still matched the pre-rollback snapshot.
+  No GPIO or I²C users, application processes, listeners on 8060 or 9090,
+  or failed units were reported. Development checkout remained clean.
+
+## Limits
+
+The observer recorded Roku HTTP requests. The boot ordering included
+that observer. No induced Wi-Fi delay, physical media interruption or
+battery service run was performed. No populated incident directory was
+shown in Pi inventories, so retention of populated slots rests on the
+disposable filesystem test. The earlier transient heading during rapid
+Custom Action selection remains unexplained and separate from the
+verified RUN room presentation.

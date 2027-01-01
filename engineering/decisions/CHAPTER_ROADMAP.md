@@ -135,8 +135,9 @@ Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
 2. [107 — The Monster Unplugged](../investigations/107_UNPLUGGED.md) —
    completed supervised charger-free handheld operation on HOLD using
    manual launch and physical disconnection after halt.
-3. [108 — The Monster Gets a Home](../../docs/APPLIANCE.md) — service and private-state tooling implemented, pending Pi qualification.
-4. 109 — Verify lifecycle, recovery and rollback on direct USB.
+3. [108 — The Monster Gets a Home](../../docs/APPLIANCE.md) — service and private-state tooling implemented.
+4. [109 — The Monster Moves In](../investigations/109_MOVES_IN.md) —
+   completed direct USB lifecycle, recovery and rollback qualification with isolated peers.
 5. 110 — Consolidate production qualification on battery.
 
 Hardware, implementation, live contact and deployment require separate

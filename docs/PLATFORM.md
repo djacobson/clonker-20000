@@ -161,7 +161,7 @@ Wi-Fi/SSH operational. Reported link rates 6.5 Mbps receive and 72.2 Mbps transm
 
 ## Unexpected power loss
 
-The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W transition tests are recorded in L11 below. [Configuration storage](#configuration-storage) and [bounded incident capture](ARCHITECTURE.md#diagnostic-capture-and-retention) are implemented. Physical interruption during writes remains unqualified. See the [proposed appliance and recovery plan](../engineering/investigations/106_HOMECOMING.md).
+The [original remote’s charging transition](HARDWARE.md) makes abrupt power loss a platform risk even if normal shutdown works. The Zero 2 W transition tests are recorded in L11 below. [Configuration storage](#configuration-storage) and [bounded incident capture](ARCHITECTURE.md#diagnostic-capture-and-retention) are implemented. Physical interruption during writes remains unqualified. See the [appliance installation and recovery procedure](APPLIANCE.md).
 
 ## L11 — Power and persistence qualification
 
