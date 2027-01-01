@@ -4,6 +4,75 @@
 #118 (41a7fc6) restored by owner. No evidence warrants replacing either
 encoder or changing the kernel. Next test is lab only.
 
+## Deterministic Termius replay
+
+**Leave production running.** Paste this single block on clonker-pizero.
+No prompts, deadlines or gestures. It uses the development venv, a
+temporary source tree and a new log. It never opens a chip, starts the
+application, sends commands or changes the checkout or service.
+
+```bash
+(
+  set -eo pipefail
+  cd ~/clonker-20000/app
+  git fetch origin assignment-115
+  rev=$(git rev-parse FETCH_HEAD)
+  lab=$(mktemp -d)
+  log=$(mktemp "$HOME/replay-115-XXXXXX")
+  echo "Keep $log"
+  git archive "$rev" clonker engineering/probes | tar -xC "$lab"
+  cd "$lab"
+  {
+    echo "Assignment 115 $rev"
+    nice -n 10 ~/clonker-20000/venv/bin/python -Bu -m engineering.probes.gpio_lab.replay
+  } 2>&1 | tee "$log"
+)
+```
+
+Return the short output including the host and revision. Expect three
+baseline losses and three verified rescues **per pin**, then controls and
+PASS. Keep any UNEXPECTED result or traceback. No additional physical run.
+
+[Replay](../probes/gpio_lab/replay.py) supplies the [test pattern](../probes/test_twitch.py)
+through the listener's opener. A private pipe supplies the fd and wake()
+starts each burst after the real RUN guard. Readiness, batch sizes,
+edge levels and snapshots are scripted. Run 1 uses the observed sizes,
+run 4 uses representative single reads. Both arms receive the same
+synthetic one-edge quiet tail. No artificial clock advance or test delay
+in timed trials. Only the separate negative and decoder controls use
+mock clocks. No GPIO syscalls, electrical transitions or IRQ timing are
+being measured.
+
+* Attempt runs from the first burst turn through the failed continuation
+  to the loss callback or recheck decision. Loss-to-RUN includes the
+  production retry and stability timers. Baseline consumes the tail
+  during recovery with a new decoder.
+* Yield+check runs from that decision through the extra asyncio yield,
+  validation and sample completion. Total includes the original attempt.
+  Age ends at the verifying snapshot. These real monotonic intervals
+  include Python simulation, tracing and scheduler effects. No fixed
+  speedup is implied. The replay checks retry order, mask, A/B, zero
+  travel, decoder identity, eligible RUN, event count and silent outputs.
+* Controls cover a still-busy queue, race, gap, mismatch, CONFIG, room,
+  push, held debounced BCM 27, expired age and insufficient budget.
+  **Active Shift remains excluded.** A pass cannot establish that the
+  intermittent Shift symptom is fixed.
+
+One archive smoke run, x86-64 cloud host, Python 3.12.14, three trials
+each. All six baselines lost globally. All six rechecks reached the same
+veto, reset the pair and avoided global loss. Controls passed.
+
+| Script | Baseline loss-to-RUN ms | Yield+check ms | Total to verified ms | Events |
+|---|---:|---:|---:|---:|
+| Volume A | 80.889–81.475 | 0.050–0.077 | 0.142–0.178 | 13/256 |
+| Custom B | 80.794–80.919 | 0.051–0.069 | 0.123–0.177 | 6/256 |
+
+**Pi replay pending.** Review its worst age and any fallback before
+considering a production design. Even a clean Pi replay only tests the
+chosen tail. Actual queue quietness, timing under application load and
+lost detents remain unresolved. Keep the single recheck experimental.
+Independent queues would be a larger design decision.
+
 ## Owner evidence from clonker-pizero
 
 | Run | Pass setting | Rotary edges | Global inhibitions |
@@ -17,7 +86,7 @@ encoder or changing the kernel. Next test is lab only.
 No reported per-line gaps. Manual gestures varied. Neither five-pass
 run exceeded three passes, so neither exercised the extra allowance.
 Changing passes also scales the event budget. No rate comparison.
-The five original `~/twitch-*` files remain on the Pi. Analysis uses
+All eight original `~/twitch-*` files remain on the Pi. Analysis uses
 the owner's summaries. The earlier eight production inhibitions in
 ~59 seconds remain unattributed.
 
@@ -41,6 +110,44 @@ clonker-svc could import but couldn't open the chip. The unit supplies
 supplementary groups. Service and development lab worked. No permission
 changes or inventory rerun needed.
 
+### Second physical session at b954b30
+
+Four passes plus ordinary continuation, recheck enabled. All three logs
+ended **not exercised**, with zero losses and zero reported line gaps.
+
+| Run | Volume | Custom | Total | Ordinary pressure | Continuations |
+|---|---:|---:|---:|---|---:|
+| 6 | 452 | 461 | 913 | at most three passes | 0 |
+| 7 | 555 | 1049 | 1604 | three four-pass turns | 1 |
+| 8 | 0 | 2236 | 2236 | two four-pass turns | 0 |
+| Total | 1007 | 3746 | 4753 | | 1 |
+
+The continuation in run 7 succeeded without the experimental path.
+These runs provide no evidence that recheck prevented any loss.
+
+Minimum timestamp differences in ns for consecutive same-direction
+reports were as follows. These are kernel event timestamps delivered
+to userspace, neither measured contact intervals nor Python read times.
+
+| Run | Volume A | Volume B | Custom A | Custom B |
+|---|---:|---:|---:|---:|
+| 6 | 2344 | 2605 | 1562 | 4427 |
+| 7 | 572 | 677 | 1875 | 468 |
+| 8 | — | — | 209 | 52 |
+
+**Instrumentation review, 4b9be55 to b954b30.** The same request,
+zero-time polls, batch size, snapshots, prediction copy and retry order
+remain. With recheck enabled, an extra wrapper tracks turn start and
+iterates each batch for edge age and count before Reader processes it.
+This adds Python calls and arithmetic before the next poll or snapshot.
+After each turn the trace retains the last edge object per line and
+compares directions, updating counts and minimum deltas on repeats.
+That adds dictionary operations and temporary integers before yielding.
+Extra time could group more edges into one read or expose another race.
+No added wait, yield or recheck ran in these three sessions. Manual
+motion and scheduling varied too. Scripted readiness fixes the outcome
+and cannot attribute the change in physical incidence to tracing.
+
 ### Why directions can repeat
 
 In the Raspberry Pi 6.18 branch (reference source, exact running build
@@ -62,11 +169,11 @@ same-direction reports with adjacent sequence numbers and minimum signed
 timestamp delta separately from gaps. Negative deltas deserve inspection.
 Continuous numbering cannot exclude transitions missed before numbering.
 
-## Next experiment — one bounded recheck
+## One bounded recheck
 
 [Recheck](../probes/gpio_lab/recheck.py) intercepts the actual production
-pass-limit invalidation on the lab reader instance only. Baseline
-`catch_twitch` remains available. Use `--recheck` for this round.
+pass-limit invalidation on the lab reader instance only. The replay
+compares both modes automatically.
 
 1. Only after the ordinary continuation fails from readiness or a race
    on one rotary phase in eligible RUN. Reject a pending deadline, live
@@ -108,67 +215,6 @@ pair could rejoin from a verified A/B without repeating room stability.
 Changing the 30 ms retry alone leaves the 50 ms selector guard and lost
 gesture. Neither interval was shortened. No guarantee of uninterrupted
 navigation or Volume under sustained shared pressure.
-
-## Short Termius round
-
-Use tmux. No typed confirmations or response deadlines. **GO** means
-begin. **VERIFIED** means stop turning and tap Up once, then release
-to finish. **STOP** means hands off and wait for exit. On loss the
-probe watches RUN for up to one second. **Ctrl-C** finishes at any time.
-Keep power stable, let saves and actions finish, close other monitors.
-Room 1, RUN, buttons released.
-
-Fetch only the experiment into a temporary directory. Leave the development
-checkout and deployed release untouched. Run blocks individually.
-
-```bash
-cd ~/clonker-20000/app &&
-git fetch origin assignment-115 &&
-lab=$(mktemp -d) &&
-git archive FETCH_HEAD clonker engineering/probes | tar -xC "$lab" &&
-cd "$lab" &&
-~/clonker-20000/venv/bin/python -Bm engineering.probes.gpio_lab.twitch --help
-```
-
-After successful help output, stop production. Require inactive, success
-and exit 0. On failure use [inspection](../../docs/APPLIANCE.md#process-recovery-and-inspection).
-
-```bash
-sudo systemctl stop clonker.service &&
-systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus
-```
-
-```bash
-catch_twitch() {
-  [ "$(systemctl is-active clonker.service)" = inactive ] || return 1
-  log=$(mktemp "$HOME/twitch-XXXXXX") || return 1
-  echo "$log"
-  ~/clonker-20000/venv/bin/python -Bu -m engineering.probes.gpio_lab.twitch "$@" | tee -i "$log"
-}
-catch_twitch --recheck
-```
-
-Turn Volume a few clicks each way and ease around a partial detent.
-If still quiet, do the same on Custom. No simultaneous holds. Stop
-after one short round. No GO or busy GPIO means inspect and never force
-ownership. Keep the file and share the gesture and `cat "$log"`.
-Look for baseline exhausted, verification delay, oldest age, travel and
-one Up press/release, or the fallback cause and RUN time. “Not exercised”
-is inconclusive. Do not keep hunting. A manual Up tap checks service
-after verification only.
-
-After probe exit release all controls, return to RUN and restore immediately.
-
-```bash
-cd ~/clonker-20000/app
-sudo systemctl start clonker.service
-sleep 5
-systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts
-```
-
-Require active/running, enabled, success, zero restarts and normal room
-display. Inspect unexpected results. On disconnect reattach tmux and
-finish the probe before starting the unit. No enablement change needed.
 
 ## What to look for
 

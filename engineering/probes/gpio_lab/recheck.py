@@ -71,6 +71,7 @@ class Recheck:
     def commit(self, levels, touched, now):
         if self.started is not None and not self.trace.loss:
             age = now - self.oldest
+            self.age = age
             if (not self.eligible() or age > MAX_AGE_NS
                     or not touched <= {*self.pair, UP}):
                 self.result = 'baseline exhausted, global fallback (age or scope)'
@@ -87,4 +88,5 @@ class Recheck:
             self.reader.invalidate, self.reader.sample = self.invalidate, self.sample
         self.sample(levels, touched, now)
         if self.verified:
+            self.completed = monotonic_ns()
             print('VERIFIED — stop turning, tap Up once or Ctrl-C.')

@@ -149,9 +149,9 @@ class Trace:
             print(' deferred' if deferred else ' end', travel, evidence or '')
 
 
-async def capture(trace):
+async def capture(trace, opener=gpio.acquire):
     task = asyncio.create_task(gpio.listen(
-        trace.emit, lambda levels: None, attach=trace.attach, observe=trace.observe))
+        trace.emit, lambda levels: None, opener=opener, attach=trace.attach, observe=trace.observe))
     done = asyncio.create_task(trace.stop.wait())
     try:
         await asyncio.wait((task, done), return_when=asyncio.FIRST_COMPLETED)

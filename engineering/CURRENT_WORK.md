@@ -3,8 +3,10 @@
 David confirmed #118 (41a7fc6) deployed, service operational and all
 seven Shift exercises passed. [115 findings and next lab](investigations/115_TWITCH.md)
 record two physical pass limits, Volume A and Custom B, with no reported
-line gaps. Production restored. One bounded recheck tested on synthetic
-tails only. Physical comparison pending. No production changes authorized.
+line gaps. Production restored. Runs 6–8 never reached recheck in
+4,753 edges. [Deterministic replay](investigations/115_TWITCH.md#deterministic-termius-replay)
+passed on x86-64 with synthetic tails. Pi execution pending. Leave the
+service running. Active Shift remains excluded. No production changes authorized.
 
 ## Chapter 16 complete — The Monster Comes Home
 

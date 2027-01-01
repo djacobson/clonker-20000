@@ -201,12 +201,19 @@ class RecheckTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_declines_live_gesture_and_budget(self):
         for live in (True, False):
-            r = self.setup_reader(5, VOLUME_A if live else [(48, 'busy')] * 5)
+            r = self.setup_reader(5, [] if live else [(48, 'busy')] * 5)
             if live:
-                r.live.add(27)
+                self.source.add([27])
+                r.turn()
+                self.now += 31_000_000
+                r.turn()
+                self.assertEqual(r.live, {27})
+                for count, race in VOLUME_A:
+                    self.source.add([5] * count, race)
             r.turn()
             r.turn()
             self.assertTrue(self.trace.loss)
+            self.assertIsNone(self.trace.check.started)
             self.assertIsNone(r.deferred)
             self.assertFalse(r.live)
 
