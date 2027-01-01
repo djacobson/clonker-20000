@@ -235,6 +235,34 @@ class Dispatch(unittest.IsolatedAsyncioTestCase):
         await self.drain()
         self.assertTrue(self.io.calls[-1].direction)
 
+    async def test_local_prediction_with_outstanding_work(self):
+        d = self.start()
+        d.submit(POWER)
+        self.assertIs(d.correct_toggle(POWER), False)
+        self.assertIs(d.correct_toggle(MUTE), False)
+        self.assertEqual(d.status()["outstanding"], 1)
+        self.assertFalse(self.io.calls)
+        await self.drain()
+        self.assertIs(self.io.calls[0].direction, False)
+
+        d.select("room-2")
+        self.assertIs(d.correct_toggle(MUTE), False)
+        d.select("room-1")
+        ticket = d.submit(MUTE)
+        gate = self.io.gates[ticket] = asyncio.Event()
+        self.assertEqual((await self.next_call()).action_id, POWER)
+        self.assertIs((await self.next_call()).direction, False)
+        self.assertIs(d.correct_toggle(MUTE), True)
+        self.assertIs(d.correct_toggle(MUTE), False)
+        gate.set()
+        await self.drain()
+        # Acceptance still advances from the dispatched OFF branch.
+        self.assertIs(d.correct_toggle(MUTE), False)
+        d.submit(VOLUME)
+        d.submit(MUTE)
+        await self.drain()
+        self.assertEqual([op.direction for op in self.io.calls], [False, False, None, True])
+
     async def test_unmute_orders_across_groups(self):
         self.io.group = lambda op: op.action_id
         d = self.start()

@@ -299,6 +299,20 @@ class Dispatcher:
     def release_exclusion(self):
         self._excluded = None
 
+    def correct_toggle(self, name):
+        """Flip local prediction immediately, independent of outstanding work."""
+        room = self.room
+        toggle = room.actions.get(name)
+        if not isinstance(toggle, Toggle) or not toggle.configured:
+            emit(events.LOCAL_CORRECTION, self.room_id(room), name, "unavailable", None, None)
+            return None
+
+        _, previous = self._branch(room, name, toggle)
+        direction = not previous
+        self._history[id(room), toggle.on_command.device.id, name] = direction
+        emit(events.LOCAL_CORRECTION, self.room_id(room), name, "applied", previous, direction)
+        return direction
+
     def _branch(self, room, name, toggle):
         # v5 gives both branches one target. Preparation shares the Device.
         direction = self._history.get((id(room), toggle.on_command.device.id, name), True)

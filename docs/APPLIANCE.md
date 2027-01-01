@@ -17,6 +17,29 @@
    capture and download `clonker-capture.txt` privately. Return to RUN.
    Preserve needed incidents and volatile journal evidence before shutdown.
 
+### Physical Shift
+
+In RUN, turn the Custom Action knob to select. Press and release it to
+run the selection once on release. Holding alone has no time limit and
+shows no Shift message.
+
+If the remote predicts the wrong direction, hold the Custom Action knob
+down and press Power or the volume knob (Mute). Read **Next Pwr: OFF**
+or **Next Mute: ON**, for example, under the room name. This flips only
+Clonker’s prediction for the next command. It sends nothing and cannot
+tell you the equipment’s actual state. An unavailable toggle stays idle.
+No recipe selection is needed.
+
+Tap either target again during the same hold to flip it again. Holding a
+target does not repeat. Other controls still work immediately, including
+both knobs and navigation. Using another control consumes the recipe
+press, so releasing the knob afterward runs nothing. Start fresh after a
+room or mode change or input interruption.
+
+Clonker does not check pending commands. Work already queued may use or
+change the prediction. Successful volume adjustment can reset the next
+Mute to ON. Correct again if needed.
+
 ### Interim charging and automatic restart
 
 David accepted this procedure for the assembled production appliance on
