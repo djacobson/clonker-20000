@@ -1,0 +1,10 @@
+// Installed separately by an administrator. Fail closed on older polkit.
+polkit.addRule(function(action, subject) {
+    if (subject.user === "clonker-svc" &&
+        subject.system_unit === "clonker.service" &&
+        subject.no_new_privileges === true &&
+        (action.id === "org.freedesktop.login1.power-off" ||
+         action.id === "org.freedesktop.login1.power-off-multiple-sessions")) {
+        return polkit.Result.YES;
+    }
+});

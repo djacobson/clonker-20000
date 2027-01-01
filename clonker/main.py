@@ -150,6 +150,7 @@ class Requests:
         self.reports = None
         self.conflict = self.retiring = self.inspection_required = False
         self.feedback = Feedback() if physical else None
+        self.poweroff = None
         self.physical = None
         if physical:
             from clonker.controls.physical import Physical, gpio
@@ -195,6 +196,8 @@ class Requests:
             self.accepting = False
             self.invalidated = True
             self.wake.set()
+            if self.poweroff:
+                self.poweroff.cancel()
             if self.physical:
                 self.physical.pause()
                 if self.physical.task:
@@ -525,8 +528,12 @@ async def run(path, requests, factory=None):
     try:
         status = await _run(path, requests, factory)
     finally:
-        if requests.feedback:
-            await requests.feedback.stop()
+        try:
+            if requests.poweroff:
+                await requests.poweroff.join()
+        finally:
+            if requests.feedback:
+                await requests.feedback.stop()
     return EXIT_INSPECT if requests.inspection_required else status
 
 
@@ -681,6 +688,9 @@ def main():
     try:
         try:
             requests = Requests(settings.mode or RUN, physical=settings.input == "physical")
+            if requests.physical and settings.config == Path("/opt/clonker/data/config.json"):
+                from clonker.power import PowerOff
+                requests.poweroff = PowerOff(requests)
             status = asyncio.run(_serve(settings.config, requests, lan))
         finally:
             console, diagnostics.console = diagnostics.console, None

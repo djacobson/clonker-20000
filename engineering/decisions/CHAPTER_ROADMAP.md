@@ -140,6 +140,8 @@ Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
    completed direct USB lifecycle, recovery and rollback qualification with isolated peers.
 5. [110 — Production handheld qualification](../investigations/110_COMES_HOME.md) accepted by David for charger-free HOLD operation.
 
+6. [111 — Lightweight maintenance and CONFIG shutdown](../investigations/111_TRICKS.md) in review. Pi maintenance passed. Revised policy demonstrated halt and cold start. David accepted the interim HOLD charging procedure.
+
 Hardware, implementation, live contact and deployment require separate
 approval. Scope charging continuity, power control, endurance and closeout
 according to remaining needs.

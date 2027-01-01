@@ -16,20 +16,48 @@
    open the Pi's private HTTP address on port 9090, choose Diagnostics,
    capture and download `clonker-capture.txt` privately. Return to RUN.
    Preserve needed incidents and volatile journal evidence before shutdown.
-4. **Shut down.** Release controls and let actions and saves finish.
-   Run `sudo systemctl stop clonker.service`, then
-   `systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus`.
-   Require inactive, success and 0. On failure follow inspection below.
-   Otherwise run `sudo poweroff`. Watch for **9–10 green ACT flashes
-   followed by at least 30 seconds dark**. If uncertain keep power stable
-   and recover console access. SSH loss alone cannot confirm halt.
-5. **Disconnect and charge.** After confirmed halt double-press the
-   board button within one second. Check for darkness on both boards
-   for 30 seconds, then physically unplug the USB-A feed at the board.
-   Keep the Pi disconnected before charger insertion, throughout charging
-   and through charger removal. Removal can reboot a connected Pi.
-   Verify charger absent and board output off before repeating step 1.
-   See [HOLD limits](HARDWARE.md#dfr0969-supply).
+
+### Interim charging and automatic restart
+
+David accepted this procedure for the assembled production appliance on
+HOLD with the revised poweroff policy. **Never unplug the charger while
+Linux is running or halt is uncertain.** Charger removal can interrupt
+power even in HOLD.
+
+1. With Clonker operating normally on battery, connect the charger.
+   Confirm operation continues. Stop on a reset or unexpected behavior.
+2. When ready to disconnect, finish saves and commands in all sessions.
+   Preserve needed evidence. Select room 1, enter physical CONFIG and
+   settle at **2–3–2–3–2–3 within ten seconds**. Release the controls.
+   Expect **REQUESTING OFF**. Termius may remain connected.
+3. Watch the Pi’s green ACT LED. Require **9–10 flashes followed by at
+   least 30 seconds of continuous darkness**. Neither the OLED announcement,
+   a dark screen nor SSH loss confirms halt. On failure or doubt, leave
+   the charger connected and follow [shutdown recovery](#handshake-shutdown).
+4. After confirmed halt, return to RUN, select the intended room and
+   remove the charger once. Leave HOLD selected and the board button
+   untouched. Allow up to 90 seconds for automatic startup. Check the room
+   above RUN and normal remote operation.
+5. If the Pi remains off with no sign of startup, leave the charger absent.
+   Double-press OFF within one second, confirm both boards stay dark for
+   30 seconds and isolate the Pi at the USB-A feed. Follow the cold start
+   in step 1 of everyday operation. If boot began but failed or its state
+   is unclear, keep power stable and inspect instead of cycling power.
+
+### Controlled SSH shutdown and disconnected charging
+
+Release controls and let actions and saves finish. Run
+`sudo systemctl stop clonker.service`, then
+`systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus`.
+Require inactive, success and 0. On failure follow inspection below.
+Otherwise run `sudo poweroff` and require the full ACT sequence above.
+If already charging, use [charger-connected recovery](#recovery-with-the-charger-already-connected).
+
+For disconnected charging with the charger initially absent, after
+confirmed halt double-press OFF within one second. Check both boards
+stay dark for 30 seconds, then unplug the USB-A feed at the board.
+Keep the Pi isolated through charger insertion, charging and removal.
+Verify charger absent and output off before reconnecting.
 
 **INSPECT or unexpected failure:** Release controls, secure equipment with
 independent remotes, and run `sudo systemctl disable --now clonker.service`
@@ -37,6 +65,206 @@ if accessible. Keep power stable. Preserve evidence and follow
 [inspection](#process-recovery-and-inspection) before any start or reboot.
 After unexpected power loss inspect suspect media offline if automatic
 startup could bypass inspection. Never replay an uncertain command.
+
+### Recovery with the charger already connected
+
+Leave the charger connected during controlled SSH shutdown. Require clean
+service exit and the full ACT sequence above. If either is uncertain,
+maintain stable power and recover access.
+
+1. After confirmed halt, leave the charger connected and open the case
+   slightly to unplug the Pi’s USB-A feed at the DFRobot.
+2. With the Pi physically isolated, remove the charger.
+3. Double-press OFF within one second and verify the board is off before
+   reconnecting the Pi. Resume at step 1 of everyday operation when ready.
+
+## Handshake shutdown
+
+Use the [accepted procedure](#interim-charging-and-automatic-restart).
+The service can shut down Linux even with another user logged in.
+The DFRobot can continue supplying power after Linux halts.
+
+On **SHUTDOWN FAILED**, **OFF UNCONFIRMED** or uncertain halt, keep power
+stable, leave the charger as found and recover console access. Do not
+repeat the gesture. Check service state, journal, logind sessions,
+inhibitors and polkit. A timeout can leave the request outcome unknown.
+Use [inspection](#process-recovery-and-inspection). If Linux is still up
+and stable, use the controlled SSH stop and check above. The gesture can request
+shutdown once per process. A restart never replays it. Existing inspection
+rules still apply, including before any intentional restart or reboot.
+
+## Routine application maintenance
+
+Use stable power with reserve, a current encrypted backup and one
+administrator. Keep the independent development checkout on its own branch.
+Confirm no unresolved inspection or failure. Use Bash in Termius. Run one
+block at a time and stop on errors. Save these blocks as separate Termius
+snippets in one Bash session. Keep stop, replacement and startup separate. The SHA prompt is untimed. Use only
+reviewed, trusted Git content. The archive header alone cannot establish
+authenticity. Fetch an approved object only if missing locally.
+
+~~~bash
+base=/opt/clonker
+admin=$base/deployment
+appliance() { sudo /usr/bin/python3 -I "$admin/appliance.py" "$@"; }
+clonker_release() {
+    cd ~/clonker-20000/app || return
+    umask 077
+    read -r -p 'Approved full commit: ' rev &&
+    [[ $rev =~ ^[0-9a-f]{40}$ ]] &&
+    git show -s --format='%H %s' "$rev" &&
+    work=$(mktemp -d) &&
+    git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment &&
+    git get-tar-commit-id < "$work/app.tar" &&
+    old=$(sudo cat "$admin/revision") &&
+    printf 'Installed %s\n' "$old"
+}
+clonker_release
+~~~
+
+Check the new ID twice and retain the old full ID outside this session.
+For the first upgrade complete the separate administrative step below.
+The following checks leave the running service in place.
+
+~~~bash
+appliance verify "$old" &&
+appliance prepare "$rev" --archive "$work/app.tar"
+~~~
+
+Once prepared, release controls and let saves settle. Preserve needed
+evidence. Confirm active, healthy service and no INSPECT **before** stopping.
+
+~~~bash
+sudo systemctl disable --now clonker.service &&
+systemctl show clonker.service -p ActiveState -p UnitFileState -p Result -p ExecMainStatus &&
+sudo journalctl -b -u clonker.service -n 15 --no-pager
+~~~
+
+Require inactive, disabled, success and 0. Check the journal for clean
+retirement. On any doubt leave disabled for inspection. Then run
+
+~~~bash
+appliance update "$rev"
+~~~
+
+Update compares both exchanged trees before publishing the revision.
+Only after success and explicit approval, select RUN with controls released.
+The first verification below rechecks the stopped installation and clean
+service state before enablement. Leave disabled on any inspection concern.
+
+~~~bash
+appliance verify "$rev" &&
+sudo systemctl enable clonker.service &&
+sudo systemctl start clonker.service &&
+systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts &&
+appliance verify "$rev"
+~~~
+
+Check active/running/enabled/success, expected household revision in the
+journal, room above RUN and normal control. Verify after startup also
+checks both poweroff actions against the actual running service PIDFD.
+
+**Rollback.** Read the full ID with `sudo cat "$admin/previous"` and
+confirm it against the approved old ID. While running use
+`appliance prepare "$old"` with the retained archive. Repeat the clean
+stop gate, run `appliance rollback "$old"`.
+Use `"$old"` in both verification commands in the explicit startup block. Reapplication uses the
+same procedure with the newer ID. No package downloads or private-state
+restores are involved. The qualified ba36572 release has the old novelty
+gesture. Its rollback leaves the separately installed policy in place.
+
+**Interruption.** Leave disabled. If `deployment/pending` exists, the
+revision file alone is inconclusive. Read the old and target IDs there,
+inspect storage and both trees, then use `appliance recover "$rev"` with
+the approved target. It validates both archives and trees and completes
+the pending exchange or just its records. After reboot only this pending
+operation may reuse prior authorization evidence for an unchanged rule.
+Recheck authorization at startup. Without pending, verify the recorded
+revision before resuming. Never hand-edit a revision or start on mismatch.
+
+**Full installation.** If requirements, Python, service or deployment
+layout change, stop and review the new requirements. Resolve any inspection
+or pending transaction first. Use [maintenance](#maintenance) and
+[install or upgrade](#install-or-upgrade) with approved tools and wheel
+access. Review any separate privileges. Full rollback rebuilds the venv.
+Never restore stale private state just to change code.
+
+### Separate administrator preparation
+
+Requires separate approval. No change to the existing unit, sudoers or
+service groups. Before installing either file, verify the approved Git
+revision and review the diff. Check the target has polkit with system_unit
+and no_new_privileges support, PIDFD support, systemd-logind and the fixed
+/usr/bin/busctl executable. Check for existing local grants or conflicting
+rules. Stop on conflicts. On the review machine run
+`node engineering/probes/policy_111.js` at the exact approved revision
+for syntax and allow/deny cases. Node is not needed on the Pi.
+
+~~~bash
+command -v busctl pkaction
+/usr/bin/busctl --system introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager
+pkaction --action-id org.freedesktop.login1.power-off --verbose
+pkaction --action-id org.freedesktop.login1.power-off-multiple-sessions --verbose
+systemctl show clonker.service -p NoNewPrivileges -p User -p MainPID
+sudo systemd-analyze verify /etc/systemd/system/clonker.service
+git show "$rev:deployment/appliance.py" > "$work/appliance.py"
+git show "$rev:deployment/49-clonker.rules" > "$work/49-clonker.rules"
+python3 -I -m py_compile "$work/appliance.py"
+git hash-object "$work/appliance.py" "$work/49-clonker.rules"
+git rev-parse "$rev:deployment/appliance.py" "$rev:deployment/49-clonker.rules"
+~~~
+
+Require identical corresponding IDs, PowerOff with boolean input, the
+dedicated identity, NoNewPrivileges=yes and a healthy unit. Preserve the
+old tool and any prior rule in a root-only backup. For the transition
+from ec54ba1, verify both installed files against that exact revision
+before replacing either. Stop on any other existing policy. With separate
+administrative approval, install the reviewed files while the original
+service is still active. Do not stage policy backups in the rules directory.
+
+~~~bash
+rules=/etc/polkit-1/rules.d
+file=49-clonker.rules
+backup=$(sudo mktemp -d "$admin/policy.XXXXXXXX")
+sudo cp -p "$admin/appliance.py" "$backup/"
+# For the ec54ba1 transition only
+prior=ec54ba1ac184f6e4c1f4669beb48c039a73f2cf4
+git show "$prior:deployment/appliance.py" > "$work/old.py"
+git show "$prior:deployment/$file" > "$work/old.rules"
+sudo cmp "$work/old.py" "$admin/appliance.py"
+sudo cmp "$work/old.rules" "$rules/$file"
+sudo cp -p "$rules/$file" "$backup/"
+# Install after all comparisons succeed
+sudo install -o root -g root -m 0700 "$work/appliance.py" "$backup/new"
+sudo mv -T "$backup/new" "$admin/appliance.py"
+pending=$(sudo mktemp "$rules/.clonker.XXXXXXXX")
+sudo install -o root -g root -m 0644 "$work/$file" "$pending"
+sudo mv -T "$pending" "$rules/$file"
+sudo cmp "$work/$file" "$rules/$file"
+sudo journalctl -b -u polkit.service -n 15
+~~~
+
+The updater recognizes the exact ec54ba1 archive by revision and prior
+tool and rule hashes. It still requires the new policy on disk and both
+live grants before replacement. A compatible application rollback leaves
+the new rule and administrator tool installed. Restore the prior pair
+only by separate administrative decision with a matching application.
+
+Check for successful reload without rule errors. Run prepare while the
+qualified service is still active. The administrator sends the running
+service PIDFD and UID to polkit CheckAuthorization via busctl. It requires
+a positive response without a challenge for both
+`org.freedesktop.login1.power-off` and
+`org.freedesktop.login1.power-off-multiple-sessions`, then checks the PID
+again. No shutdown is requested. Stop if either check fails.
+
+On this dedicated appliance, a Termius login should not prevent a
+deliberate shutdown. Only clonker-svc in clonker.service with
+NoNewPrivileges=yes receives these grants. Any compromised process in
+that boundary can also end all users’ sessions with loss of unsaved work.
+The rule grants no reboot, inhibitor override or other action.
+Actual logind decisions may still deny a request. A full first installation
+needs this policy separately and a live verification before gesture use.
 
 ## Installation and isolated USB qualification
 

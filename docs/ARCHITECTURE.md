@@ -30,8 +30,18 @@ releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
 In physical mode the switch controls CONFIG/RUN. The
 [D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-prints a playful message in the monitor. In production it posts DAVID SENT ME
-after the final verified room update. Diagnostic capture and downloads stay independent.
+remains informational in the monitor and development sessions. With the
+physical appliance configuration at /opt/clonker/data/config.json the final
+verified room update triggers [one poweroff request](APPLIANCE.md#handshake-shutdown).
+The task allows OLED rendering before it calls logind with fixed arguments
+and no authentication prompt. Systemd sends SIGTERM. Ordinary shutdown
+cancels the task and joins it before retiring the display. Killing the
+local client cannot recall a request that logind already received. No
+request state persists across processes. On failure the journal includes
+the busctl exit status or local error and at most 256 bytes of single-line
+stderr. The OLED retains concise status only. See the
+[poweroff permissions](APPLIANCE.md#separate-administrator-preparation).
+Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`
