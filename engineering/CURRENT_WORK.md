@@ -1,26 +1,29 @@
-# Chapter 16 — The Monster Comes Home
+# Chapter 17 — The Monster Has a Twitch
 
-## 113 — The Monster Tidies Up
+Assignment 114 is next. The Bourns encoder investigation has not started.
 
-Chapter 16 remains open for review and David’s approval. The last
-documented appliance revision is b9d4b09. The proposed update includes
-the 112 editor link and the global CONFIG correction. No engine, unit,
-policy or dependency change. [Install the driver once](../docs/APPLIANCE.md#one-time-termius-setup).
-After approval run the snippet once, confirm SUCCESS, check CONFIG alone
-before and after changing assigned rooms, then room above RUN. Record
-acceptance and reconcile DE-002 and chapter closure only on David’s report.
-Chapter 17 — The Monster Has a Twitch begins with 114 (Bourns investigation).
+## Chapter 16 complete — The Monster Comes Home
 
-## 112 — The Monster’s Cookbook
+### 113 — The Monster Tidies Up
+
+David deployed **`92b50cbe05db9affa3a54d07e830f36e27c5a694`** from
+[PR #117](https://github.com/djacobson/clonker-20000/pull/117) and confirmed
+all five acceptance checks. After one-time setup, one execution of the
+[Termius snippet](../docs/APPLIANCE.md#routine-use) reported SUCCESS.
+CONFIG appeared alone and stayed global across assigned room changes.
+Returning to RUN restored the room heading above RUN. The release includes
+the 112 editor link. No further appliance deployment is needed for closeout.
+
+### 112 — The Monster’s Cookbook
 
 Merged #116 at 1f28ee9. [Recipe publication succeeded](https://github.com/djacobson/clonker-20000/actions/runs/53183253655).
 [DE-006](DEFERRED_ENHANCEMENTS.md#de-006--clonker-20000-recipe-website)
-tracks separate owner verification. No evidence here of an appliance deployment in 112.
+tracks separate owner verification of the recipe site.
 
-## 111 — Maintenance and handshake
+### 111 — Maintenance and handshake
 
 PR #115 merged at e473e8c. [111 maintenance and handshake](investigations/111_TRICKS.md)
-is deployed at b9d4b09. Maintenance passed. With the revised two-action
+was deployed at b9d4b09. Maintenance passed. With the revised two-action
 rule, David confirmed handshake halt with Termius connected and automatic
 cold start after charger removal. Boot health checks passed. The shutdown
 transcript was lost. David confirmed normal operation through insertion,
