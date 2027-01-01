@@ -37,7 +37,7 @@ Keep SSH and ample reserve. Never run to protection cutoff. For production use t
 [service shutdown procedure](APPLIANCE.md#everyday-handheld-operation).
 For manual foreground operation use Ctrl-C and confirm exit 0 and process exit.
 Use SSH for the qualified release. The
-[handshake](APPLIANCE.md#handshake-shutdown) awaits separate Pi qualification.
+[handshake](APPLIANCE.md#handshake-shutdown) produced an ACT-confirmed halt in one Pi exercise.
 Neither method proves Linux halt by OLED darkness. Require the observed 9–10 green ACT flashes
 then 30 seconds dark. If uncertain, maintain stable power and recover access.
 On battery alone, after halt double-press OFF and unplug the sole USB-A

@@ -3,7 +3,7 @@
 ## Review baseline
 
 PR #114 merged at 2751d5a. Its source matches the [installed
-ba36572](110_COMES_HOME.md). Production now runs ec54ba1. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
+ba36572](110_COMES_HOME.md). Production now runs b9d4b09. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
 Keep the independent development checkout and venv separate.
 
 ## Maintenance decisions
@@ -100,7 +100,7 @@ David authorized one exercise. The Termius capture on January 1 at
 11:52:15. At 11:52:21 the journal recorded "Poweroff request: SHUTDOWN
 FAILED". The same PID was subsequently active with zero restarts.
 The only listed inhibitor delayed sleep. The handshake did not halt Linux.
-Charger removal with the Pi attached and automatic cold start remain untested.
+That attempt ended before charger removal with the Pi attached.
 
 The requested live journal follower kept an SSH login open. The session
 list showed a user login for UID 1000 and a separate manager entry.
@@ -128,25 +128,41 @@ the same protected service. A live SSH observer must be able to follow
 shutdown. Ending other sessions can lose unsaved work. No inhibitor
 override or reboot grant. Check both actions on one PIDFD and record
 authorization only after both pass. Preserve the completed maintenance
-qualification. The policy and administrator tool require installation
-approval before a single compatible update from ec54ba1.
+qualification. David authorized separate policy and tool installation, one
+update and one focused exercise with Termius connected.
 
 Focused Cloud validation passed 23 tests in engineering.probes.test_111
 and the offline Node rule probe. An isolated bus confirmed both actions
 with the same live PIDFD, UID and zero interaction flags. The prior
 191-test run below applies to ec54ba1.
 
-Pending owner authorization, perform one exercise on HOLD with reserve
-and an active Termius journal follower. Compare boot IDs across insertion,
-observe CONFIG and the gesture, preserve clean service exit evidence
-and require 9–10 ACT flashes then 30 seconds dark before charger removal.
-Stop on any uncertainty, reset, electrical issue, failed cleanup or health
-error. Use [recovery](../../docs/APPLIANCE.md#recovery-with-the-charger-already-connected)
-on failure with charger attached. After confirmed halt and removal, observe
-cold startup. If still off, isolate after board OFF and follow the normal
-charger-free start. Verify fresh boot, filesystem and service health,
-household activation, OLED and representative operation. Keep disconnected
-charging pending success and David’s acceptance.
+## Revised policy and cold start on the Pi
+
+David's January 1 Termius captures show that both prior and replacement
+administrative file hashes matched. The original pair was backed up.
+Both live grants passed. Preparation took 11 s with the service running.
+After a clean stop, the lightweight update to b9d4b09 took 11 s.
+The 39 s maintenance interval included operator review. Private state
+and venv identities matched. Verification passed after enable and start.
+No repeat rollback exercise.
+
+David confirmed REQUESTING OFF with the charger and Termius connected,
+then 9–10 ACT flashes and at least 30 seconds dark. Termius closed the
+window, so individual service cleanup events and the final exit code
+cannot be verified from that shutdown. Removing the charger after halt
+produced an automatic cold start without using the board button.
+
+The 12:26:34 sample showed a new boot ID (fac29fb0 to 6f197129 prefixes),
+PID 615, active/running/enabled, success, zero restarts and
+NoNewPrivileges=yes. Production marker b9d4b09, household revision
+287adc27 and activation 1 matched. Root was ext4 read-write. No units
+failed and no filesystem error appeared in the kernel error sample.
+Only the previously recorded Wi-Fi ARP error appeared. No offline
+filesystem check was performed.
+
+Confirm insertion behavior and post-boot remote use with David before
+accepting the interim procedure. One observed start cannot establish
+transient margins, endurance or reliable future starts.
 
 ## Cloud qualification
 

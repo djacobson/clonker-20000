@@ -1,14 +1,10 @@
 # Chapter 16 — The Monster Comes Home
 
 PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TRICKS.md)
-is deployed at ec54ba1. Lightweight update, rollback, reapplication
-and normal use passed. The handshake logged SHUTDOWN FAILED with SSH
-active. Transition qualification stopped. David completed
-[recovery](../docs/APPLIANCE.md#recovery-with-the-charger-already-connected)
-with the Pi isolated before charger removal. David approved a second
-poweroff action for multiple sessions with unchanged subject restrictions.
-Revised tool and policy installation, application update and one active
-Termius exercise remain pending. Keep SSH shutdown and disconnected charging.
+is deployed at b9d4b09. Maintenance passed. With the revised two-action
+rule, David confirmed handshake halt with Termius connected and automatic
+cold start after charger removal. Boot health checks passed. The shutdown
+transcript was lost. Keep disconnected charging pending owner acceptance.
 
 [110 production session](investigations/110_COMES_HOME.md) follows
 [109 USB lifecycle qualification](investigations/109_MOVES_IN.md).

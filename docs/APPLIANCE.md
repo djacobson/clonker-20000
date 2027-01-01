@@ -54,12 +54,10 @@ This recovery does not change the disconnected charging procedure.
 
 ## Handshake shutdown
 
-**Unqualified. Use the SSH procedure above.** The
-[Pi attempt](../engineering/investigations/111_TRICKS.md) failed with
-a live SSH login. Even one login by a different user can require a
-separate logind permission. The revised rule covers that case and
-awaits installation and a focused test with Termius connected. Finish
-or save work in every session before requesting shutdown.
+**Pending owner acceptance.** Keep the everyday procedure above.
+The [revised policy exercise](../engineering/investigations/111_TRICKS.md#revised-policy-and-cold-start-on-the-pi)
+demonstrated halt with Termius connected and automatic startup after
+charger removal. Finish or save work in every session before shutdown.
 
 For a separately authorized qualification only, wait
 for commands and saves to finish. Preserve needed evidence first. Select
