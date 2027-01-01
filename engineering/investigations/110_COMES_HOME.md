@@ -36,6 +36,12 @@ No failed units. David completed Den and Sunroom testing, rated operation
 very good and reported recovery from two anomalies. David confirmed repeated Picture and Denon Audio cycles in both rooms.
 The earlier transient room heading remains a separate observation.
 
+David confirmed HOLD, four indicators after a full charge the previous
+evening and a room heading above RUN on automatic startup. He found
+volume in both rooms as responsive as on the Pico and rated the Custom
+Action knob and visual selection feedback highly. This is an owner
+assessment. Four indicators do not establish remaining operating time.
+
 ## Private capture review
 
 The manual CONFIG capture covered 193 requests and 193 completed, accepted
