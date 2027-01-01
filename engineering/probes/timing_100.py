@@ -67,7 +67,7 @@ class Timing:
         def measure(reader):
             reason = turn(reader)
             if reader.deferred is not None:
-                _, cause = reader.deferred
+                cause = reader.deferred.reason
                 self.window.counts["yield " + cause] += 1
             return reason
 

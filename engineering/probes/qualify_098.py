@@ -391,14 +391,25 @@ class Continuation(PipeFixture):
         self.assertTrue(self.input.interlocked)
         self.assertFalse(self.requests)
 
-    async def test_one_yield_only(self):
+    async def test_one_yield_only_with_live_shift(self):
         await self.boot()
+        self.button(27, True)
         self.burst([1]*6)
         self.tick()
         self.assertEqual(self.reader.turn(), "queue still ready")
         self.assertIsNone(self.reader.deferred)
         self.assertIsNone(self.input.room)
         self.assertEqual(len(self.pipe.edges), 1)
+        self.assertIsNone(self.input.pending_run)
+        self.tick()
+        self.tick(50)
+        self.button(27, False)
+        self.assertFalse(self.graph.dispatcher.status()["peak_outstanding"])
+        self.assertIsNone(self.input.pending_run)
+        self.button(27, True)
+        self.assertTrue(self.input.pending_run)
+        self.button(27, False)
+        self.assertFalse(self.graph.dispatcher.status()["peak_outstanding"])
 
     async def test_room_travel_during_yield_cancels_owner(self):
         await self.boot()
