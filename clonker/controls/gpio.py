@@ -253,6 +253,9 @@ class Reader:
     def defer_rotary(self, work):
         """Only the failed ordinary continuation can reserve the last read."""
         now = clock()
+        # A burst on one encoder phase can exhaust the passes with plenty
+        # of event budget left. Only that narrow case gets one last read.
+        # The other phase may arrive during the yield.
         if len(work.touched) == 1:
             pin = next(iter(work.touched))
             if pin in VOLUME or pin in CUSTOM:
@@ -291,6 +294,9 @@ class Reader:
         if veto := self.rotary_veto(work, verified):
             return self.failed_rotary(work, veto)
 
+        # The final levels establish the current phase. They cannot tell
+        # us the travel. Clear it to avoid a phantom step.
+        # Custom needs a fresh selection before Run can use it again.
         a, b = work.pair
         enc = self.decoder.encoders[work.pair]
         enc.state, enc.travel = levels[a] << 1 | levels[b], 0
@@ -336,6 +342,8 @@ class Reader:
                         touched.add(pin)
                         reports += pin in SELECTORS
                         timestamp = edge.timestamp_ns
+                        # Batches can arrive out of timestamp order. The oldest edge
+                        # sets the age limit across both yields.
                         if timestamp < oldest:
                             oldest = timestamp
                         # Request-wide numbering is irregular on this platform.
@@ -379,6 +387,8 @@ class Reader:
                         self.predicted[pin] = levels[pin]
             if raced:
                 if self.decoder:
+                    # Keep every difference. A switch can move and return
+                    # before the final snapshot, hiding activity outside the pair.
                     if changes is None:
                         changes = set()
                     for pin in INPUTS:
@@ -413,6 +423,8 @@ class Reader:
                 final = resume and resume.started is not None
                 if final:
                     resume.remaining, resume.oldest = remaining, oldest
+                # Even a successful recovery costs extra passes. Count it before
+                # committing so repeated rescues cannot hide sustained pressure.
                 if policy.crowded(now):
                     if final:
                         resume.outcome("failed", clock(), "pressure")

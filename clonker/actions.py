@@ -244,6 +244,8 @@ class Dispatcher:
         total = len(action.steps) if isinstance(action, CustomAction) else 1
         ticket = Ticket(invocation, self.graph, self.revision, self.room_id(room),
                         action_id, total, source)
+        # Capture the immutable room and action together. Looking up the ID
+        # again after a room change could redirect a queued recipe.
         work = _Work(room, action_id, action, due, ticket, promotion=source == "promotion")
         if self._closed:
             self._decision(invocation, "closed", total)
@@ -502,6 +504,8 @@ class Dispatcher:
             reason = "cleanup_failed"
         elif reason is None:
             reason = work.stop_reason or ("completed" if accepted == ticket.total else "cancelled")
+        # An interrupted step may already have reached the device. Only
+        # the untouched suffix belongs in the unattempted count.
         remaining = ticket.total - accepted - (interrupted is not None)
         abandoned = (reason == "cancelled" and not work.stop_reason and not self._closed
                      and isinstance(work.action, CustomAction) and accepted < ticket.total)

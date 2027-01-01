@@ -26,6 +26,8 @@ class Panel:
 
         image = render(frame)
         pixels = image.tobytes()
+        # On the Pi the I²C transfer dominated frame time. Different
+        # messages can render identically, so compare the actual pixels.
         if pixels != self.last:
             self.device.display(image)
             self.last = pixels

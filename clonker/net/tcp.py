@@ -263,6 +263,8 @@ class Session:
         if count == 0:
             raise ConnectionError("zero send")
         if count:
+            # Account for bytes before checking the deadline. A late send
+            # can leave a prefix on the wire even if this operation fails.
             op.accepted += count
             if op.accepted < op.requested:
                 self.short_sends += 1
