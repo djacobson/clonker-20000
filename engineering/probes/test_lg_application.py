@@ -247,7 +247,7 @@ class Application(Certificates, RemoteFixture):
                                    main.config_json.to_json(self.data).encode())
         self.assertEqual((result.status, result.phase), ("inactive", "retirement"))
         self.assertIn(b"Saved only", self.path.read_bytes())
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertFalse(self.sun.registered)
         self.assertEqual(self.den.registrations, 1)
         self.assertEqual(self.r.activation_sequence, 1)
@@ -261,7 +261,7 @@ class Application(Certificates, RemoteFixture):
             result = await self.r.save(self.r.admin, self.form["revision"],
                                        main.config_json.to_json(self.data).encode())
         self.assertEqual((result.status, result.phase), ("inactive", "publication"))
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertFalse(self.den.registered)
 
     async def test_pair_retirement_failure(self):
@@ -272,7 +272,7 @@ class Application(Certificates, RemoteFixture):
         owner.adapter._unresolved["reader"] = object()
         pair = await self.pair(self.sun)
         await until(pair.task.done)
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertEqual(self.sun.registrations, 1)
 
     async def test_shutdown_pair_and_ssap(self):
@@ -387,5 +387,5 @@ class Application(Certificates, RemoteFixture):
         with patch.object(lg, "pair", unresolved):
             pair = await self.pair(self.sun)
             await until(pair.task.done)
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertFalse(self.sun.targets)

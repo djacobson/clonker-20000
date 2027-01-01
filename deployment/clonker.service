@@ -17,6 +17,7 @@ ExecStart=/opt/clonker/.venv/bin/python -B -s -m clonker.main --input physical -
 StandardOutput=journal
 StandardError=journal
 Restart=on-failure
+RestartPreventExitStatus=42
 RestartSec=5s
 TimeoutStopSec=45s
 

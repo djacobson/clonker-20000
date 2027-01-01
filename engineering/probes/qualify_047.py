@@ -1,6 +1,5 @@
 """Disposable Linux storage faults, process interruption and loopback saves."""
 
-import argparse
 import asyncio
 from contextlib import contextmanager
 from functools import partial
@@ -408,7 +407,7 @@ class Saves(Loopback):
             self.r.shutdown()
             release.set()
             self.assertEqual((await task).status, "inactive")
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
             publish.assert_not_called()
             self.assertEqual(self.r.identity.activation_sequence, 1)
         self.assertEqual(self.path.read_bytes(), self.new)
@@ -423,7 +422,7 @@ class Saves(Loopback):
 
         with patch.object(self.old.router, "close", side_effect=stop) as retire:
             self.assertEqual((await self.submit()).status, "inactive")
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
             retire.assert_awaited_once()
         self.assertFalse(self.r.accepting)
 
@@ -433,7 +432,7 @@ class Saves(Loopback):
             result = await self.submit()
             self.assertEqual(result.status, "inactive")
             self.assertEqual(result.revision, config_json.revision(self.data))
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
             retire.assert_awaited_once()
         await self.old.router.close()
 
@@ -442,7 +441,7 @@ class Saves(Loopback):
         with patch.object(self.r, "_publish", side_effect=RuntimeError), \
                 capture("main", INFO) as logs:
             result = await self.submit()
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertTrue(result.saved)
         self.assertEqual(result.status, "inactive")
         self.assertFalse(self.r.accepting)
@@ -459,7 +458,7 @@ class Saves(Loopback):
             result = await self.submit()
         self.assertIsNone(result.saved)
         self.assertFalse(self.r.accepting)
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
 
     async def test_timeout(self):
         await self.start_config()
@@ -475,7 +474,7 @@ class Saves(Loopback):
         self.assertFalse(self.r.accepting)
         self.assertEqual(self.r.identity.activation_sequence, 1)
         release.set()
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertEqual(self.r.writer.result()[0], "durable")
         self.assertEqual(self.path.read_bytes(), self.new)
 
@@ -545,18 +544,16 @@ class Saves(Loopback):
         await lifecycle.until(lambda: self.r.deadline is not None)
         release.set()
         self.assertEqual((await requester).status, "inactive")
-        self.assertEqual(await self.finish(), 1)
+        self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.visit.close.assert_awaited_once()
 
     async def stop_signal(self, sig):
         # Exercise the production signal registration with a synthetic visit.
         self.write()
         entered, release = self.block()
-        settings = argparse.Namespace(mode=main.CONFIG, config=self.path)
         run = main.run
-        with patch.object(main, "Requests", return_value=self.r), \
-                patch.object(main, "run", partial(run, factory=self.listener)):
-            service = asyncio.create_task(main._serve(settings))
+        with patch.object(main, "run", partial(run, factory=self.listener)):
+            service = asyncio.create_task(main._serve(self.path, self.r))
             try:
                 await lifecycle.until(lambda: self.r.admin)
                 self.room["name"] = "Signal"
@@ -568,7 +565,7 @@ class Saves(Loopback):
                 await lifecycle.until(lambda: self.r.deadline is not None)
                 release.set()
                 self.assertEqual((await requester).status, "inactive")
-                self.assertEqual(await service, 1)
+                self.assertEqual(await service, main.EXIT_INSPECT)
                 self.assertEqual(self.path.read_bytes(), raw)
                 self.assertFalse(self.r.accepting)
             finally:
@@ -600,7 +597,7 @@ class Saves(Loopback):
 
         with instrument(fail), capture(level=INFO) as logs:
             self.assertEqual((await self.submit()).status, "uncertain")
-            self.assertEqual(await self.finish(), 1)
+            self.assertEqual(await self.finish(), main.EXIT_INSPECT)
         self.assertNotIn("secret-canary", str(logs.output))
         self.assertEqual(self.path.read_bytes(), self.new)
         self.assertEqual(Path(str(self.path) + ".bak").read_bytes(), self.previous)

@@ -10,13 +10,16 @@ launch. No endurance, loaded voltage or button-only isolation claim.
 One brief RUN / Den during faster turns remains unexplained. GPIO
 retries recovered. An early Wi-Fi ARP error appeared once on each boot
 with SSH working. Preserve private captures for correlation if needed.
-[108](../docs/APPLIANCE.md) implements the [106](investigations/106_HOMECOMING.md)
-appliance tooling and unit. Only assigned RUN announcements change in the
-application (room above RUN). Local tests cover simulated deployment,
-admission, bind recovery and feedback. No Pi install or lifecycle result.
-Next is separately approved 109 on direct USB with isolated peers, including
-passive comparison of the boot ARP message. Keep battery service work for
-[110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+[109 — The Monster Moves In](investigations/109_MOVES_IN.md) completed
+direct USB lifecycle qualification on the Pi Zero 2 W. [PR #113](https://github.com/djacobson/clonker-20000/pull/113)
+preserves inspection-required exit 42 through cleanup and excludes it
+from automatic restart. Follow the [inspection policy](../docs/APPLIANCE.md#process-recovery-and-inspection)
+before explicit starts or enabled boots. Rollback and manual recovery
+passed. Installed `ba36572` stopped and disabled, temporary observer
+removed, disposable primary `2c0244ef` and backup `fc81a517` still isolated.
+Do not assume live configuration. Monitor the recurring boot ARP error
+only. No SSH loss observed. Next is separately approved battery service
+qualification in [110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
 

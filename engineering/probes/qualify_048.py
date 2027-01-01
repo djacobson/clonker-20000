@@ -337,7 +337,7 @@ class Administration(SiteFixture):
         self.r.shutdown()
         release.set()
         self.assertEqual((await self.r.saving).status, "inactive")
-        await self.task
+        self.assertEqual(await self.task, main.EXIT_INSPECT)
         self.assertFalse(self.r.accepting)
         self.assertEqual(self.r.activation_sequence, 1)
 

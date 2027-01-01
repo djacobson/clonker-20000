@@ -85,7 +85,7 @@ Use `deactivate` and `cd ~` to leave the interactive environment.
 
 Prefer [tmux](LINUX_CUSTOMIZATION.md#persistent-console) for interactive
 engineering. See the [appliance procedure](APPLIANCE.md) for the separate,
-unqualified systemd installation. Never run both readers together.
+systemd installation qualified on direct USB with isolated peers. Never run both readers together.
 
 1. In Termius tab A run **Clonker - Persistent Session** to create or attach
    to the named session. For a fresh shell inside tmux run
