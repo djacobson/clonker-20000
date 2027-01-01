@@ -138,7 +138,7 @@ Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
 3. [108 — The Monster Gets a Home](../../docs/APPLIANCE.md) — service and private-state tooling implemented.
 4. [109 — The Monster Moves In](../investigations/109_MOVES_IN.md) —
    completed direct USB lifecycle, recovery and rollback qualification with isolated peers.
-5. 110 — Consolidate production qualification on battery.
+5. [110 — Production handheld qualification](../investigations/110_COMES_HOME.md) in progress.
 
 Hardware, implementation, live contact and deployment require separate
 approval. Scope charging continuity, power control, endurance and closeout

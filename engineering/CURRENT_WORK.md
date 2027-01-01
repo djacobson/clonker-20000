@@ -1,25 +1,18 @@
 # Chapter 16 — The Monster Comes Home
 
-[107 — The Monster Unplugged](investigations/107_UNPLUGGED.md) completed
-the supervised charger-free couch trial. David verified Denon volume,
-Roku taps, LG Picture Cycle and diagnostic capture after a battery cold
-restart. Final halt and physical isolation confirmed. Keep the
-[HOLD operating limits](../docs/HARDWARE.md#dfr0969-supply) and manual
-launch. No endurance, loaded voltage or button-only isolation claim.
+[110 production session](investigations/110_COMES_HOME.md) follows
+[109 USB lifecycle qualification](investigations/109_MOVES_IN.md).
+Installed ba36572 matches merged #113. Household primary 287adc27
+installed after encrypted backup. Service enabled and running at the
+last sample. David completed Den and Sunroom use and reported two
+recoveries. Capture review and final handback pending. Preserve the
+independent development checkout and existing application policies.
 
-One brief RUN / Den during faster turns remains unexplained. GPIO
-retries recovered. An early Wi-Fi ARP error appeared once on each boot
-with SSH working. Preserve private captures for correlation if needed.
-[109 — The Monster Moves In](investigations/109_MOVES_IN.md) completed
-direct USB lifecycle qualification on the Pi Zero 2 W. [PR #113](https://github.com/djacobson/clonker-20000/pull/113)
-preserves inspection-required exit 42 through cleanup and excludes it
-from automatic restart. Follow the [inspection policy](../docs/APPLIANCE.md#process-recovery-and-inspection)
-before explicit starts or enabled boots. Rollback and manual recovery
-passed. Installed `ba36572` stopped and disabled, temporary observer
-removed, disposable primary `2c0244ef` and backup `fc81a517` still isolated.
-Do not assume live configuration. Monitor the recurring boot ARP error
-only. No SSH loss observed. Next is separately approved battery service
-qualification in [110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
+Follow [everyday operation](../docs/APPLIANCE.md#everyday-handheld-operation)
+and [inspection before restart](../docs/APPLIANCE.md#process-recovery-and-inspection).
+Keep [107 HOLD restrictions](investigations/107_UNPLUGGED.md).
+Charging transitions and endurance remain open. Monitor boot ARP only.
+Keep the transient Custom Action room heading separate.
 
 ## Chapter 15 complete — The Monster Graduates
 
