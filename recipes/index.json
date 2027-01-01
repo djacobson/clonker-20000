@@ -1,0 +1,64 @@
+{
+  "index_version": 1,
+  "recipes": [
+    {
+      "id": "david-roku-denon-starter",
+      "title": "David's Roku + Denon + LG Setup",
+      "category": "CONFIG V5 · TWO ACTIVE ROOMS",
+      "summary": "A sanitized example of David's Clonker configuration, combining Roku ECP, Denon AVR control, and native LG webOS commands.",
+      "description": [
+        "This complete Config v5 recipe is based on the active configuration exported from the physical Clonker using its configuration API.",
+        "Room 1, Den, uses Roku for navigation and playback, with a Denon receiver handling volume and mute. Movie, Music, and Vinyl Custom Actions invoke Denon Quick Select presets.",
+        "Room 2, Sunroom, uses Roku for navigation, playback, volume, and mute, controlling the Denon AVR volume through HDMI CEC.",
+        "The Sunroom also uses native LG webOS pointer commands for its Picture Cycle Custom Action, demonstrating three device types working together in one room.",
+        "The Den LG television is defined but has no assigned commands.",
+        "The recipe includes stable Custom Action identifiers, placeholder LG client keys, and an unconfigured third room.",
+        "Download and import the JSON file through the Clonker configuration editor. Review device endpoints, commands, and authentication credentials before explicitly saving."
+      ],
+      "rooms": [
+        "Room 1 -- Den: Roku navigation, Denon volume/mute, four Custom Actions",
+        "Room 2 -- Sunroom: Roku navigation, Roku volume/mute, native LG Picture Cycle, four Custom Actions",
+        "Room 3 -- Present but unconfigured; available for future expansion"
+      ],
+      "custom_actions": [
+        "Den: Movie → Roku Home, wait 3 seconds, Denon Quick Select 1",
+        "Den: Music → Roku Home, wait 3 seconds, Denon Quick Select 2",
+        "Den: Vinyl → Roku Home, wait 3 seconds, Denon Quick Select 3",
+        "Den: Audio Cycle → Cycle Denon Movie listening modes",
+        "Sunroom: Movie → Roku Home, wait 3 seconds, Denon Quick Select 1",
+        "Sunroom: Music → Roku Home, wait 3 seconds, Denon Quick Select 2",
+        "Sunroom: Audio Cycle → Cycle Denon Movie listening modes",
+        "Sunroom: Picture Cycle → Advance the LG picture mode using native pointer commands"
+      ],
+      "file": "david-roku-denon-starter.json"
+    },
+    {
+      "id": "david-lg-webos-starter",
+      "title": "David's LG webOS -- Den + Sunroom",
+      "category": "CONFIG V5 · TWO ACTIVE ROOMS · WS + WSS",
+      "summary": "Two generations of LG OLED televisions controlled by the same Clonker adapter using standard and secure WebSocket transports.",
+      "description": [
+        "This complete Config v5 recipe demonstrates both standard and secure WebSocket connections.",
+        "Room 1, Den, contains a 2026 LG C6H OLED running webOS 26. Its endpoint uses port 3001 for secure WebSocket (WSS) communication.",
+        "Room 2, Sunroom, contains a 2021 LG G1 OLED running webOS 6. Its endpoint uses port 3000 for standard WebSocket (WS) communication.",
+        "Both rooms use identical fundamental button mappings. Volume and mute use SSAP commands, while navigation, Select, Back, and Home use pointer commands.",
+        "Power ON uses Wake-on-LAN. Power OFF uses LG SSAP. Both rooms include an unconditional TV Wake Custom Action.",
+        "The Sunroom retains its hardware-tested Picture Cycle Custom Action.",
+        "Media transport controls are intentionally unassigned. Room 3 is unconfigured.",
+        "Replace each television's placeholder client key and both of its synthetic MAC addresses before use. Review endpoints and broadcast addresses before explicitly saving.",
+        "For WSS, check the television model and certificate requirements before connecting."
+      ],
+      "rooms": [
+        "Room 1 -- Den: LG C6H OLED, WSS port 3001, native navigation, volume/mute and power control",
+        "Room 2 -- Sunroom: LG G1 OLED, WS port 3000, native navigation, volume/mute and power control",
+        "Room 3 -- Unconfigured"
+      ],
+      "custom_actions": [
+        "Den: TV Wake → Unconditional power-on using Wake-on-LAN",
+        "Sunroom: Picture Cycle → Advance the LG picture mode using Quick Settings",
+        "Sunroom: TV Wake → Unconditional power-on using Wake-on-LAN"
+      ],
+      "file": "david-lg-webos-starter.json"
+    }
+  ]
+}

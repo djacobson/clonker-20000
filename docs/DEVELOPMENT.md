@@ -202,3 +202,25 @@ Permanent Termius snippet **Clonker - OLED Demo**
 ```sh
 cd ~/clonker-20000/app && ../venv/bin/python -m clonker.display.demo --hardware
 ```
+
+## Recipe publication
+
+[Library and local checks](../recipes/README.md) · [Pages workflow](../.github/workflows/recipes-pages.yml)
+
+Only the contents of the root recipes directory go into the Pages artifact.
+Changes to that directory or the workflow on main trigger publication.
+The application archive excludes the library.
+
+After merge, the owner should open [Settings → Pages](https://github.com/djacobson/clonker-20000/settings/pages)
+and select **Build and deployment → Source → GitHub Actions** if needed.
+Actions must allow the GitHub-owned actions in the workflow. If the
+github-pages environment restricts deployments, allow main. No custom domain,
+publishing branch or personal token is required. If the initial run missed
+setup, use **Actions → Publish Clonker Recipes → Run workflow → main**.
+
+Check the successful deployment for the merged revision and open
+https://djacobson.github.io/clonker-20000/. Verify both summaries, JSON previews
+and downloads. Obtain owner approval before updating the appliance via
+[routine application maintenance](APPLIANCE.md#routine-application-maintenance).
+Verify Browse Recipes from the updated editor, import each example in a
+disposable draft and reload without saving. Keep the household configuration private.
