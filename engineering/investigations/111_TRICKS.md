@@ -3,7 +3,7 @@
 ## Review baseline
 
 PR #114 merged at 2751d5a. Its source matches the [installed
-ba36572](110_COMES_HOME.md). Production now runs b9d4b09. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
+ba36572](110_COMES_HOME.md). Production now runs b9d4b09. See [accepted interim operation](../../docs/APPLIANCE.md#interim-charging-and-automatic-restart).
 Keep the independent development checkout and venv separate.
 
 ## Maintenance decisions
@@ -119,7 +119,7 @@ confirmation. Double-press OFF had no effect with the charger connected.
 He opened the case slightly to unplug the Pi’s USB-A feed first, removed
 the charger, then used double-press OFF and confirmed the board was off.
 Avoiding routine access to the DFRobot button remains an owner goal.
-Retain disconnected charging pending qualification and acceptance.
+Disconnected charging remained in effect until the revised exercise below.
 
 ## Owner-approved policy refinement
 
@@ -160,8 +160,10 @@ failed and no filesystem error appeared in the kernel error sample.
 Only the previously recorded Wi-Fi ARP error appeared. No offline
 filesystem check was performed.
 
-Confirm insertion behavior and post-boot remote use with David before
-accepting the interim procedure. One observed start cannot establish
+David confirmed normal operation through charger insertion and normal
+OLED presentation and representative remote operation after automatic
+startup. He accepted the interim HOLD procedure with independent ACT
+confirmation before charger removal. One observed start cannot establish
 transient margins, endurance or reliable future starts.
 
 ## Cloud qualification

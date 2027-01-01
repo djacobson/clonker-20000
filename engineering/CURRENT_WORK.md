@@ -4,7 +4,10 @@ PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TR
 is deployed at b9d4b09. Maintenance passed. With the revised two-action
 rule, David confirmed handshake halt with Termius connected and automatic
 cold start after charger removal. Boot health checks passed. The shutdown
-transcript was lost. Keep disconnected charging pending owner acceptance.
+transcript was lost. David confirmed normal operation through insertion,
+OLED and remote operation after restart, and accepted the
+[interim charging procedure](../docs/APPLIANCE.md#interim-charging-and-automatic-restart).
+Require independent ACT halt confirmation before charger removal.
 
 [110 production session](investigations/110_COMES_HOME.md) follows
 [109 USB lifecycle qualification](investigations/109_MOVES_IN.md).
@@ -12,13 +15,12 @@ Previous release ba36572 matches merged #113. Household primary 287adc27
 installed after encrypted backup. Service enabled and running at the
 last sample. David completed Den and Sunroom use and reported two
 recoveries. Capture review found two brief GPIO pauses and two fresh Home requests.
-No queue replay observed. David approved ordinary handheld use on HOLD with the charger disconnected. Preserve the
+No queue replay observed. Preserve the
 independent development checkout and existing application policies.
 
 Follow [everyday operation](../docs/APPLIANCE.md#everyday-handheld-operation)
 and [inspection before restart](../docs/APPLIANCE.md#process-recovery-and-inspection).
-Keep [107 HOLD restrictions](investigations/107_UNPLUGGED.md).
-Charging transitions and endurance remain open. Monitor boot ARP only.
+Transient margins, repeated startup reliability and endurance remain open. Monitor boot ARP only.
 Keep the transient Custom Action room heading separate.
 
 ## Chapter 15 complete — The Monster Graduates

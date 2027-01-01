@@ -16,20 +16,48 @@
    open the Pi's private HTTP address on port 9090, choose Diagnostics,
    capture and download `clonker-capture.txt` privately. Return to RUN.
    Preserve needed incidents and volatile journal evidence before shutdown.
-4. **Shut down.** Release controls and let actions and saves finish.
-   Run `sudo systemctl stop clonker.service`, then
-   `systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus`.
-   Require inactive, success and 0. On failure follow inspection below.
-   Otherwise run `sudo poweroff`. Watch for **9–10 green ACT flashes
-   followed by at least 30 seconds dark**. If uncertain keep power stable
-   and recover console access. SSH loss alone cannot confirm halt.
-5. **Disconnect and charge.** With the charger absent and halt confirmed, double-press the
-   board button within one second. Check for darkness on both boards
-   for 30 seconds, then physically unplug the USB-A feed at the board.
-   Keep the Pi disconnected before charger insertion, throughout charging
-   and through charger removal. Removal can reboot a connected Pi.
-   Verify charger absent and board output off before repeating step 1.
-   See [HOLD limits](HARDWARE.md#dfr0969-supply).
+
+### Interim charging and automatic restart
+
+David accepted this procedure for the assembled production appliance on
+HOLD with the revised poweroff policy. **Never unplug the charger while
+Linux is running or halt is uncertain.** Charger removal can interrupt
+power even in HOLD.
+
+1. With Clonker operating normally on battery, connect the charger.
+   Confirm operation continues. Stop on a reset or unexpected behavior.
+2. When ready to disconnect, finish saves and commands in all sessions.
+   Preserve needed evidence. Select room 1, enter physical CONFIG and
+   settle at **2–3–2–3–2–3 within ten seconds**. Release the controls.
+   Expect **REQUESTING OFF**. Termius may remain connected.
+3. Watch the Pi’s green ACT LED. Require **9–10 flashes followed by at
+   least 30 seconds of continuous darkness**. Neither the OLED announcement,
+   a dark screen nor SSH loss confirms halt. On failure or doubt, leave
+   the charger connected and follow [shutdown recovery](#handshake-shutdown).
+4. After confirmed halt, return to RUN, select the intended room and
+   remove the charger once. Leave HOLD selected and the board button
+   untouched. Allow up to 90 seconds for automatic startup. Check the room
+   above RUN and normal remote operation.
+5. If the Pi remains off with no sign of startup, leave the charger absent.
+   Double-press OFF within one second, confirm both boards stay dark for
+   30 seconds and isolate the Pi at the USB-A feed. Follow the cold start
+   in step 1 of everyday operation. If boot began but failed or its state
+   is unclear, keep power stable and inspect instead of cycling power.
+
+### Controlled SSH shutdown and disconnected charging
+
+Release controls and let actions and saves finish. Run
+`sudo systemctl stop clonker.service`, then
+`systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus`.
+Require inactive, success and 0. On failure follow inspection below.
+Otherwise run `sudo poweroff` and require the full ACT sequence above.
+If already charging, use [charger-connected recovery](#recovery-with-the-charger-already-connected).
+
+For disconnected charging with the charger initially absent, after
+confirmed halt double-press OFF within one second. Check both boards
+stay dark for 30 seconds, then unplug the USB-A feed at the board.
+Keep the Pi isolated through charger insertion, charging and removal.
+Verify charger absent and output off before reconnecting.
 
 **INSPECT or unexpected failure:** Release controls, secure equipment with
 independent remotes, and run `sudo systemctl disable --now clonker.service`
@@ -41,7 +69,7 @@ startup could bypass inspection. Never replay an uncertain command.
 ### Recovery with the charger already connected
 
 Leave the charger connected during controlled SSH shutdown. Require clean
-service exit and the full ACT sequence in step 4. If either is uncertain,
+service exit and the full ACT sequence above. If either is uncertain,
 maintain stable power and recover access.
 
 1. After confirmed halt, leave the charger connected and open the case
@@ -50,22 +78,11 @@ maintain stable power and recover access.
 3. Double-press OFF within one second and verify the board is off before
    reconnecting the Pi. Resume at step 1 of everyday operation when ready.
 
-This recovery does not change the disconnected charging procedure.
-
 ## Handshake shutdown
 
-**Pending owner acceptance.** Keep the everyday procedure above.
-The [revised policy exercise](../engineering/investigations/111_TRICKS.md#revised-policy-and-cold-start-on-the-pi)
-demonstrated halt with Termius connected and automatic startup after
-charger removal. Finish or save work in every session before shutdown.
-
-For a separately authorized qualification only, wait
-for commands and saves to finish. Preserve needed evidence first. Select
-room 1, enter physical CONFIG, then settle at **2–3–2–3–2–3** within ten
-seconds. Release the controls. Expect **REQUESTING OFF**. This announces
-a request. Require **9–10 green ACT flashes followed by at least 30 seconds
-dark** before disconnecting anything. Neither OLED darkness nor loss of
-SSH confirms halt. Charging restrictions above still apply.
+Use the [accepted procedure](#interim-charging-and-automatic-restart).
+The service can shut down Linux even with another user logged in.
+The DFRobot can continue supplying power after Linux halts.
 
 On **SHUTDOWN FAILED**, **OFF UNCONFIRMED** or uncertain halt, keep power
 stable, leave the charger as found and recover console access. Do not

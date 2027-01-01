@@ -30,25 +30,21 @@ independent inspection. Purchase identity does not establish board revision.
   voltage thresholds, charging transition continuity and battery-side
   efficiency are unspecified.
 
-**Use HOLD for supervised charger-free operation.** David prefers predictable Linux
-power and has reliable HOLD experience on Clonker 10000. No measurable
-efficiency penalty has been established. Zero 2 W endurance remains unknown.
-Keep SSH and ample reserve. Never run to protection cutoff. For production use the
-[service shutdown procedure](APPLIANCE.md#everyday-handheld-operation).
-For manual foreground operation use Ctrl-C and confirm exit 0 and process exit.
-Use SSH for the qualified release. The
-[handshake](APPLIANCE.md#handshake-shutdown) produced an ACT-confirmed halt in one Pi exercise.
-Neither method proves Linux halt by OLED darkness. Require the observed 9–10 green ACT flashes
-then 30 seconds dark. If uncertain, maintain stable power and recover access.
-On battery alone, after halt double-press OFF and unplug the sole USB-A
-feed. David observed that double-press OFF has no effect while charging.
-Accessing the USB-A plug requires opening the case slightly. If the charger
-is already connected, follow [charger-connected recovery](APPLIANCE.md#recovery-with-the-charger-already-connected).
-On reconnect
-watch for startup before pressing once if still off. Use only PWR IN and
-exclude other USB or GPIO feeds. For charging, physically disconnect the Pi from the board
-before inserting the charger and throughout charging and charger removal.
-Insertion can activate an off board. Recheck output before reconnection.
+**Use HOLD with the sole USB-A feed to Pi PWR IN.** Exclude other USB
+and GPIO feeds. Keep SSH available and ample reserve. Never run to cutoff.
+Follow the [accepted interim charging procedure](APPLIANCE.md#interim-charging-and-automatic-restart).
+Insertion preserved operation in the assembled exercise. Charger removal
+after ACT-confirmed halt produced an automatic cold start. HOLD does not
+prevent power interruption. One observation establishes neither electrical
+margins nor endurance or guaranteed future startup.
+
+For manual foreground operation use Ctrl-C and confirm exit 0 before
+Linux poweroff. A halted Pi can still draw power. On battery alone,
+double-press OFF after confirmed halt and disconnect the USB-A feed
+for physical isolation. David observed that double-press OFF has no
+effect while charging. [Charger-connected recovery](APPLIANCE.md#recovery-with-the-charger-already-connected)
+requires opening the case slightly to isolate the Pi first. Connecting
+a charger can activate an off board. Check output before reconnection.
 
 ## Clonker 20000
 
