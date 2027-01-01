@@ -3,10 +3,15 @@
 ## Assignment 116 — Bounded Rotary Recovery
 
 [Approved proposal](115_TWITCH.md#production-proposal) implemented in
-[Reader](../../clonker/controls/gpio.py). Review candidate only.
+[Reader](../../clonker/controls/gpio.py). David accepted Assignment 116
+after review, approval, merge and deployment of [PR #120](https://github.com/djacobson/clonker-20000/pull/120)
+and physical acceptance. Chapter 18 closes when this documentation merges.
+No further deployment is required.
+
+**Original implementation context.**
 The Cloud checkout initially stopped at #117. Fetched main matched
 `663bfe8174b12a5e5ac725c74b7f335ad39fc195` exactly. Its production package
-matches the owner-reported installed #118 below. No appliance access.
+matches the owner-reported installed #118 below. Implementation used no appliance access.
 
 ### Policy and ownership
 
@@ -123,13 +128,33 @@ Experiment 9 on Pi measured 82.612, 0.450 and 1.298 ms respectively.
 Outcomes agree. Host timing, different instrumentation and the refined
 age origin preclude a Pi speed comparison. The quiet tail is synthetic.
 
-### Outstanding owner Pi replay
+### On-target deterministic replay
+
+David ran the same baseline and native candidate on the Raspberry Pi
+Zero 2 W with production service undisturbed. GPIO delivery was scripted
+with real monotonic timing and no experimental recovery hook. Both arms
+reported PASS. All six baseline failures reproduced, all six native
+recoveries verified and all 14 native control tests passed.
+
+| Trial | Baseline loss to RUN (ms) | Native yield + check (ms) | Native event age (ms) |
+|---|---:|---:|---:|
+| Volume 1 | 82.460 | 0.719 | 1.283 |
+| Volume 2 | 84.416 | 0.608 | 1.146 |
+| Volume 3 | 81.974 | 0.544 | 1.115 |
+| Custom 1 | 82.005 | 0.562 | 0.829 |
+| Custom 2 | 81.958 | 0.561 | 0.830 |
+| Custom 3 | 82.029 | 0.559 | 0.859 |
+
+The baseline took 82.474 ms on average from global loss to RUN. The
+native interval averaged 0.592 ms for the additional yield and check.
+These intervals measure different work. Their ratio cannot establish
+overall application speedup. The oldest event at verification was at
+most 1.283 ms against the approved 5 ms limit.
+
+#### Replay procedure for reference
 
 Zero 2 W, Raspberry Pi OS Lite Debian 13 Trixie, 6.18.65+rpt-rpi-v8,
-Python 3.13.5, gpiod 2.6.0. No prompts, deadlines or gestures. Run only
-this scripted command alongside service. No chip access or checkout
-change. Expect PASS twice and 14 native controls. Keep the entire log
-including any unexpected result.
+Python 3.13.5, gpiod 2.6.0. No chip access or checkout change.
 
 ```bash
 (
@@ -154,22 +179,42 @@ including any unexpected result.
 )
 ```
 
-### Outstanding physical acceptance
+### Production deployment and physical acceptance
 
-After review, owner merge and separate deployment authorization, use
-[the routine pinned update](../../docs/APPLIANCE.md#routine-use).
-Confirm the reviewed main revision and retain #118 for rollback. No OS,
-configuration or hardware changes. In one short session in a safe assigned room:
+The routine [Clonker - Deploy](../../docs/APPLIANCE.md#routine-use) procedure
+confirmed the previous revision `41a7fc6a86464cc5aa37e2bdf04507f7c93a30ed`
+and deployed `e55d66eb388e02698ac32c17e8f9b9fafbf337ba`. Compatibility
+and staging passed, the service retired cleanly and offline verification
+passed. Household configuration was `287adc27`, activation sequence 1.
+Both after restoration and after the exercises, the service was enabled,
+active and running with result success and zero restarts.
 
-1. Confirm immediate Volume response, then brisk direction reversals.
-2. Select a safe Custom Action and execute it once on ordinary release.
-3. Hold Custom, tap Power and release silently. Check local prediction
-   only. Repeat separately for Mute. Restore intended predictions.
-4. Verify room travel inhibits commands until the assigned room settles.
-   Verify CONFIG takes priority across room changes and return to RUN.
-5. Confirm normal service health, display, targeting and recorder evidence.
+David confirmed immediate Volume response, brisk direction reversal,
+Custom Action selection and execution, Shift Power and Mute corrections,
+silent Shift release, room ownership, CONFIG priority and normal service
+health. Flight Recorder captured 166 records with no overwrites or
+rejections. Four successful 20124 LOCAL_CORRECTION events confirmed
+Power and Mute prediction corrections and restoration.
 
-Stop for stray actions, sluggish Volume, ownership errors or recurring
-pressure. Preserve the capture and use [rollback](../../docs/APPLIANCE.md#exceptional-manual-maintenance)
-only with owner approval. No twitch required. This checks ordinary
-behavior. Natural recovery effectiveness remains open for normal use.
+There were no 20123 ACQUISITION events. The exercises never triggered
+bounded rotary recovery, so natural effectiveness remains unverified.
+Active Shift and other live gestures remain conservatively excluded.
+Both Bourns PEC11Rs remain installed. No further mechanical investigation
+is requested. David will use Clonker normally and provide Flight Recorder
+captures if meaningful anomalies occur.
+
+### Incidental Den HTTP timeout
+
+After the exercises David observed UNCERTAIN HOME in the Den. Flight
+Recorder showed the following sequence.
+
+| Invocation | Connection | Outcome | Elapsed (ms) |
+|---|---|---|---:|
+| 8 | New, generation 1 | HTTP 200 | 70.286 |
+| 9 | Reused, generation 1 | `ReadTimeout` during `receive_response_headers`, delivery uncertain | 511.368 |
+| 10 | New, generation 2 | HTTP 200 | 61.578 |
+
+The failed connection retired cleanly and normal operation resumed.
+The cause remains unknown. No evidence links this timeout to GPIO
+acquisition or bounded rotary recovery. Monitor during ordinary use.
+It does not block Chapter 18 closure. No HTTP policy change is authorized.

@@ -1,4 +1,4 @@
-# Chapters 10–16 roadmap
+# Chapters 10–18 roadmap
 
 The owner approved application infrastructure before LG in Assignment 044.
 This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
@@ -145,3 +145,15 @@ Proposed sequence and [release gates](../investigations/106_HOMECOMING.md)
 Hardware, implementation, live contact and deployment require separate
 approval. Scope charging continuity, power control, endurance and closeout
 according to remaining needs.
+
+## Chapter 17 — Complete
+
+The [Shift investigation](../investigations/115_TWITCH.md) led to the
+bounded rotary recovery proposal. Active Shift remains excluded.
+
+## Chapter 18 — The Monster Learns to Keep Its Cool
+
+David accepted [116 — Bounded Rotary Recovery](../investigations/116_COOL.md)
+after Pi replay, deployment and physical acceptance. Chapter 18 closes
+on merge of the documentation closeout. Natural recovery effectiveness
+remains unverified and will be assessed during ordinary use.
