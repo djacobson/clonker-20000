@@ -23,7 +23,7 @@
    Otherwise run `sudo poweroff`. Watch for **9–10 green ACT flashes
    followed by at least 30 seconds dark**. If uncertain keep power stable
    and recover console access. SSH loss alone cannot confirm halt.
-5. **Disconnect and charge.** After confirmed halt double-press the
+5. **Disconnect and charge.** With the charger absent and halt confirmed, double-press the
    board button within one second. Check for darkness on both boards
    for 30 seconds, then physically unplug the USB-A feed at the board.
    Keep the Pi disconnected before charger insertion, throughout charging
@@ -37,6 +37,20 @@ if accessible. Keep power stable. Preserve evidence and follow
 [inspection](#process-recovery-and-inspection) before any start or reboot.
 After unexpected power loss inspect suspect media offline if automatic
 startup could bypass inspection. Never replay an uncertain command.
+
+### Recovery with the charger already connected
+
+Leave the charger connected during controlled SSH shutdown. Require clean
+service exit and the full ACT sequence in step 4. If either is uncertain,
+maintain stable power and recover access.
+
+1. After confirmed halt, leave the charger connected and open the case
+   slightly to unplug the Pi’s USB-A feed at the DFRobot.
+2. With the Pi physically isolated, remove the charger.
+3. Double-press OFF within one second and verify the board is off before
+   reconnecting the Pi. Resume at step 1 of everyday operation when ready.
+
+This recovery does not change the disconnected charging procedure.
 
 ## Handshake shutdown
 

@@ -99,8 +99,8 @@ David authorized one exercise. The Termius capture on January 1 at
 11:50:58 showed PID 1634 active and enabled. CONFIG became active at
 11:52:15. At 11:52:21 the journal recorded "Poweroff request: SHUTDOWN
 FAILED". The same PID was subsequently active with zero restarts.
-The only listed inhibitor delayed sleep. No independent halt, cable
-removal or automatic cold start was established. No charging change.
+The only listed inhibitor delayed sleep. The handshake did not halt Linux.
+Charger removal with the Pi attached and automatic cold start remain untested.
 
 The requested live journal follower kept an SSH login open. The session
 list showed a user login for UID 1000 and a separate manager entry.
@@ -110,10 +110,16 @@ counts a user login with a UID different from the caller (service UID
 selects the multiple-session action. The approved ordinary poweroff rule
 does not grant it. This is the leading explanation. The application
 discarded client stderr, so the exact error remains unverified.
-Do not widen policy or repeat the exercise. Preserve available evidence
-and use controlled SSH recovery. Keep the charger in place until clean
-service retirement and independent ACT confirmation. A future exercise
-would require separate review and evidence capture without a live login.
+Keep the narrow policy. Any further exercise requires separate review.
+
+## Owner-confirmed recovery
+
+David completed recovery after controlled shutdown and independent halt
+confirmation. Double-press OFF had no effect with the charger connected.
+He opened the case slightly to unplug the Pi’s USB-A feed first, removed
+the charger, then used double-press OFF and confirmed the board was off.
+Avoiding routine access to the DFRobot button remains an owner goal.
+Retain disconnected charging pending qualification and acceptance.
 
 ## Cloud qualification
 

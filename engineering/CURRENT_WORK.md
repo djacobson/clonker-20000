@@ -3,7 +3,9 @@
 PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TRICKS.md)
 is deployed at ec54ba1. Lightweight update, rollback, reapplication
 and normal use passed. The handshake logged SHUTDOWN FAILED with SSH
-active. Transition qualification stopped before halt. Keep the narrow
+active. Transition qualification stopped. David completed
+[recovery](../docs/APPLIANCE.md#recovery-with-the-charger-already-connected)
+with the Pi isolated before charger removal. Keep the narrow
 rule, SSH shutdown and disconnected charging. No repeat authorized.
 
 [110 production session](investigations/110_COMES_HOME.md) follows

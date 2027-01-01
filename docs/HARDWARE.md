@@ -40,7 +40,11 @@ Use SSH for the qualified release. The
 [handshake](APPLIANCE.md#handshake-shutdown) awaits separate Pi qualification.
 Neither method proves Linux halt by OLED darkness. Require the observed 9–10 green ACT flashes
 then 30 seconds dark. If uncertain, maintain stable power and recover access.
-After halt, double-press OFF and unplug the sole USB-A feed. On reconnect
+On battery alone, after halt double-press OFF and unplug the sole USB-A
+feed. David observed that double-press OFF has no effect while charging.
+Accessing the USB-A plug requires opening the case slightly. If the charger
+is already connected, follow [charger-connected recovery](APPLIANCE.md#recovery-with-the-charger-already-connected).
+On reconnect
 watch for startup before pressing once if still off. Use only PWR IN and
 exclude other USB or GPIO feeds. For charging, physically disconnect the Pi from the board
 before inserting the charger and throughout charging and charger removal.
