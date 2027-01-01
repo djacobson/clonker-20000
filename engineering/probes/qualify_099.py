@@ -27,6 +27,40 @@ class Feedback(PipeFixture):
     def ordinary(self, text, heading="", inverted=False):
         self.assertEqual(self.state.message, Frame(text, heading, inverted=inverted))
 
+    def pressure(self, pin):
+        # One notification per pass, ending at the original phase.
+        start = self.reader.lines[pin]
+        for i in range(1, 7):
+            self.pipe.send(i, start+i, pin, bool(i % 2), self.now)
+        read = self.pipe.read_edge_events
+        with patch.object(self.pipe, "read_edge_events", lambda max_events: read(1)):
+            self.tick()
+            self.tick()
+            self.assertIsNotNone(self.reader.deferred.started)
+            self.tick()
+        self.assertFalse(self.input.recovery.losses)
+        self.assertEqual(self.input.room, "room-1")
+
+    async def test_rotary_selection_guard(self):
+        self.room["custom_actions"] = self.room["custom_actions"][:1]
+        await self.boot()
+        self.pressure(VOLUME[0])
+        self.assertFalse(self.input.interlocked)
+        self.pressure(CUSTOM[1])
+        self.assertTrue(self.input.interlocked)
+        self.pressure(VOLUME[0])
+        self.assertTrue(self.input.interlocked)
+        self.edge(CUSTOM[1], True)
+        self.tap(27)
+        self.ordinary("Scroll first", "Den")
+        self.assertFalse(self.d.progress())
+        for pin in (CUSTOM[0], CUSTOM[1], CUSTOM[0]):
+            self.edge(pin, not self.pipe.levels[pin])
+        self.assertFalse(self.input.interlocked)
+        self.tap(27)
+        self.assertEqual(len(self.d.progress()), 1)
+        self.d.cancel()
+
     async def test_run_on_release_only(self):
         await self.boot()
         self.button(27, True)

@@ -44,6 +44,7 @@ class Twitch(unittest.IsolatedAsyncioTestCase):
             trace = Trace()
             reader = gpio.Reader(Stream(count), trace.emit, lambda levels: None, ('room-1',))
             trace.attach(reader, None)
+            reader.defer_rotary = lambda work: False  # historical boundary
             reader.seed(REST.copy(), gpio.clock() - 100_000_000)
             reader.sample(REST.copy(), set(), gpio.clock())
             self.assertIsNone(reader.turn())
@@ -124,6 +125,8 @@ class RecheckTests(unittest.IsolatedAsyncioTestCase):
         self.trace = t = Trace(experiment)
         self.reader = r = gpio.Reader(self.source, t.emit, lambda levels: None, ('room-1',))
         t.attach(r, None)
+        if not experiment:
+            r.defer_rotary = lambda work: False  # historical baseline
         r.seed(REST.copy(), self.now - 100_000_000)
         r.sample(REST.copy(), set(), self.now)
         return r

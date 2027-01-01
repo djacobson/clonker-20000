@@ -62,7 +62,9 @@ class Recheck:
                 self.result = f'baseline exhausted ({e.drain}), recheck pending'
                 # listen yields once. A nonempty deferred slot gives Reader
                 # exactly one pass and retains predictions across the yield.
-                r.deferred = {pin for pin in pair if e.touched & (1 << pin)}, e.drain
+                r.deferred = gpio.Deferred({pin for pin in pair if e.touched & (1 << pin)},
+                                           e.drain, gpio.PASSES * gpio.BATCH - self.count,
+                                           self.oldest, set())
                 return
         if self.started is not None and self.reader.decoder:
             self.result = f'baseline exhausted, global fallback ({reason})'

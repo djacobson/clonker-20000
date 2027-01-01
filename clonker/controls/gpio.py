@@ -6,10 +6,13 @@
 
 A baseline replaces all previous input state. On loss the consumer must
 cancel outstanding gestures and invalidate CONFIG before accepting a new
-baseline. No hardware imports are needed for replay.
+baseline. Before declaring loss, one fresh rotary-only burst may get a
+final grouped check. Only verified levels may reseed that pair or advance
+input. No hardware imports are needed for replay.
 """
 
 import asyncio
+from dataclasses import dataclass
 from time import monotonic_ns as clock
 
 from .buttons import BUTTONS
@@ -46,6 +49,30 @@ WATCH_NS = 50_000_000
 RECOVERY_SECONDS = 0.030
 PASSES = 4
 BATCH = 64
+MAX_AGE_NS = 5_000_000
+NO_EDGE = 1 << 64
+
+
+@dataclass
+class Deferred:
+    """Predictions stay on Reader. Only exhausted turns need this record."""
+
+    touched: set
+    reason: str
+    remaining: int
+    oldest: int
+    raced: set
+    anchored: bool = True
+    pair: tuple | None = None
+    started: int | None = None
+
+    def outcome(self, phase, now, detail=""):
+        scope = "Volume" if self.pair == VOLUME else "Custom" if self.pair == CUSTOM else "all"
+        age = (now - self.oldest) // 1000 if self.oldest != NO_EDGE else None
+        elapsed = (now - self.started) // 1000 if self.started is not None else None
+        report(scope, "rotary " + phase,
+               f"{self.reason} n={PASSES * BATCH - self.remaining} "
+               f"age_us={age} check_us={elapsed} {detail}".rstrip())
 
 
 class Reader:
@@ -213,59 +240,132 @@ class Reader:
         self.evidence.touched = offsets(touched)
         self.evidence.selectors = offsets(touched & SELECTORS)
 
+    def rotary_veto(self, work, now):
+        if not self.decoder or not self.recovery or self.recovery.started is not None:
+            return "recovery"
+        if self.reset_inputs or self.recovery.probes or not self.eligible():
+            return "ownership"
+        if self.live or self.muted or self.decoder.pending or self.watch is not None:
+            return "gesture"
+        if work.oldest == NO_EDGE or not 0 <= now - work.oldest <= MAX_AGE_NS:
+            return "age"
+
+    def defer_rotary(self, work):
+        """Only the failed ordinary continuation can reserve the last read."""
+        now = clock()
+        if len(work.touched) == 1:
+            pin = next(iter(work.touched))
+            if pin in VOLUME or pin in CUSTOM:
+                work.pair = GROUPS[pin]
+        if not work.anchored:
+            veto = "no first read"
+        elif not work.pair or work.raced.difference(work.pair):
+            veto = "scope"
+        elif work.remaining < BATCH:
+            veto = "budget"
+        else:
+            veto = self.rotary_veto(work, now)
+        if veto:
+            work.outcome("declined", now, veto)
+            return False
+        work.started = now
+        self.deferred = work
+        return True
+
+    def failed_rotary(self, work, reason):
+        work.outcome("failed", clock(), reason)
+        self.drain_evidence(reason, work.touched)
+        self.invalidate("pass limit")
+        return reason
+
+    def finish_rotary(self, work, levels):
+        """The queue drained and predictions agree. Check confinement before sample."""
+        if not self.decoder:
+            # A gap already invalidated input. Continue to ordinary baseline seeding.
+            work.outcome("failed", clock(), "sequence/time")
+            return
+        if work.touched.difference(work.pair) or any(
+                levels[p] != self.decoder.levels[p] for p in INPUTS if p not in work.pair):
+            return self.failed_rotary(work, "scope")
+        verified = clock()
+        if veto := self.rotary_veto(work, verified):
+            return self.failed_rotary(work, veto)
+
+        a, b = work.pair
+        enc = self.decoder.encoders[work.pair]
+        enc.state, enc.travel = levels[a] << 1 | levels[b], 0
+        if work.pair == CUSTOM:
+            self.emit("interlock", a, None)
+        work.outcome("verified", verified)
+
     def turn(self):
         """Return a loss reason on exhaustion. Resume deferred work after yielding."""
         r = self.request
-        resume = self.deferred is not None
+        resume = self.deferred
+        self.deferred = None
         if resume:
-            touched, reason = self.deferred
+            touched, reason = resume.touched, resume.reason
+            remaining, oldest, changes = resume.remaining, resume.oldest, resume.raced
+            if resume.started is not None and (veto := self.rotary_veto(resume, clock())):
+                return self.failed_rotary(resume, veto)
             attempts = (PASSES,)
         else:
             touched = set()
             attempts = range(PASSES)
-        self.deferred = None
-        remaining = PASSES * BATCH
+            remaining = PASSES * BATCH
+            oldest = NO_EDGE
+            changes = None
+            anchored = True
         policy = self.recovery
         mismatch = None
         self.evidence = None
         reports = 0
         # A continuation gets one verification opportunity, never a new turn.
         for attempt in attempts:
-            if r.wait_edge_events(0):
-                batch = r.read_edge_events(max_events=BATCH)
-                if not batch:
-                    raise SourceError("GPIO stream closed")
-                remaining -= len(batch)
-                now = clock()
-                for edge in batch:
-                    pin = edge.line_offset
-                    if pin not in self.lines:
-                        raise SourceError(f"Unknown GPIO offset {pin}")
-                    touched.add(pin)
-                    reports += pin in SELECTORS
-                    # Request-wide numbering is irregular on this platform.
-                    if (edge.line_seqno != (self.lines[pin] + 1) % 2**32
-                            or not self.fence <= edge.timestamp_ns <= now
-                            or (self.joined and edge.timestamp_ns < self.joined.get(pin, 0))):
-                        if policy:
-                            if self.evidence is None:
-                                self.evidence = Evidence()
-                            self.evidence.gap(pin, self.lines[pin], edge,
-                                              self.joined.get(pin, self.fence), now)
-                            self.evidence.selectors = offsets(touched & SELECTORS)
-                        self.invalidate("line sequence or timestamp")
-                    self.lines[pin] = edge.line_seqno
-                    if self.decoder:
-                        self.predicted[pin] = edge.event_type == edge.Type.RISING_EDGE
-                if r.wait_edge_events(0):
-                    reason = "queue still ready"
-                    continue
             try:
-                levels = snapshot(r)
-            except ValueError as error:
-                raise SourceError("Invalid GPIO snapshot") from error
-            now = clock()
-            raced = r.wait_edge_events(0)
+                if r.wait_edge_events(0):
+                    batch = r.read_edge_events(max_events=BATCH)
+                    if not batch:
+                        raise SourceError("GPIO stream closed")
+                    remaining -= len(batch)
+                    now = clock()
+                    for edge in batch:
+                        pin = edge.line_offset
+                        if pin not in self.lines:
+                            raise SourceError(f"Unknown GPIO offset {pin}")
+                        touched.add(pin)
+                        reports += pin in SELECTORS
+                        timestamp = edge.timestamp_ns
+                        if timestamp < oldest:
+                            oldest = timestamp
+                        # Request-wide numbering is irregular on this platform.
+                        if (edge.line_seqno != (self.lines[pin] + 1) % 2**32
+                                or not self.fence <= timestamp <= now
+                                or (self.joined and timestamp < self.joined.get(pin, 0))):
+                            if policy:
+                                if self.evidence is None:
+                                    self.evidence = Evidence()
+                                self.evidence.gap(pin, self.lines[pin], edge,
+                                                  self.joined.get(pin, self.fence), now)
+                                self.evidence.selectors = offsets(touched & SELECTORS)
+                            self.invalidate("line sequence or timestamp")
+                        self.lines[pin] = edge.line_seqno
+                        if self.decoder:
+                            self.predicted[pin] = edge.event_type == edge.Type.RISING_EDGE
+                    if r.wait_edge_events(0):
+                        reason = "queue still ready"
+                        continue
+                try:
+                    levels = snapshot(r)
+                except ValueError as error:
+                    raise SourceError("Invalid GPIO snapshot") from error
+                now = clock()
+                raced = r.wait_edge_events(0)
+            except (OSError, SourceError) as error:
+                if resume and resume.started is not None:
+                    resume.remaining, resume.oldest = remaining, oldest
+                    resume.outcome("failed", clock(), type(error).__name__)
+                raise
             if self.decoder:
                 # A discarded snapshot can still prove selector movement.
                 for pin in SELECTORS:
@@ -278,6 +378,15 @@ class Reader:
                             probe.dirty = True
                         self.predicted[pin] = levels[pin]
             if raced:
+                if self.decoder:
+                    if changes is None:
+                        changes = set()
+                    for pin in INPUTS:
+                        if levels[pin] != self.decoder.levels[pin]:
+                            changes.add(pin)
+                    if attempt == 0 and oldest == NO_EDGE:
+                        # No first-pass event to anchor a bounded rescue.
+                        anchored = False
                 reason = "snapshot race"
                 continue
             if self.decoder and levels != self.predicted:
@@ -300,10 +409,18 @@ class Reader:
                     self.predicted.update(wrong)
                 else:
                     self.invalidate("persistent level mismatch")
-            if policy and attempt >= PASSES - 1 and policy.crowded(now):
-                self.drain_evidence(reason, touched)
-                self.invalidate("persistent drain pressure")
-                raise SourceError("persistent drain pressure")
+            if policy and attempt >= PASSES - 1:
+                final = resume and resume.started is not None
+                if final:
+                    resume.remaining, resume.oldest = remaining, oldest
+                if policy.crowded(now):
+                    if final:
+                        resume.outcome("failed", clock(), "pressure")
+                    self.drain_evidence(reason, touched)
+                    self.invalidate("persistent drain pressure")
+                    raise SourceError("persistent drain pressure")
+                if final and (failure := self.finish_rotary(resume, levels)):
+                    return failure
             if not self.decoder:
                 if policy and self.evidence and self.evidence.discontinuities:
                     # Further bad offsets can follow the first immediate veto.
@@ -331,11 +448,20 @@ class Reader:
         if (policy and not resume and remaining >= BATCH and self.decoder
                 and mismatch is None and touched.isdisjoint(SELECTORS)
                 and self.eligible() and not self.reset_inputs):
-            self.deferred = touched, reason
+            self.deferred = Deferred(touched, reason, remaining, oldest,
+                                     changes if changes is not None else set(), anchored)
             return
+        if resume:
+            resume.remaining, resume.oldest = remaining, oldest
+            if resume.started is not None:
+                resume.outcome("failed", clock(), reason if self.decoder else "sequence/time")
+            elif self.decoder and mismatch is None:
+                resume.reason = reason
+                if self.defer_rotary(resume):
+                    return
         if policy:
             self.drain_evidence(reason, touched)
-            if not self.decoder:
+            if not self.decoder and not (resume and resume.started is not None):
                 self.evidence.record("pass limit")
         self.invalidate("pass limit")
         return reason

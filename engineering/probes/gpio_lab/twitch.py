@@ -37,6 +37,8 @@ class Trace:
         self.original = reader.turn
         reader.turn = self.turn
         if self.experiment:
+            # The historical experiment owns its own extra pass.
+            reader.defer_rotary = lambda work: False
             self.check = Recheck(self)
 
     def turn(self):
