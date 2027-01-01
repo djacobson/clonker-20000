@@ -1,11 +1,15 @@
 # Chapter 18 — The Monster Learns to Keep Its Cool
 
-[116 — Bounded Rotary Recovery](investigations/116_COOL.md) implemented
-for review. 192 host tests passed. Scripted host replay reproduced six
-baseline losses and six native rescues. Owner Pi replay, review, owner
-merge, separately authorized deployment and short physical acceptance
-remain open. No live changes. Evaluate natural effectiveness later in
-ordinary Flight Recorder captures. Keep both PEC11Rs.
+David accepted [116 — Bounded Rotary Recovery](investigations/116_COOL.md).
+PR #120 is deployed at `e55d66eb388e02698ac32c17e8f9b9fafbf337ba`.
+Both scripted Pi replay arms and ordinary physical acceptance passed.
+Chapter 18 closes on merge of this documentation. No deployment required.
+
+Physical acceptance never triggered recovery. Natural effectiveness remains
+unverified. Active Shift and other live gestures stay excluded. Keep both
+Bourns PEC11Rs. No further mechanical investigation is requested.
+David will provide Flight Recorder captures for meaningful anomalies in
+normal use. Monitor the isolated Den HTTP timeout without policy changes.
 
 ## Chapter 17 complete
 
