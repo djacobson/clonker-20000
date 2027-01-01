@@ -96,82 +96,98 @@ rules still apply, including before any intentional restart or reboot.
 ## Routine application maintenance
 
 Use stable power with reserve, a current encrypted backup and one
-administrator. Keep the independent development checkout on its own branch.
-Confirm no unresolved inspection or failure. Use Bash in Termius. Run one
-block at a time and stop on errors. Save these blocks as separate Termius
-snippets in one Bash session. Keep stop, replacement and startup separate. The SHA prompt is untimed. Use only
-reviewed, trusted Git content. The archive header alone cannot establish
-authenticity. Fetch an approved object only if missing locally.
+administrator. Resolve pending work and [inspection concerns](#process-recovery-and-inspection)
+first. Preserve evidence, let saves finish, select RUN and release controls
+before executing. Leave the remote idle through the report. Use only a
+reviewed full Git commit from the trusted origin. Approval covers the
+brief outage and returning an enabled, healthy unit to operation.
+
+### One-time Termius setup
+
+On the prepared Pi (installed maintenance engine, policy, tmux and
+read-only Git access), run this Bash block as the login user. Paste the
+approved 40-character commit containing the reviewed
+[driver](../engineering/deploy.py) at the untimed prompt. Repeat only
+when deliberately upgrading the driver. This installs no appliance files.
+
+~~~bash
+(
+  set -e
+  umask 077
+  cd ~/clonker-20000/app
+  read -r -p 'Approved driver commit: ' rev
+  [[ $rev =~ ^[0-9a-f]{40}$ ]] || exit 1
+  git --no-replace-objects fetch --no-tags --no-write-fetch-head origin "$rev"
+  test "$(git --no-replace-objects rev-parse --verify "$rev^{commit}")" = "$rev"
+  mkdir -p ../bin
+  tmp=$(mktemp ../bin/driver.XXXXXXXX)
+  git --no-replace-objects show "$rev:engineering/deploy.py" > "$tmp"
+  mv -T "$tmp" ../bin/appliance-deploy.py
+  echo "Installed driver from $rev"
+)
+~~~
+
+Replace **Clonker - Deploy** on clonker-pizero with this single line.
+Use a normal SSH terminal outside tmux. Keep the session open after execution.
+
+~~~bash
+tmux new-session -A -s clonker-deploy 'python3 -I ~/clonker-20000/bin/appliance-deploy.py; read -r -p "Enter to close report "'
+~~~
+
+### Routine use
+
+Execute once. Paste the approved full lowercase application SHA at
+`Approved full commit` (untimed), then authenticate to sudo if prompted
+(normal local timeout). No further approval is needed. Copy the final
+report before Enter closes it. On SSH loss run the same snippet to
+reattach. If a new SHA prompt appears instead of the existing session,
+cancel and inspect records before retrying. tmux cannot survive a reboot
+or session termination. A prompt alone never deploys anything.
+
+Git fetches that object without switching the development checkout.
+The archive header alone cannot establish authenticity. The login user
+creates the archive. The installed root-owned tool verifies the old
+installation and prepares while live, including compatibility, integrity,
+private primary and live authorization checks. The driver checks for a
+stable invocation, clean disabled stop and matching shutdown identity
+before update, verifies offline before enable/start and again after a
+six-second settling interval. SUCCESS requires fresh matching household
+activation, enabled active/running success and zero restarts. This is a
+startup sample. The venv, settings, private data and diagnostic archives
+stay in place. No package installation or automatic recovery.
+
+The driver locks the stable venv directory against other drivers.
+Do not run manual maintenance concurrently. The engine retains its own
+per-operation lock. Missing journal evidence, expired sudo credentials
+or a slow start can prevent confirmation. On FAILED, save the report.
+Inspect the service and journal locally. Never paste raw logs or secrets.
+After disable the service may remain offline. After enable it may be
+enabled even if startup failed. Respect the existing restart policy and
+inspection gates. No automatic restart on driver failure.
+
+### Exceptional manual maintenance
+
+For separate approved administrator work or recovery, use Bash in
+`~/clonker-20000/app`. Set `rev` to the reviewed full target ID.
 
 ~~~bash
 base=/opt/clonker
 admin=$base/deployment
 appliance() { sudo /usr/bin/python3 -I "$admin/appliance.py" "$@"; }
-clonker_release() {
-    cd ~/clonker-20000/app || return
-    umask 077
-    read -r -p 'Approved full commit: ' rev &&
-    [[ $rev =~ ^[0-9a-f]{40}$ ]] &&
-    git show -s --format='%H %s' "$rev" &&
-    work=$(mktemp -d) &&
-    git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment &&
-    git get-tar-commit-id < "$work/app.tar" &&
-    old=$(sudo cat "$admin/revision") &&
-    printf 'Installed %s\n' "$old"
-}
-clonker_release
+work=$(mktemp -d)
 ~~~
 
-Check the new ID twice and retain the old full ID outside this session.
-For the first upgrade complete the separate administrative step below.
-The following checks leave the running service in place.
-
-~~~bash
-appliance verify "$old" &&
-appliance prepare "$rev" --archive "$work/app.tar"
-~~~
-
-Once prepared, release controls and let saves settle. Preserve needed
-evidence. Confirm active, healthy service and no INSPECT **before** stopping.
-
-~~~bash
-sudo systemctl disable --now clonker.service &&
-systemctl show clonker.service -p ActiveState -p UnitFileState -p Result -p ExecMainStatus &&
-sudo journalctl -b -u clonker.service -n 15 --no-pager
-~~~
-
-Require inactive, disabled, success and 0. Check the journal for clean
-retirement. On any doubt leave disabled for inspection. Then run
-
-~~~bash
-appliance update "$rev"
-~~~
-
-Update compares both exchanged trees before publishing the revision.
-Only after success and explicit approval, select RUN with controls released.
-The first verification below rechecks the stopped installation and clean
-service state before enablement. Leave disabled on any inspection concern.
-
-~~~bash
-appliance verify "$rev" &&
-sudo systemctl enable clonker.service &&
-sudo systemctl start clonker.service &&
-systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts &&
-appliance verify "$rev"
-~~~
-
-Check active/running/enabled/success, expected household revision in the
-journal, room above RUN and normal control. Verify after startup also
-checks both poweroff actions against the actual running service PIDFD.
-
-**Rollback.** Read the full ID with `sudo cat "$admin/previous"` and
-confirm it against the approved old ID. While running use
-`appliance prepare "$old"` with the retained archive. Repeat the clean
-stop gate, run `appliance rollback "$old"`.
-Use `"$old"` in both verification commands in the explicit startup block. Reapplication uses the
-same procedure with the newer ID. No package downloads or private-state
-restores are involved. The qualified ba36572 release has the old novelty
-gesture. Its rollback leaves the separately installed policy in place.
+**Rollback.** Compare `sudo cat "$admin/previous"` with the saved old
+ID. Set `rev` to that approved ID. While healthy and running use
+`appliance prepare "$rev"` with the retained archive. Release controls,
+check for INSPECT and run `sudo systemctl disable --now clonker.service`.
+Require inactive, disabled, success, exit 0 and clean retirement in
+the journal before `appliance rollback "$rev"`. Stop on any doubt.
+After successful rollback or recovery, require `appliance verify "$rev"`
+offline and explicit startup approval before
+`sudo systemctl enable clonker.service && sudo systemctl start clonker.service`.
+Repeat verification live and check service health and household activation.
+Rollback leaves the separately installed policy in place.
 
 **Interruption.** Leave disabled. If `deployment/pending` exists, the
 revision file alone is inconclusive. Read the old and target IDs there,

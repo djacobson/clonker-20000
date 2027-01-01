@@ -85,7 +85,7 @@ class Feedback:
             if self.mode == "RUN":
                 self.display.room("RUN", room.name)
             else:
-                self.display.room(room.name, self.mode)
+                self.display.room("CONFIG", "")
         elif phase == "selection":
             self.display.show(subject.name if subject else "No actions", room.name)
         elif phase == "admitted":

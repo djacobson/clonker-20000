@@ -1,13 +1,21 @@
 # Chapter 16 — The Monster Comes Home
 
+## 113 — The Monster Tidies Up
+
+Chapter 16 remains open for review and David’s approval. The last
+documented appliance revision is b9d4b09. The proposed update includes
+the 112 editor link and the global CONFIG correction. No engine, unit,
+policy or dependency change. [Install the driver once](../docs/APPLIANCE.md#one-time-termius-setup).
+After approval run the snippet once, confirm SUCCESS, check CONFIG alone
+before and after changing assigned rooms, then room above RUN. Record
+acceptance and reconcile DE-002 and chapter closure only on David’s report.
+Chapter 17 — The Monster Has a Twitch begins with 114 (Bourns investigation).
+
 ## 112 — The Monster’s Cookbook
 
+Merged #116 at 1f28ee9. [Recipe publication succeeded](https://github.com/djacobson/clonker-20000/actions/runs/53183253655).
 [DE-006](DEFERRED_ENHANCEMENTS.md#de-006--clonker-20000-recipe-website)
-implemented for review. [Publication and acceptance](../docs/DEVELOPMENT.md#recipe-publication)
-pending. Against deployed b9d4b09 the only application change is the editor
-link. Dependencies and deployment files match. Use routine maintenance only
-after publication, compatibility preflight and David’s approval. No deployment
-or hardware checks in 112. Reserve comparative encoder work for 113.
+tracks separate owner verification. No evidence here of an appliance deployment in 112.
 
 ## 111 — Maintenance and handshake
 

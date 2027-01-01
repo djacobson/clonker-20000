@@ -70,9 +70,9 @@ This checkout update does not provision the venv.
 
 Rapid experiments: Working Copy repository menu > SSH Command; server is the private Pi SSH endpoint, Remote is /home/clonker/clonker-20000/dev/, Local blank selects repository root. Verify host fingerprint. Command example: `../venv/bin/python deployment_test.py`. Initial upload, unchanged-file skip, new and modified file upload, remote execution and console output verified. Local deletion did NOT remove remote file; manually remove stale files or refresh disposable dev tree when needed. Blank Remote uploaded into home; explicitly set dev path. A validation error ("Cannot validate upload without visible presenter") occurred once; a fresh visible command session succeeded. Do not target app/ or runtime/. Remote changes may be downloaded; keep generated/private data outside synchronized tree. Test script removed after qualification.
 
-Termius snippets (target clonker-pizero, close session after running off), all tested:
+Termius snippets (target clonker-pizero, close session after running off):
 
-- Clonker - Deploy: `~/clonker-20000/bin/deploy.sh`
+- Clonker - Deploy uses [appliance maintenance](APPLIANCE.md#one-time-termius-setup). Keep deploy.sh for development checkout updates only.
 - Clonker - Status: `git -C ~/clonker-20000/app status; git -C ~/clonker-20000/app log -1 --oneline`
 - Clonker - Platform: hostname; uptime; free -h; df -h /; vcgencmd measure_temp; vcgencmd get_throttled; systemctl --failed --no-pager
 - Clonker - Dev Shell: `cd ~/clonker-20000/dev && source ../venv/bin/activate`

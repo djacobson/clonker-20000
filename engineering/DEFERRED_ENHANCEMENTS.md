@@ -45,7 +45,7 @@ losing recipes or changing the meaning of their IDs.
 
 ## DE-006 — Clonker 20000 recipe website
 
-**112 implemented for review. Open until publication and David’s verification.**
+**112 merged and published. David’s verification remains unconfirmed.**
 [Independent library](../recipes/README.md) adapted from clonker-10000
 c908b67. Both public starters pass the Linux v5 codec unchanged. Only
 equipment and broadcast IPs changed in the recipe files for privacy.
