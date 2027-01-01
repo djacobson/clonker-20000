@@ -1,15 +1,18 @@
-# Chapter 17 — The Monster Has a Twitch
+# Chapter 18 — The Monster Learns to Keep Its Cool
+
+[116 — Bounded Rotary Recovery](investigations/116_COOL.md) implemented
+for review. 192 host tests passed. Scripted host replay reproduced six
+baseline losses and six native rescues. Owner Pi replay, review, owner
+merge, separately authorized deployment and short physical acceptance
+remain open. No live changes. Evaluate natural effectiveness later in
+ordinary Flight Recorder captures. Keep both PEC11Rs.
+
+## Chapter 17 complete
 
 David confirmed #118 (`41a7fc6`) deployed and all seven Shift exercises
-passed. [115 investigation closed](investigations/115_TWITCH.md).
-Both knobs triggered global pass limit. Runs 6–8 never reached recheck.
-Experiment 9 on Zero 2 W reproduced 6/6 losses and verified 6/6 scripted
-rescues with production running. Natural recovery effectiveness and
-Shift remain unresolved. Keep both encoders. No further hunt.
-
-[Production proposal awaiting owner review](investigations/115_TWITCH.md#production-proposal).
-One bounded rotary-only recheck, Custom selection interlock, active
-gestures excluded. No implementation, merge or deployment authorized.
+passed. [115 investigation](investigations/115_TWITCH.md) merged in
+#119. Experimental Pi replay passed. Active Shift remains excluded from
+bounded rescue and the intermittent symptom remains unresolved.
 
 ## Chapter 16 complete — The Monster Comes Home
 

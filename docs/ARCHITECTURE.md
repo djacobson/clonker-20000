@@ -776,8 +776,18 @@ invalidates input. Normally allow four passes of up to 64 notifications.
 In verified production RUN only, if readiness or a snapshot race consumes
 the fourth pass with no selector activity, disagreement or pending rearm
 and at least 64 of the 256 notifications still budgeted, yield once and
-finish with one read and verification. Preserve prediction and touched
-pins. No decode or deadline advancement until verified. Retain line history
+try one read and verification. Preserve predictions, touches, raced
+changes and the remaining budget. If readiness or a race persists on
+one rotary phase with a first-pass read, no unrelated movement, pending
+deadlines, active or muted buttons, probes or ownership uncertainty,
+reserve another 64 within that same 256 and yield once more. Require
+the oldest event to be at most 5 ms old through final whole-request
+verification. Only the same pair may appear in the tail. Count pressure
+before silently reseeding that pair with zero travel. Custom requires a
+fresh decoded selection. Volume leaves selection protection unchanged.
+Active Shift remains subject to global loss. See [bounded recovery and
+recorder outcomes](../engineering/investigations/116_COOL.md).
+No decode or deadline advancement until verified. Retain line history
 across reseeding. After an exhausted turn, suspend readiness for 30 ms
 while invalid, then drain again even without a new edge. Keep the request
 open. Four consecutive exhausted turns retire that request and end
