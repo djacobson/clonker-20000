@@ -57,8 +57,9 @@ This recovery does not change the disconnected charging procedure.
 **Unqualified. Use the SSH procedure above.** The
 [Pi attempt](../engineering/investigations/111_TRICKS.md) failed with
 a live SSH login. Even one login by a different user can require a
-separate logind permission. The service has no such grant. Closing SSH
-does not establish that poweroff will work.
+separate logind permission. The revised rule covers that case and
+awaits installation and a focused test with Termius connected. Finish
+or save work in every session before requesting shutdown.
 
 For a separately authorized qualification only, wait
 for commands and saves to finish. Preserve needed evidence first. Select
@@ -146,7 +147,7 @@ appliance verify "$rev"
 
 Check active/running/enabled/success, expected household revision in the
 journal, room above RUN and normal control. Verify after startup also
-checks ordinary poweroff authorization against the actual running PID.
+checks both poweroff actions against the actual running service PIDFD.
 
 **Rollback.** Read the full ID with `sudo cat "$admin/previous"` and
 confirm it against the approved old ID. While running use
@@ -188,6 +189,7 @@ for syntax and allow/deny cases. Node is not needed on the Pi.
 command -v busctl pkaction
 /usr/bin/busctl --system introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager
 pkaction --action-id org.freedesktop.login1.power-off --verbose
+pkaction --action-id org.freedesktop.login1.power-off-multiple-sessions --verbose
 systemctl show clonker.service -p NoNewPrivileges -p User -p MainPID
 sudo systemd-analyze verify /etc/systemd/system/clonker.service
 git show "$rev:deployment/appliance.py" > "$work/appliance.py"
@@ -199,24 +201,53 @@ git rev-parse "$rev:deployment/appliance.py" "$rev:deployment/49-clonker.rules"
 
 Require identical corresponding IDs, PowerOff with boolean input, the
 dedicated identity, NoNewPrivileges=yes and a healthy unit. Preserve the
-old tool privately. With explicit administrative authorization and no
-existing rule at this path, install only the reviewed files.
+old tool and any prior rule in a root-only backup. For the transition
+from ec54ba1, verify both installed files against that exact revision
+before replacing either. Stop on any other existing policy. With separate
+administrative approval, install the reviewed files while the original
+service is still active. Do not stage policy backups in the rules directory.
 
 ~~~bash
-sudo install -o root -g root -m 0700 "$work/appliance.py" "$admin/appliance.py"
-sudo install -o root -g root -m 0644 "$work/49-clonker.rules" /etc/polkit-1/rules.d/49-clonker.rules
+rules=/etc/polkit-1/rules.d
+file=49-clonker.rules
+backup=$(sudo mktemp -d "$admin/policy.XXXXXXXX")
+sudo cp -p "$admin/appliance.py" "$backup/"
+# For the ec54ba1 transition only
+prior=ec54ba1ac184f6e4c1f4669beb48c039a73f2cf4
+git show "$prior:deployment/appliance.py" > "$work/old.py"
+git show "$prior:deployment/$file" > "$work/old.rules"
+sudo cmp "$work/old.py" "$admin/appliance.py"
+sudo cmp "$work/old.rules" "$rules/$file"
+sudo cp -p "$rules/$file" "$backup/"
+# Install after all comparisons succeed
+sudo install -o root -g root -m 0700 "$work/appliance.py" "$backup/new"
+sudo mv -T "$backup/new" "$admin/appliance.py"
+pending=$(sudo mktemp "$rules/.clonker.XXXXXXXX")
+sudo install -o root -g root -m 0644 "$work/$file" "$pending"
+sudo mv -T "$pending" "$rules/$file"
+sudo cmp "$work/$file" "$rules/$file"
 sudo journalctl -b -u polkit.service -n 15
 ~~~
+
+The updater recognizes the exact ec54ba1 archive by revision and prior
+tool and rule hashes. It still requires the new policy on disk and both
+live grants before replacement. A compatible application rollback leaves
+the new rule and administrator tool installed. Restore the prior pair
+only by separate administrative decision with a matching application.
 
 Check for successful reload without rule errors. Run prepare while the
 qualified service is still active. The administrator sends the running
 service PIDFD and UID to polkit CheckAuthorization via busctl. It requires
-a positive response without a challenge and checks the running PID again.
-This check never invokes PowerOff. Numeric pkcheck --process alone cannot
-establish the unit attributes on the qualified platform. A failed check blocks the update. Do not widen
-the rule. The rule permits any process in this protected service under
-its account to request ordinary machine shutdown, including compromised
-code. No reboot, inhibitor override or multiple-session grant is added.
+a positive response without a challenge for both
+`org.freedesktop.login1.power-off` and
+`org.freedesktop.login1.power-off-multiple-sessions`, then checks the PID
+again. No shutdown is requested. Stop if either check fails.
+
+On this dedicated appliance, a Termius login should not prevent a
+deliberate shutdown. Only clonker-svc in clonker.service with
+NoNewPrivileges=yes receives these grants. Any compromised process in
+that boundary can also end all users’ sessions with loss of unsaved work.
+The rule grants no reboot, inhibitor override or other action.
 Actual logind decisions may still deny a request. A full first installation
 needs this policy separately and a live verification before gesture use.
 

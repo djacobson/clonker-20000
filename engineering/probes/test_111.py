@@ -1,6 +1,7 @@
 """Local Git releases and simulated power requests. No system bus or hardware."""
 
 import asyncio
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -83,10 +84,33 @@ class Updates(unittest.TestCase):
         for path, value in self.private.items():
             self.assertEqual(value, (path.stat().st_ino, path.read_bytes()))
 
+    def test_policy_transition(self):
+        tools = self.repo / "deployment"
+        (tools / "appliance.py").write_bytes(b"prior tool")
+        (tools / admin.RULE.name).write_bytes(b"prior rule")
+        prior, archive = self.make("old")
+        archive.rename(self.tools / (prior + ".tar"))
+        (self.tools / "revision").write_text(prior)
+        with self.assertRaises(SystemExit):
+            self.prepare()
+        with patch.multiple(admin, SINGLE_ACTION=prior,
+                            OLD_TOOL_SHA256=hashlib.sha256(b"prior tool").hexdigest(),
+                            OLD_RULE_SHA256=hashlib.sha256(b"prior rule").hexdigest()):
+            with patch.object(admin, "OLD_RULE_SHA256", "wrong"), self.assertRaises(SystemExit):
+                self.prepare()
+            with patch.object(admin, "OLD_TOOL_SHA256", "wrong"), self.assertRaises(SystemExit):
+                self.prepare()
+            admin.lightweight("verify", prior)
+            self.auth.assert_called_once()
+            self.prepare()
+            admin.lightweight("update", self.new)
+            admin.lightweight("verify", self.new)
+
     def test_refusals(self):
         with self.assertRaises(SystemExit):
             admin.lightweight("prepare", self.new, self.old_tar)
-        for name in ("requirements.txt", "deployment/clonker.service", "deployment/appliance.py"):
+        for name in ("requirements.txt", "deployment/clonker.service",
+                     "deployment/appliance.py", "deployment/49-clonker.rules"):
             path = self.repo / name
             original = path.read_bytes()
             path.write_text("changed")
@@ -208,6 +232,11 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
         self.launch = self.enterContext(patch("asyncio.create_subprocess_exec", new_callable=AsyncMock))
         self.enterContext(patch("asyncio.sleep", new_callable=AsyncMock))
 
+    def client(self, status):
+        stream = asyncio.StreamReader()
+        stream.feed_eof()
+        return Mock(stderr=stream, returncode=status, wait=AsyncMock(return_value=status))
+
     async def test_sequence_and_clean_exit(self):
         physical = Physical(self.requests, None)
         from clonker.controls.selectors import CONFIG, ROOMS
@@ -220,7 +249,7 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
                 physical.position(room)
             if not config:
                 self.assertIsNone(self.power.task)
-        self.launch.return_value = SimpleNamespace(returncode=0, wait=AsyncMock(return_value=0))
+        self.launch.return_value = self.client(0)
         async def accepted():
             self.requests.deadline = 42
             return 0
@@ -247,7 +276,8 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
                 await asyncio.Event().wait()
             return process.returncode
 
-        process = Mock(returncode=None, wait=AsyncMock(side_effect=wait))
+        process = self.client(None)
+        process.wait.side_effect = wait
         process.kill.side_effect = lambda: setattr(process, "returncode", -9)
         self.launch.return_value = process
         self.power.request()
@@ -272,12 +302,27 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
         self.requests.feedback.message.assert_called_once_with("REQUESTING OFF")
 
     async def test_accepted_without_stop(self):
-        self.launch.return_value = SimpleNamespace(returncode=0, wait=AsyncMock(return_value=0))
+        self.launch.return_value = self.client(0)
         await self.failed_request("OFF UNCONFIRMED")
 
     async def test_denied(self):
-        self.launch.return_value = SimpleNamespace(returncode=1, wait=AsyncMock(return_value=1))
+        self.launch.return_value = self.client(1)
         await self.failed_request()
+
+    async def test_bounded_error(self):
+        stream = asyncio.StreamReader()
+        stream.feed_data(b"Access denied\n\x1b" + b"x" * 9000 + b"end-marker")
+        stream.feed_eof()
+        self.launch.return_value = SimpleNamespace(
+            stderr=stream, returncode=1, wait=AsyncMock(return_value=1))
+        line = await self.failed_request()
+        self.assertIn("busctl exit=1", line)
+        self.assertIn("Access denied", line)
+        self.assertNotIn("end-marker", line)
+        self.assertNotIn("\n", line)
+        self.assertNotIn("\x1b", line)
+        self.assertLess(len(line), 340)
+        self.assertTrue(stream.at_eof())
 
     async def test_missing_command(self):
         self.launch.side_effect = FileNotFoundError
@@ -289,12 +334,13 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
 
     async def failed_request(self, message="SHUTDOWN FAILED"):
         self.power.request()
-        with self.assertLogs(level="ERROR"):
+        with self.assertLogs(level="ERROR") as logs:
             await self.power.task
         self.requests.feedback.message.assert_called_with(message)
         self.assertIsNone(self.requests.deadline)
         self.power.request()
         self.assertEqual(self.launch.await_count, 1)
+        return logs.output[0]
 
 
 class Prerequisites(unittest.TestCase):
@@ -346,21 +392,29 @@ class Prerequisites(unittest.TestCase):
         interface = ".PowerOff method b - -"
         output.return_value = interface
         with self.assertRaises(SystemExit):
-            admin.authorization(rule, 0, root, False)
-        output.side_effect = [interface, "(bba{ss}) true false 0", interface]
-        admin.authorization(rule, os.getpid(), root, False)
-        _, _, _, code, fd, uid = output.call_args.args[0]
+            admin.authorization(0, root, False)
+        allowed = "(bba{ss}) true false 0"
+        output.side_effect = [interface, allowed, allowed, interface]
+        admin.authorization(os.getpid(), root, False)
+        self.assertEqual([c.args[0][-1] for c in output.call_args_list[-2:]],
+                         ["org.freedesktop.login1.power-off",
+                          "org.freedesktop.login1.power-off-multiple-sessions"])
+        _, _, _, code, fd, uid, action = output.call_args.args[0]
         self.assertIn("CheckAuthorization", code)
         self.assertEqual(output.call_args.kwargs["pass_fds"], (int(fd),))
         self.assertEqual(uid, str(os.getuid()))
-        admin.authorization(rule, 0, root, False)
-        output.side_effect = [interface, "(bba{ss}) false true 0"]
+        admin.authorization(0, root, False)
+        output.side_effect = [interface, allowed, "(bba{ss}) false true 0"]
         with self.assertRaises(SystemExit):
-            admin.authorization(rule, os.getpid(), root, False)
+            admin.authorization(os.getpid(), root, False)
+        self.assertFalse((root / "authorization").exists())
+        output.side_effect = [interface, "(bba{ss}) false false 0"]
+        with self.assertRaises(SystemExit):
+            admin.authorization(os.getpid(), root, False)
         self.assertFalse((root / "authorization").exists())
         installed.write_text("changed")
         with self.assertRaises(SystemExit):
-            admin.authorization(rule, 0, root, True)
+            admin.authorization(0, root, True)
 
 
 class Process(unittest.TestCase):

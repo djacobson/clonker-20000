@@ -16,6 +16,12 @@ COMMAND = ("/usr/bin/busctl", "--system", "--allow-interactive-authorization=no"
            "PowerOff", "b", "false")
 
 
+async def drain_errors(stream, prefix):
+    # Drain the pipe so a verbose failure cannot stall the client.
+    while chunk := await stream.read(4096):
+        prefix.extend(chunk[:256 - len(prefix)])
+
+
 class PowerOff:
     def __init__(self, requests):
         self.requests = requests
@@ -43,12 +49,15 @@ class PowerOff:
         if self.requests.deadline is not None:
             return
         message = "OFF UNCONFIRMED"
+        detail = "timeout"
+        prefix = bytearray()
         try:
             process = await asyncio.create_subprocess_exec(
                 *COMMAND, stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
             try:
                 async with asyncio.timeout(7):
+                    await drain_errors(process.stderr, prefix)
                     result = await process.wait()
             finally:
                 # SIGTERM can arrive before busctl returns. Retire only our
@@ -58,15 +67,19 @@ class PowerOff:
                         process.kill()
                     except ProcessLookupError:
                         pass
+                    await drain_errors(process.stderr, prefix)
                     await process.wait()
+            detail = f"exit={result}"
             if result == 0:
                 await asyncio.sleep(15)  # Wait for systemd to stop us.
             else:
                 message = "SHUTDOWN FAILED"
         except TimeoutError:
             pass
-        except OSError:
+        except OSError as error:
+            detail = f"{type(error).__name__} errno={error.errno}"
             message = "SHUTDOWN FAILED"
         if self.requests.deadline is None:
-            logging.error("Poweroff request: %s", message)
+            text = "".join(chr(b) if 32 <= b < 127 else " " for b in prefix).strip()
+            logging.error("Poweroff request: %s (busctl %s) %s", message, detail, text)
             self.requests.feedback.message(message)

@@ -230,6 +230,16 @@ def service(offline, *, running=False):
     return int(state["MainPID"])
 
 
+# Reviewed transition from the installed single-action policy. Keep the
+# archived tool and rule pinned, even when verifying the earlier release.
+SINGLE_ACTION = "ec54ba1ac184f6e4c1f4669beb48c039a73f2cf4"
+OLD_TOOL_SHA256 = "594b2f42d18190c3cae235f6f53dd17a2a94abb871974c78d5f3cc6bff8b1160"
+OLD_RULE_SHA256 = "17835855bec09a7ce988b4010d0befd28f5f41673d3c9326946f4174a3d22e53"
+RULE_SHA256 = "504188b8a8c1180501ff2170b8ceb622035c58d98d89808d17717613011da6dd"
+ACTIONS = ("org.freedesktop.login1.power-off",
+           "org.freedesktop.login1.power-off-multiple-sessions")
+
+
 # polkit 126 needs a trusted PIDFD to supply system_unit and no_new_privileges.
 # Only the child may replace fd 3 (the administrator can hold a lock there).
 # busctl accepts descriptors starting at 3 via systemd's LISTEN_FDS protocol.
@@ -245,7 +255,7 @@ os.execv("/usr/bin/busctl", [
     "org.freedesktop.PolicyKit1", "/org/freedesktop/PolicyKit1/Authority",
     "org.freedesktop.PolicyKit1.Authority", "CheckAuthorization",
     "(sa{sv})sa{ss}us", "unix-process", "2", "pidfd", "h", "3", "uid", "i",
-    sys.argv[2], "org.freedesktop.login1.power-off", "0", "0", ""])
+    sys.argv[2], sys.argv[3], "0", "0", ""])
 """
 
 
@@ -254,18 +264,20 @@ def check_poweroff(pid):
     fd = os.pidfd_open(pid)
     try:
         require(Path(f"/proc/{pid}").stat().st_uid == uid, "Check service identity")
-        result = subprocess.check_output(
-            ["/usr/bin/python3", "-I", "-c", PIDFD_CHECK, str(fd), str(uid)],
-            pass_fds=(fd,), text=True)
-        require(result.strip() == "(bba{ss}) true false 0", "Poweroff authorization unconfirmed")
+        for action in ACTIONS:
+            result = subprocess.check_output(
+                ["/usr/bin/python3", "-I", "-c", PIDFD_CHECK, str(fd), str(uid), action],
+                pass_fds=(fd,), text=True)
+            require(result.strip() == "(bba{ss}) true false 0",
+                    f"Authorization unconfirmed for {action}")
         require(service(False, running=True) == pid, "Service changed during authorization")
     finally:
         os.close(fd)
 
 
-def authorization(rule, pid, admin, recovering):
+def authorization(pid, admin, recovering):
     protected(RULE, 0o644)
-    require(RULE.read_bytes() == rule.read_bytes(), "Install approved poweroff rule separately")
+    require(hashlib.sha256(RULE.read_bytes()).hexdigest() == RULE_SHA256, "Install approved poweroff rule separately")
     protected(Path("/usr/bin/busctl"))
     subprocess.run(["systemctl", "is-active", "--quiet", "systemd-logind.service"], check=True)
     interface = subprocess.check_output(
@@ -274,7 +286,7 @@ def authorization(rule, pid, admin, recovering):
     require(re.search(r"(?m)^\.PowerOff\s+method\s+b\s", interface), "Check logind PowerOff")
     proof = admin / "authorization"
     stamp = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-    policy = hashlib.sha256(rule.read_bytes()).hexdigest() + " " + str(RULE.stat().st_ctime_ns)
+    policy = RULE_SHA256 + " " + str(RULE.stat().st_ctime_ns)
     stamp += " " + policy
     if pid:
         proof.unlink(missing_ok=True)
@@ -352,9 +364,16 @@ def release(admin, commit, directory):
     require((tools / UNIT.name).read_bytes() == UNIT.read_bytes(), "Service change requires review")
     if commit != LEGACY:
         require({p.name for p in tools.iterdir()} == {UNIT.name, "appliance.py", RULE.name}
-                and (tools / "appliance.py").read_bytes() == (admin / "appliance.py").read_bytes()
                 and (directory / "app/clonker/power.py").is_file(),
                 "Administrative requirements changed. Review full installation")
+        tool = (tools / "appliance.py").read_bytes()
+        rule_hash = hashlib.sha256((tools / RULE.name).read_bytes()).hexdigest()
+        if commit == SINGLE_ACTION:
+            require(hashlib.sha256(tool).hexdigest() == OLD_TOOL_SHA256
+                    and rule_hash == OLD_RULE_SHA256, "Unexpected prior administrative files")
+        else:
+            require(tool == (admin / "appliance.py").read_bytes() and rule_hash == RULE_SHA256,
+                    "Administrative files changed. Review prerequisites separately")
     return manifest(directory / "app")
 
 
@@ -409,7 +428,7 @@ def lightweight(operation, approved, archive=None):
         require(before[Path("requirements.txt")] == after[Path("requirements.txt")],
                 "Dependency change requires full installation")
         if target != LEGACY:
-            authorization(destination / "deployment" / RULE.name, pid, admin, recovering)
+            authorization(pid, admin, recovering)
         python = check_venv()
         active_config = environment(app, python)
         if operation == "verify":

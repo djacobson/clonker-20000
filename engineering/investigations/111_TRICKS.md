@@ -35,7 +35,7 @@ conflicting evidence. No automatic fallback, restart or failed-state reset.
 ## Authorization and retirement
 
 NoNewPrivileges prevents ordinary setuid sudo elevation. Keep it enabled.
-Use logind PowerOff(false) through fixed busctl arguments. The proposed
+Use logind PowerOff(false) through fixed busctl arguments. The initial
 polkit rule requires the dedicated user, system unit and NoNewPrivileges.
 [Upstream polkit 126](https://github.com/polkit-org/polkit/blob/126/docs/man/polkit.xml)
 documents both subject fields. Verify the target implementation. Any code
@@ -107,10 +107,10 @@ list showed a user login for UID 1000 and a separate manager entry.
 [systemd 257.13](https://github.com/systemd/systemd/blob/v257.13/src/login/logind-dbus.c#L1738-L1754)
 counts a user login with a UID different from the caller (service UID
 999). Its [authorization branch](https://github.com/systemd/systemd/blob/v257.13/src/login/logind-dbus.c#L2075-L2097)
-selects the multiple-session action. The approved ordinary poweroff rule
-does not grant it. This is the leading explanation. The application
+selects the multiple-session action. The original ordinary poweroff rule
+did not grant it. This is the leading explanation. The application
 discarded client stderr, so the exact error remains unverified.
-Keep the narrow policy. Any further exercise requires separate review.
+
 
 ## Owner-confirmed recovery
 
@@ -120,6 +120,33 @@ He opened the case slightly to unplug the Pi’s USB-A feed first, removed
 the charger, then used double-press OFF and confirmed the board was off.
 Avoiding routine access to the DFRobot button remains an owner goal.
 Retain disconnected charging pending qualification and acceptance.
+
+## Owner-approved policy refinement
+
+David approved the additional power-off-multiple-sessions action for
+the same protected service. A live SSH observer must be able to follow
+shutdown. Ending other sessions can lose unsaved work. No inhibitor
+override or reboot grant. Check both actions on one PIDFD and record
+authorization only after both pass. Preserve the completed maintenance
+qualification. The policy and administrator tool require installation
+approval before a single compatible update from ec54ba1.
+
+Focused Cloud validation passed 23 tests in engineering.probes.test_111
+and the offline Node rule probe. An isolated bus confirmed both actions
+with the same live PIDFD, UID and zero interaction flags. The prior
+191-test run below applies to ec54ba1.
+
+Pending owner authorization, perform one exercise on HOLD with reserve
+and an active Termius journal follower. Compare boot IDs across insertion,
+observe CONFIG and the gesture, preserve clean service exit evidence
+and require 9–10 ACT flashes then 30 seconds dark before charger removal.
+Stop on any uncertainty, reset, electrical issue, failed cleanup or health
+error. Use [recovery](../../docs/APPLIANCE.md#recovery-with-the-charger-already-connected)
+on failure with charger attached. After confirmed halt and removal, observe
+cold startup. If still off, isolate after board OFF and follow the normal
+charger-free start. Verify fresh boot, filesystem and service health,
+household activation, OLED and representative operation. Keep disconnected
+charging pending success and David’s acceptance.
 
 ## Cloud qualification
 

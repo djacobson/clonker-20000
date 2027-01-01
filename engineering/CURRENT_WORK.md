@@ -5,8 +5,10 @@ is deployed at ec54ba1. Lightweight update, rollback, reapplication
 and normal use passed. The handshake logged SHUTDOWN FAILED with SSH
 active. Transition qualification stopped. David completed
 [recovery](../docs/APPLIANCE.md#recovery-with-the-charger-already-connected)
-with the Pi isolated before charger removal. Keep the narrow
-rule, SSH shutdown and disconnected charging. No repeat authorized.
+with the Pi isolated before charger removal. David approved a second
+poweroff action for multiple sessions with unchanged subject restrictions.
+Revised tool and policy installation, application update and one active
+Termius exercise remain pending. Keep SSH shutdown and disconnected charging.
 
 [110 production session](investigations/110_COMES_HOME.md) follows
 [109 USB lifecycle qualification](investigations/109_MOVES_IN.md).
