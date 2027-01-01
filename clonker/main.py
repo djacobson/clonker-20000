@@ -29,6 +29,8 @@ from clonker.feedback import Feedback
 from clonker.system import diagnostic_catalog as events, diagnostics, reports
 from clonker.system.storage import WriteFailure, read_validated, replace_bytes
 
+# CLI usage errors use 2. Keep this in sync with RestartPreventExitStatus.
+EXIT_INSPECT = 42
 RUN, CONFIG = "run", "config"
 # Provisional seconds pending measurements on the controller.
 READ, START, CLEANUP, RETIRE, STOP = 10, 5, 5, 10, 30
@@ -146,7 +148,7 @@ class Requests:
         self.saving = self.writer = None
         self.writer_revision = None
         self.reports = None
-        self.conflict = self.retiring = self.failed = False
+        self.conflict = self.retiring = self.inspection_required = False
         self.feedback = Feedback() if physical else None
         self.physical = None
         if physical:
@@ -305,7 +307,7 @@ class Requests:
         self._log_identity("published")
 
     def _fatal(self):
-        self.failed = True
+        self.inspection_required = True
         self.shutdown()
         diagnostics.emit(events.INSPECT)
 
@@ -521,10 +523,11 @@ async def _settle(requests):
 async def run(path, requests, factory=None):
     """Return a process status after a single startup and retirement."""
     try:
-        return await _run(path, requests, factory)
+        status = await _run(path, requests, factory)
     finally:
         if requests.feedback:
             await requests.feedback.stop()
+    return EXIT_INSPECT if requests.inspection_required else status
 
 
 async def _run(path, requests, factory):
@@ -614,13 +617,11 @@ async def _run(path, requests, factory):
             except (Exception, asyncio.CancelledError) as error:
                 diagnostics.emit(events.WRITER_UNRESOLVED, type(error).__name__)
         await requests.reports.finish(requests.deadline)
-    return 1 if requests.failed else status
+    return status
 
 
-async def _serve(settings, lan=None):
+async def _serve(path, requests, lan=None):
     loop = asyncio.get_running_loop()
-    physical = getattr(settings, "input", "simulated") == "physical"
-    requests = Requests(settings.mode or RUN, physical=physical)
     failed = False
 
     def fatal(loop, context):
@@ -638,10 +639,10 @@ async def _serve(settings, lan=None):
 
     if lan:
         from clonker.admin_web import Visit
-        status = await run(settings.config, requests, lambda: Visit(requests, lan))
+        status = await run(path, requests, lambda: Visit(requests, lan))
     else:
-        status = await run(settings.config, requests)
-    return 1 if failed else status
+        status = await run(path, requests)
+    return status or int(failed)
 
 
 def main():
@@ -676,12 +677,23 @@ def main():
             diagnostics.console = diagnostics.Console(logging.getLevelNamesMapping()[settings.log_level])
         except Exception as error:
             diagnostics.emit(events.CONSOLE_UNAVAILABLE, type(error).__name__)
+    requests = None
     try:
-        return asyncio.run(_serve(settings, lan))
-    finally:
-        console, diagnostics.console = diagnostics.console, None
-        if console is not None:
-            console.close()
+        try:
+            requests = Requests(settings.mode or RUN, physical=settings.input == "physical")
+            status = asyncio.run(_serve(settings.config, requests, lan))
+        finally:
+            console, diagnostics.console = diagnostics.console, None
+            if console is not None:
+                console.close()
+    except BaseException as error:
+        # Even a cleanup cancellation or SystemExit must not re-enable restart.
+        if requests is None or not requests.inspection_required:
+            raise
+        logging.error("Protective shutdown cleanup failed: %s", type(error).__name__)
+        return EXIT_INSPECT
+    # Runner shutdown can settle a pending save after run() has returned.
+    return EXIT_INSPECT if requests.inspection_required else status
 
 
 if __name__ == "__main__":

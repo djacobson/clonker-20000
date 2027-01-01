@@ -3,7 +3,6 @@
 import asyncio
 import os
 import signal
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from clonker import config_json, main
@@ -341,9 +340,8 @@ class Physical(PipeFixture):
 
     async def test_signals(self):
         self.write()
-        settings = SimpleNamespace(input="physical", mode=None, config=self.path)
         with patch.object(gpio, "acquire", Request):
-            task = asyncio.create_task(main._serve(settings))
+            task = asyncio.create_task(main._serve(self.path, main.Requests(physical=True)))
             await asyncio.sleep(0)
             await until(lambda: main._current() and main._current().physical.reader)
             r = main._current()

@@ -130,6 +130,9 @@ class Appliance(unittest.TestCase):
                                Restart="on-failure", RestartSec="5s", NoNewPrivileges="yes",
                                TimeoutStopSec=f"{main.STOP + 15}s").items():
             self.assertEqual(service[key], value)
+        self.assertEqual(service["RestartPreventExitStatus"], str(main.EXIT_INSPECT))
+        self.assertNotIn("SuccessExitStatus", service)
+        self.assertNotIn("RestartForceExitStatus", service)
         self.assertEqual(service["ExecStart"],
                          "/opt/clonker/.venv/bin/python -B -s -m clonker.main --input physical "
                          "--config /opt/clonker/data/config.json --admin-address ${ADMIN_ADDRESS} "

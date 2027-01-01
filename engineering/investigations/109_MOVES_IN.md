@@ -45,19 +45,75 @@ commands. See [appliance gates](../../docs/APPLIANCE.md).
   exit-0 expectation. Protective stop matches [D34](../decisions/APPLICATION_ARCHITECTURE.md)
   and [047](047_CONFIGURATION_PERSISTENCE.md). Explicit stop does not
   demonstrate restart policy after an uncommanded protective exit.
-  Pending inspection and owner disposition before restart.
+  David accepted the protective outcome. Preserve the failed state until
+  inspection and separate authorization. No correction deployed.
 
-## Review requested before Gate E
+## Proposed exit policy for review
 
-[Save handling](../../clonker/main.py#L264-L310) calls `_fatal()` for
-both inactive and uncertain outcomes. D2 preserved the previous active
-identity while the new revision reached disk. Keep the inspection warning
-and distinguish this outcome from ordinary exit 0 in the qualification
-criteria. Do not treat exit 1 generally as success.
+The installed build used 1 for both ordinary failure and inspection.
+The [CLI](../../clonker/main.py) uses 0 for normal completion and argparse
+reserves 2 for usage errors. Reserve 42 for the existing `INSPECT` latch.
+All five calls to `_fatal()` retain their existing triggers.
 
-The [unit](../../deployment/clonker.service) uses `Restart=on-failure`.
-Could a protective exit outside an explicit stop restart before inspection?
-Review whether inspection-required exits should have a distinct status
-excluded from automatic restart, preserving bounded recovery for crashes.
-No policy change or independent failure experiment yet. Boot enablement,
-faults, recovery, upgrade and rollback remain pending.
+* [Save and discard](../../clonker/main.py) cover durable inactive or
+  uncertain saves, and failed retirement of a discarded graph.
+* [Pairing](../../clonker/admin_web.py) covers failed target retirement
+  and unresolved pairing resources.
+* [Physical input](../../clonker/controls/physical.py) covers an unexpected
+  exception escaping the reader's recovery loop. Recoverable GPIO faults
+  stay on the existing retry path.
+
+The loop error handler could replace a protective result with 1. Feedback
+and report cleanup, runner cancellation and console teardown could also
+raise or finish after status selection. Keep the same Requests instance
+through process cleanup and check its one-way inspection flag last.
+Leave ordinary failure handling, HTTP 503, admission fencing, ownership
+and no-replay decisions intact.
+
+[RestartPreventExitStatus](../../deployment/clonker.service) excludes only
+42. The unit stays failed. This does not persist across explicit starts
+or enabled boots. A process killed before returning its status cannot
+convey that status. No persistent interlock is proposed. Follow the
+[inspection procedure](../../docs/APPLIANCE.md#process-recovery-and-inspection).
+
+## Minimum Pi requalification proposal — no authorization yet
+
+1. Inspect D2 evidence, storage and isolated peers before reset. After
+   separate approval, back up settings and all data off-device and verify.
+   Use the corrected installation as the planned upgrade. Compare trees,
+   check revision and unit, and inspect effective restart properties.
+   Keep disabled. Keep the earlier archive for offline rollback checks.
+2. With separate start and fault approval, run one **transient test unit**
+   with the installed interpreter and app, service identity, private network,
+   no device access and no production state. Match the installed restart
+   delay, limits and exit exclusion. Use a process-local simulated workload
+   in place of `_run` that calls the real `Requests._fatal()` once and
+   returns 0 through the normal CLI. No external stop, signal or direct
+   exit-code injection. Require INSPECT, exit 42, failed, zero restarts and
+   one invocation after at least 12 seconds. Inspect before clearing.
+   This tests the manager independently of the explicit stop in D2.
+3. With separate approval, perform only D2 again on the installed unit.
+   Start in physical CONFIG with isolated destinations, verify fc81a517 at
+   activation 1, then change Bench back to Room 3. Trigger stop on writer
+   file creation. Require evidence of overlap, 503 inactive, INSPECT,
+   2c0244ef primary, fc81a517 backup, unchanged outgoing identity, exit
+   42, no restart, released resources and completion within 45 s. A save
+   completed before shutdown cannot establish the overlap. Inspect before
+   restart. Combine the next approved ordinary stop with the pre-enable
+   checks and use the already planned bounded crash trial for the positive
+   restart control. No extra boots, display exercises or Wi-Fi changes.
+
+## Cloud validation of proposed correction
+
+Python 3.12.14, 224 tests passed using local fixtures and loopback.
+
+~~~bash
+python3 -m unittest engineering.probes.{qualify_046,qualify_047,qualify_048,qualify_097,qualify_098,test_lg_application,test_lifecycle,test_reports,test_grouped,test_108,test_109}
+~~~
+
+Child processes exercised CLI status collisions, loop failure, late runner
+cancellation and cleanup exceptions. Unit assertions check the exact
+exclusion and unchanged restart limits. Cloud system verification lacked
+access to /run/systemd. User-mode systemd-analyze verify passed on a
+temporary copy with only the executable path changed to Cloud Python.
+No running systemd recovery test or Pi deployment of the correction.

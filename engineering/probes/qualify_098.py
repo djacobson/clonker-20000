@@ -224,8 +224,8 @@ class Faults(PipeFixture):
         await self.boot()
         self.input.handle = Mock(side_effect=OSError())
         self.pipe.send(1, 2, 7, True, self.now)
-        self.assertEqual(await asyncio.wait_for(asyncio.shield(self.task), 3), 1)
-        self.assertTrue(self.r.failed)
+        self.assertEqual(await asyncio.wait_for(asyncio.shield(self.task), 3), main.EXIT_INSPECT)
+        self.assertTrue(self.r.inspection_required)
         self.assertEqual(self.input.recovery.stage, 0)
 
     async def test_last_pass_pressure(self):

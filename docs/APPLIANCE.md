@@ -142,7 +142,17 @@ test ! -r deployment/appliance.py'
    systemctl show clonker.service -p Result -p ExecMainStatus -p ActiveState
    ~~~
 
-   Expect success, exit 0 and inactive within 45 s. SIGTERM fences input.
+   An ordinary stop requires success, exit 0 and inactive within 45 s.
+   For a save overlapping shutdown, verify the ordering from journal and
+   writer evidence. If the new primary became durable but shutdown prevented
+   activation, require HTTP 503 `inactive`, `SAVE_STATUS inactive` in phase
+   `stopping`, `INSPECT`, the previous activation identity, exact new primary
+   and previous backup bytes, exit 42 and a failed unit. Verify released
+   resources, no restart and completion within 45 s in either case. A
+   successful stop command alone cannot establish the process outcome.
+   Inspect before any restart. Uncertain persistence fails this check.
+
+   SIGTERM fences input.
    [main.py](../clonker/main.py) shares 30 s across shutdown including
    settlement, retirement and reports. OLED exit follows. Measure the 15 s
    margin. Blocked I/O or forced exit leaves delivery and writes uncertain.
@@ -169,6 +179,26 @@ test ! -r deployment/appliance.py'
    individual files. Start for each trial. Expect rejection evidence and
    correct fallback identity, then bounded failure. Restore verified copies.
    Verify incidents and backup bytes through one approved upgrade and rollback.
+
+## Process recovery and inspection
+
+The unit uses `Restart=on-failure` with a five-second delay and three starts
+per 120 seconds. Ordinary failures (including exit 1) remain eligible.
+CLI usage errors use 2. Only inspection-required termination uses **42**.
+`RestartPreventExitStatus=42` leaves that failure visible and suppresses
+automatic process recovery. An intentional systemd stop alone cannot test
+this distinction.
+
+After `INSPECT`, retain the journal and private evidence. Keep the unit
+stopped and disabled. Inspect primary and backups, incident records,
+storage health, equipment and unresolved work before authorizing a start.
+Never replay commands or silently promote a backup. Verify the expected
+revision and fresh activation on recovery. Clearing failed state does not
+resolve the cause.
+
+**No persistent lockout.** An explicit start or a later boot with the unit
+enabled can still run the service. A signal or forced kill before the
+process returns 42 can also bypass this exit-status rule.
 
 ## Maintenance
 

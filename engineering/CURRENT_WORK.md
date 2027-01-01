@@ -12,10 +12,14 @@ retries recovered. An early Wi-Fi ARP error appeared once on each boot
 with SSH working. Preserve private captures for correlation if needed.
 [108](../docs/APPLIANCE.md) implements the [106](investigations/106_HOMECOMING.md)
 appliance tooling and unit. Only assigned RUN announcements change in the
-application (room above RUN). Local tests cover simulated deployment,
-admission, bind recovery and feedback. No Pi install or lifecycle result.
-Next is separately approved 109 on direct USB with isolated peers, including
-passive comparison of the boot ARP message. Keep battery service work for
+application (room above RUN).
+[109 USB evidence](investigations/109_MOVES_IN.md) covers installed
+`267cd0c` through D2. Durable save during stop left the old graph active
+until exit 1. Unit stopped, failed and disabled. David accepted protective
+shutdown. Draft #113 reserves exit 42 for inspection and prevents automatic
+restart on that status. Correction pending review, **not installed**.
+Inspect before restart. No further Pi work until approval. Continue passive
+ARP comparison on planned boots only. Keep battery service work for
 [110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates
