@@ -16,10 +16,11 @@ application (room above RUN).
 [109 USB evidence](investigations/109_MOVES_IN.md) covers D2 on 267cd0c
 and the approved upgrade to `ba36572` in draft #113. D5 independently
 verified restart suppression for exit 42. D6 confirmed durable inactive
-save, preserved backup and protective exit 42. Unit stopped, failed and
-disabled. Inspect before approved ordinary start/stop. Enablement, power
-and fault operations need separate approval. Continue passive
-ARP comparison on planned boots only. Keep battery service work for
+save, preserved backup and protective exit 42. E and F recorded automatic
+boots, bounded crash recovery and configuration fallback. After F2,
+production is inactive and disabled. Temporary boot observer still enabled.
+Next is approved-scope rollback, manual recovery and observer cleanup after
+operational authorization. Keep battery service work for
 [110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 
 ## Chapter 15 complete — The Monster Graduates

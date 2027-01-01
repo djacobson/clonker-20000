@@ -120,3 +120,34 @@ exclusion and unchanged restart limits. Cloud system verification lacked
 access to /run/systemd. User-mode systemd-analyze verify passed on a
 temporary copy with only the executable path changed to Cloud Python.
 See D4–D6 above for subsequent Pi evidence.
+
+## Automatic startup and recovery — January 1, 2027
+
+* **E0–E2.** On return to wall USB, no disabled-service startup shown.
+  Primary and backup passed the D6 hash and isolation checks. Ordinary
+  recovery published 2c0244ef activation 1, RUN, no peer traffic, timed
+  stop 0.659 s, exit 0. Enabled production and the temporary loopback
+  observer together. Both stayed inactive. Observer used Type=notify,
+  ordered before production. No change to the installed production unit.
+* **E3.** Observer ready +15.063 s, RUN +24.868 s. Owner confirmed OLED.
+  Zero requests before the fresh tap, then one POST /keypress/Down.
+* **E4.** Observer ready +14.923 s, RUN logged +24.763 s, CONFIG available
+  +24.932 s. Both boots published 2c0244ef activation 1, zero restarts.
+  Initial and second CONFIG visits returned HTTP 200, listener closed on
+  RUN both times. No Roku request. No delayed bind failure observed.
+* **Wi-Fi.** One matching ARP error per boot in the samples at +23.740099 s
+  (E0), +24.096158 s (E3) and +24.020217 s (E4). SSH worked on all three.
+  Same signature across supplies. No causal inference or network changes.
+* **F1.** Disabled production before injecting three SIGKILLs against
+  distinct ready RUN processes. Replacement detection after 5.390 and
+  5.352 s. Third restart job hit “Start request repeated too quickly”.
+  NRestarts=3, two actual replacements, MainPID=0, Result=signal.
+  Zero peer requests including after the release prompt. Logs establish
+  traffic and process outcomes independently of physical hold timing.
+* **F2.** Invalid primary rejected, backup fc81a517 activation 1, no
+  automatic repair. With all candidates invalid, three starts rejected
+  nine files in total and hit the start limit without publication.
+  Restored exact primary and backup bytes, service ownership and 0600,
+  removed the trial .bak.old. Recovered 2c0244ef activation 1 in RUN.
+  Zero unexpected peer commands. Ordinary stop succeeded, exit 0,
+  production inactive and disabled. Temporary observer remains enabled.
