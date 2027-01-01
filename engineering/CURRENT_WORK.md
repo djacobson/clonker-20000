@@ -1,5 +1,9 @@
 # Chapter 16 — The Monster Comes Home
 
+PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TRICKS.md)
+is in repository review only. Separate administrative, deployment and
+power-transition approvals remain pending. Keep disconnected charging.
+
 [110 production session](investigations/110_COMES_HOME.md) follows
 [109 USB lifecycle qualification](investigations/109_MOVES_IN.md).
 Installed ba36572 matches merged #113. Household primary 287adc27

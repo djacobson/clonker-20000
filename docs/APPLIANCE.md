@@ -38,6 +38,159 @@ if accessible. Keep power stable. Preserve evidence and follow
 After unexpected power loss inspect suspect media offline if automatic
 startup could bypass inspection. Never replay an uncertain command.
 
+## Handshake shutdown
+
+**Pending Pi qualification.** Continue using the SSH procedure above on
+the qualified release. On a separately approved, updated appliance, wait
+for commands and saves to finish. Preserve needed evidence first. Select
+room 1, enter physical CONFIG, then settle at **2–3–2–3–2–3** within ten
+seconds. Release the controls. Expect **SHUTTING DOWN**. This announces
+a request. Require **9–10 green ACT flashes followed by at least 30 seconds
+dark** before disconnecting anything. Neither OLED darkness nor loss of
+SSH confirms halt. Charging restrictions above still apply.
+
+On **SHUTDOWN FAILED**, unexpected behavior or uncertain halt, keep power
+stable, leave the charger as found and recover console access. Do not
+repeat the gesture. Check service state, journal, logind sessions,
+inhibitors and polkit. A timeout can leave the request outcome unknown.
+Use [inspection](#process-recovery-and-inspection). If Linux is still up
+and stable, use the controlled SSH stop and check above. A clean SIGTERM
+exit clears the handshake guard. If it remains, keep the unit disabled.
+Only after resolving the cause and owner inspection, preserve the evidence
+and move the specific regular file out of data to private storage before
+authorizing a start. Never delete a guard just to restore service.
+
+## Routine application maintenance
+
+Use stable power with reserve, a current encrypted backup and one
+administrator. Keep the independent development checkout on its own branch.
+Confirm no unresolved inspection or failure. Use Bash in Termius. Run one
+step at a time and stop on errors. The SHA prompt is untimed. Use only
+reviewed, trusted Git content. The archive header alone cannot establish
+authenticity. Fetch an approved object only if missing locally.
+
+~~~bash
+cd ~/clonker-20000/app
+umask 077
+base=/opt/clonker
+admin=$base/deployment
+appliance() { sudo /usr/bin/python3 -I "$admin/appliance.py" "$@"; }
+read -r -p 'Approved full commit: ' rev
+git show -s --format='%H %s' "$rev"
+work=$(mktemp -d)
+git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment
+git get-tar-commit-id < "$work/app.tar"
+old=$(sudo cat "$admin/revision")
+printf '%s\n' "$old"
+~~~
+
+Check the new ID twice and retain the old full ID outside this session.
+For the first upgrade complete the separate administrative step below.
+The following checks leave the running service in place.
+
+~~~bash
+appliance verify "$old"
+appliance prepare "$rev" --archive "$work/app.tar"
+~~~
+
+Once prepared, release controls and let saves settle. Preserve needed
+evidence. Confirm active, healthy service and no INSPECT **before** stopping.
+
+~~~bash
+sudo systemctl disable --now clonker.service
+systemctl show clonker.service -p ActiveState -p UnitFileState -p Result -p ExecMainStatus
+~~~
+
+Require inactive, disabled, success and 0. Check the journal for clean
+retirement. On any doubt leave disabled for inspection. Then run
+
+~~~bash
+appliance update "$rev"
+appliance verify "$rev"
+~~~
+
+Only after success and explicit approval, select RUN with controls released.
+
+~~~bash
+sudo systemctl enable clonker.service
+sudo systemctl start clonker.service
+systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts
+appliance verify "$rev"
+~~~
+
+Check active/running/enabled/success, expected household revision in the
+journal, room above RUN and normal control. Verify after startup also
+checks ordinary poweroff authorization against the actual running PID.
+
+**Rollback.** Read the full ID with `sudo cat "$admin/previous"` and
+confirm it against the approved old ID. While running use
+`appliance prepare "$old"` with the retained archive. Repeat the clean
+stop gate, run `appliance rollback "$old"` and `appliance verify "$old"`.
+Repeat the explicit start checks using that ID. Reapplication uses the
+same procedure with the newer ID. No package downloads or private-state
+restores are involved. The qualified ba36572 release has the old novelty
+gesture. Its rollback leaves the separately installed policy in place.
+
+**Interruption.** Leave disabled. If `deployment/pending` exists, the
+revision file alone is inconclusive. Read the old and target IDs there,
+inspect storage and both trees, then use `appliance recover "$rev"` with
+the approved target. It validates both archives and trees and completes
+the pending exchange or just its records. After reboot only this pending
+operation may reuse prior authorization evidence for an unchanged rule.
+Recheck authorization at startup. Without pending, verify the recorded
+revision before resuming. Never hand-edit a revision or start on mismatch.
+
+**Full installation.** If requirements, Python, service or deployment
+layout change, stop and review the new requirements. Resolve any inspection
+or pending transaction first. Use [maintenance](#maintenance) and
+[install or upgrade](#install-or-upgrade) with approved tools and wheel
+access. Review any separate privileges. Full rollback rebuilds the venv.
+Never restore stale private state just to change code.
+
+### Separate administrator preparation
+
+Requires separate approval. No change to the existing unit, sudoers or
+service groups. Before installing either file, verify the approved Git
+revision and review the diff. Check the target has polkit with system_unit
+and no_new_privileges support, pkcheck, systemd-logind and the fixed
+/usr/bin/busctl executable. Check for existing local grants or conflicting
+rules. Stop on conflicts. On the review machine run
+`node engineering/probes/policy_111.js` at the exact approved revision
+for syntax and allow/deny cases. Node is not needed on the Pi.
+
+~~~bash
+command -v busctl pkcheck
+/usr/bin/busctl --system introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager
+pkaction --action-id org.freedesktop.login1.power-off --verbose
+systemctl show clonker.service -p NoNewPrivileges -p User -p MainPID
+sudo systemd-analyze verify /etc/systemd/system/clonker.service
+git show "$rev:deployment/appliance.py" > "$work/appliance.py"
+git show "$rev:deployment/49-clonker.rules" > "$work/49-clonker.rules"
+python3 -I -m py_compile "$work/appliance.py"
+git hash-object "$work/appliance.py" "$work/49-clonker.rules"
+git rev-parse "$rev:deployment/appliance.py" "$rev:deployment/49-clonker.rules"
+~~~
+
+Require identical corresponding IDs, PowerOff with boolean input, the
+dedicated identity, NoNewPrivileges=yes and a healthy unit. Preserve the
+old tool privately. With explicit administrative authorization and no
+existing rule at this path, install only the reviewed files.
+
+~~~bash
+sudo install -o root -g root -m 0700 "$work/appliance.py" "$admin/appliance.py"
+sudo install -o root -g root -m 0644 "$work/49-clonker.rules" /etc/polkit-1/rules.d/49-clonker.rules
+sudo journalctl -b -u polkit.service -n 15
+~~~
+
+Check for successful reload without rule errors. Run prepare while the
+qualified service is still active. Its pkcheck is noninteractive and
+does not invoke PowerOff. A failed check blocks the update. Do not widen
+the rule. The rule permits any process in this protected service under
+its account to request ordinary machine shutdown, including compromised
+code. No reboot, inhibitor override or multiple-session grant is added.
+Actual logind decisions may still deny a request. A full first installation
+needs this policy separately and a live verification before gesture use.
+
 ## Installation and isolated USB qualification
 
 [Direct USB lifecycle qualification](../engineering/investigations/109_MOVES_IN.md)
@@ -238,7 +391,10 @@ Never replay commands or silently promote a backup. Verify the expected
 revision and fresh activation on recovery. Clearing failed state does not
 resolve the cause.
 
-**No persistent lockout.** An explicit start or a later boot with the unit
+**Handshake exception.** The updated appliance creates
+`data/.poweroff-inspect` before asking logind. A surviving guard causes
+exit 42 before physical startup. Follow [handshake recovery](#handshake-shutdown).
+Other failures have no general persistent lockout. An explicit start or a later boot with the unit
 enabled can still run the service. A signal or forced kill before the
 process returns 42 can also bypass this exit-status rule.
 

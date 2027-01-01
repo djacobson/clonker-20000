@@ -36,7 +36,9 @@ efficiency penalty has been established. Zero 2 W endurance remains unknown.
 Keep SSH and ample reserve. Never run to protection cutoff. For production use the
 [service shutdown procedure](APPLIANCE.md#everyday-handheld-operation).
 For manual foreground operation use Ctrl-C and confirm exit 0 and process exit.
-Request Linux poweroff over SSH. Require the observed 9–10 green ACT flashes
+Use SSH for the qualified release. The
+[handshake](APPLIANCE.md#handshake-shutdown) awaits separate Pi qualification.
+Neither method proves Linux halt by OLED darkness. Require the observed 9–10 green ACT flashes
 then 30 seconds dark. If uncertain, maintain stable power and recover access.
 After halt, double-press OFF and unplug the sole USB-A feed. On reconnect
 watch for startup before pressing once if still off. Use only PWR IN and

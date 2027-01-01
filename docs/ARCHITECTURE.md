@@ -30,8 +30,14 @@ releases still reach their original targets. An invalid ID raises and
 leaves the prior selection intact. OLED idle never consumes a command.
 In physical mode the switch controls CONFIG/RUN. The
 [D42 selector event](../engineering/decisions/APPLICATION_ARCHITECTURE.md#black-box-decisions)
-prints a playful message in the monitor. In production it posts DAVID SENT ME
-after the final verified room update. Diagnostic capture and downloads stay independent.
+remains informational in the monitor and development sessions. With the
+physical appliance configuration at /opt/clonker/data/config.json the final
+verified room update triggers [one poweroff request](APPLIANCE.md#handshake-shutdown).
+A loop task overlaps an OLED hold with durable inspection file creation.
+It calls logind with fixed arguments and no authentication prompt. Only
+systemd sends SIGTERM for this operation. A clean SIGTERM retirement clears
+the file after runner and console cleanup. No command is persisted.
+Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed
   detents and returns the selected Custom Action or None. `run_selected()`

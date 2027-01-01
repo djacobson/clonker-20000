@@ -87,7 +87,10 @@ class Physical:
             self.select(number)
             if self.pending_handshake:
                 self.pending_handshake = False
-                self.output.handshake()
+                if self.config and number == 3 and self.requests.poweroff:
+                    self.requests.poweroff.request()
+                elif self.requests.poweroff is None:
+                    self.output.handshake()
         except (OSError, ImportError, gpio.SourceError) as error:
             raise RuntimeError("Application selection failed") from error
 
@@ -125,6 +128,7 @@ class Physical:
             self.wake()
 
     def loss(self):
+        self.pending_handshake = False
         if not self.inhibited and self.requests.deadline is None:
             self.output.message("Inputs paused")
             self.inhibited = True
@@ -151,6 +155,7 @@ class Physical:
         elif kind in ("release", "cancel"):
             self.release(pin)
         elif kind in ("config", "run"):
+            self.pending_handshake = False
             self.config = kind == "config"
             r._mode(kind)
             self.output.mode = kind.upper()
