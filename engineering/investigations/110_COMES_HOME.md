@@ -1,5 +1,10 @@
 # 110 — Production handheld session, January 1, 2027
 
+David accepted production handheld qualification and approved handback
+on battery in HOLD with the charger disconnected, household configuration
+installed and automatic startup enabled. The service was running at the
+last observation. Preserve the independent development environment.
+
 David's Termius results and observations on the Pi Zero 2 W.
 [Everyday operation and charging](../../docs/APPLIANCE.md#everyday-handheld-operation)
 
@@ -34,6 +39,8 @@ the ACT shutdown sequence. SSH after boot showed active, enabled, zero
 restarts, same household revision, activation 1 and RUN at about +24.62 s.
 No failed units. David completed Den and Sunroom testing, rated operation
 very good and reported recovery from two anomalies. David confirmed repeated Picture and Denon Audio cycles in both rooms.
+The session covered Den WSS and Sunroom WS, volume, mute, Roku navigation
+and playback controls, room selection and a downloaded CONFIG capture.
 The earlier transient room heading remains a separate observation.
 
 David confirmed HOLD, four indicators after a full charge the previous
