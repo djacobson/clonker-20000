@@ -40,8 +40,13 @@ startup could bypass inspection. Never replay an uncertain command.
 
 ## Handshake shutdown
 
-**Pending Pi qualification.** Continue using the SSH procedure above on
-the qualified release. On a separately approved, updated appliance, wait
+**Unqualified. Use the SSH procedure above.** The
+[Pi attempt](../engineering/investigations/111_TRICKS.md) failed with
+a live SSH login. Even one login by a different user can require a
+separate logind permission. The service has no such grant. Closing SSH
+does not establish that poweroff will work.
+
+For a separately authorized qualification only, wait
 for commands and saves to finish. Preserve needed evidence first. Select
 room 1, enter physical CONFIG, then settle at **2–3–2–3–2–3** within ten
 seconds. Release the controls. Expect **REQUESTING OFF**. This announces

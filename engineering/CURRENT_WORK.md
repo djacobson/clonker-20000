@@ -1,14 +1,14 @@
 # Chapter 16 — The Monster Comes Home
 
 PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TRICKS.md)
-has the initial a7b20e9 administrator tool and narrow rule installed.
-David verified ordinary poweroff authorization via PIDFD. The corrected
-tool awaits installation approval. Deployment and the power exercise
-remain separately gated. Keep disconnected charging.
+is deployed at ec54ba1. Lightweight update, rollback, reapplication
+and normal use passed. The handshake logged SHUTDOWN FAILED with SSH
+active. Transition qualification stopped before halt. Keep the narrow
+rule, SSH shutdown and disconnected charging. No repeat authorized.
 
 [110 production session](investigations/110_COMES_HOME.md) follows
 [109 USB lifecycle qualification](investigations/109_MOVES_IN.md).
-Installed ba36572 matches merged #113. Household primary 287adc27
+Previous release ba36572 matches merged #113. Household primary 287adc27
 installed after encrypted backup. Service enabled and running at the
 last sample. David completed Den and Sunroom use and reported two
 recoveries. Capture review found two brief GPIO pauses and two fresh Home requests.

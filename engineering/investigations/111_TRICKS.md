@@ -3,7 +3,7 @@
 ## Review baseline
 
 PR #114 merged at 2751d5a. Its source matches the [installed
-ba36572](110_COMES_HOME.md). Production application replacement remains pending. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
+ba36572](110_COMES_HOME.md). Production now runs ec54ba1. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
 Keep the independent development checkout and venv separate.
 
 ## Maintenance decisions
@@ -72,38 +72,48 @@ inhibitor decisions.
 The corrected tool passes the live PIDFD to a child that maps it to
 descriptor 3 for busctl, preserving the parent's maintenance lock.
 Cloud testing on an isolated D-Bus verified the received PIDFD, UID,
-action and zero flags. Tool replacement and integrated Pi validation
-are pending. Keep the installed rule, application and service unchanged.
+action and zero flags.
 
-## Two owner exercises pending
+## Maintenance passed on the Pi
 
-1. **Maintenance on stable power with ample reserve.** Obtain separate
-   approvals for administrative changes and deployment of the reviewed SHA.
-   Verify the target binaries, policy and actual service identity first.
-   Record the old ID, enabled state, private snapshot comparison and venv
-   inode. Prepare during normal operation. With a clean disabled stop,
-   demonstrate update, verified lightweight rollback and reapplication
-   before a single explicit enable and start. Recheck unchanged private
-   trees and venv before starting. Verify installed content, household
-   revision, fresh activation, running/enabled status and representative
-   operation. No reboot or battery disconnection is needed.
-2. **One separately approved transition.** Begin on battery in HOLD.
-   Observe charger insertion. Stop on any reset or unexpected behavior.
-   With evidence collection ready, perform the CONFIG handshake and
-   observe service retirement via a remote journal follower while available.
-   Require independent ACT confirmation per [everyday operation](../../docs/APPLIANCE.md#everyday-handheld-operation).
-   Never remove the charger on uncertain halt. Only after confirmed halt
-   remove it once. Observe whether the Pi starts. If it stays halted with
-   charger absent, double-press OFF, confirm darkness, isolate the USB-A
-   feed and use the normal deliberate HOLD cold start. Check fresh boot ID,
-   read-write filesystem and kernel journal, failed units,
-   startup state, expected revision and representative remote use.
-   Treat incomplete cleanup evidence as unresolved. Stop on electrical
-   concerns, filesystem errors, failed cleanup or unexpected behavior.
-   Keep stable power and inspect before further operation.
+David approved ec54ba1 and installed its corrected tool separately.
+Integrated preparation took 10 s while the existing service remained
+active with zero restarts. The operator verified clean termination,
+inactive and disabled, result success and exit 0. Within that single stop,
+update to ec54ba1, rollback to ba36572 and reapplication of ec54ba1 each
+took 10 s. Settings and data archive comparisons and the device/inode
+pairs for the venv directory and pyvenv.cfg matched after each exchange.
+The 107 s stop-through-start command interval included manual confirmation
+and checks. This was not a measurement of time to physical readiness.
 
-No charger campaign, deep discharge or endurance claims. Even a successful
-transition needs David's acceptance before changing the routine procedure.
+Explicit enable and start returned active/running/enabled, success, zero
+restarts and NoNewPrivileges=yes. Installed integrity and live authorization
+passed. The same boot published household 287adc27 at activation 1.
+David confirmed the expected room above RUN, representative equipment
+operation and normal CONFIG and RUN presentation. The procedure used Git
+fetch and archive without switching the development checkout.
+
+## Transition exercise stopped before halt
+
+David authorized one exercise. The Termius capture on January 1 at
+11:50:58 showed PID 1634 active and enabled. CONFIG became active at
+11:52:15. At 11:52:21 the journal recorded "Poweroff request: SHUTDOWN
+FAILED". The same PID was subsequently active with zero restarts.
+The only listed inhibitor delayed sleep. No independent halt, cable
+removal or automatic cold start was established. No charging change.
+
+The requested live journal follower kept an SSH login open. The session
+list showed a user login for UID 1000 and a separate manager entry.
+[systemd 257.13](https://github.com/systemd/systemd/blob/v257.13/src/login/logind-dbus.c#L1738-L1754)
+counts a user login with a UID different from the caller (service UID
+999). Its [authorization branch](https://github.com/systemd/systemd/blob/v257.13/src/login/logind-dbus.c#L2075-L2097)
+selects the multiple-session action. The approved ordinary poweroff rule
+does not grant it. This is the leading explanation. The application
+discarded client stderr, so the exact error remains unverified.
+Do not widen policy or repeat the exercise. Preserve available evidence
+and use controlled SSH recovery. Keep the charger in place until clean
+service retirement and independent ACT confirmation. A future exercise
+would require separate review and evidence capture without a live login.
 
 ## Cloud qualification
 
