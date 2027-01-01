@@ -109,6 +109,9 @@ read-only Git access), run this Bash block as the login user. Paste the
 approved 40-character commit containing the reviewed
 [driver](../engineering/deploy.py) at the untimed prompt. Repeat only
 when deliberately upgrading the driver. This installs no appliance files.
+If the existing helper asks for an approved full commit on every run,
+upgrade it once using this block. Changing the snippet alone cannot
+upgrade that helper.
 
 ~~~bash
 (
@@ -131,20 +134,36 @@ Replace **Clonker - Deploy** on clonker-pizero with this single line.
 Use a normal SSH terminal outside tmux. Keep the session open after execution.
 
 ~~~bash
-tmux new-session -A -s clonker-deploy 'python3 -I ~/clonker-20000/bin/appliance-deploy.py; read -r -p "Enter to close report "'
+tmux new-session -A -s clonker-deploy 'python3 -Iu ~/clonker-20000/bin/appliance-deploy.py; read -r -p "Enter to close report "'
 ~~~
 
 ### Routine use
 
-Execute once. Paste the approved full lowercase application SHA at
-`Approved full commit` (untimed), then authenticate to sudo if prompted
-(normal local timeout). No further approval is needed. Copy the final
-report before Enter closes it. On SSH loss run the same snippet to
-reattach. If a new SHA prompt appears instead of the existing session,
-cancel and inspect records before retrying. tmux cannot survive a reboot
-or session termination. A prompt alone never deploys anything.
+Run **Clonker - Deploy** once. The driver fetches only the main branch
+from the trusted origin into a separate Git ref, leaving the development
+checkout in place. It pins one full commit ID. Authenticate to sudo if
+prompted (normal local timeout) so it can read the installed record.
+Compare Installed, Proposed and the one-line commit subject. A verified
+match reports **Already current** without stopping the service.
 
-Git fetches that object without switching the development checkout.
+At `Deploy this commit? [y/N]` type **y** or **yes** and press Enter
+to approve the displayed commit (untimed, case insensitive). Enter alone
+or any other answer cancels. Only that pinned SHA is archived and deployed,
+even if main advances while you decide. Copy the report before pressing
+Enter to close it. On SSH loss run the same snippet to reattach. If a
+fresh fetch starts instead, decline any proposal and inspect the records
+before retrying. tmux cannot survive a reboot or session termination.
+
+A branch awaiting merge is never selected by default. Wait for the
+intended change to land on main. The default refuses an ancestor of the
+installed revision or an unavailable history comparison. Divergent
+history still requires careful review. For a deliberate exception, add
+`--sha FULL_COMMIT` immediately after `appliance-deploy.py` inside the
+snippet quotes, substituting a trusted 40-character lowercase commit ID.
+This bypasses main selection and its ancestry check only. The same
+confirmation and maintenance gates apply. Keep the saved snippet on
+the default path. Use the separate rollback procedure for recovery.
+
 The archive header alone cannot establish authenticity. The login user
 creates the archive. The installed root-owned tool verifies the old
 installation and prepares while live, including compatibility, integrity,

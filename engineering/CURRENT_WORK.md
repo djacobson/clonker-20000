@@ -13,12 +13,15 @@ all five acceptance checks. After one-time setup, one execution of the
 CONFIG appeared alone and stayed global across assigned room changes.
 Returning to RUN restored the room heading above RUN. The release includes
 the 112 editor link. No further appliance deployment is needed for closeout.
+The subsequent main preview and confirmation refinement was tested
+locally. [Upgrade the login-user helper once](../docs/APPLIANCE.md#one-time-termius-setup)
+to use it. The accepted Pi run used the original explicit SHA prompt.
 
 ### 112 — The Monster’s Cookbook
 
 Merged #116 at 1f28ee9. [Recipe publication succeeded](https://github.com/djacobson/clonker-20000/actions/runs/53183253655).
 [DE-006](DEFERRED_ENHANCEMENTS.md#de-006--clonker-20000-recipe-website)
-tracks separate owner verification of the recipe site.
+is complete. David confirmed owner acceptance of Assignment 112.
 
 ### 111 — Maintenance and handshake
 
@@ -104,4 +107,4 @@ Optional Pi Chromium and iPad Safari visual checks remain deferred.
 Use the [persistent console](../docs/DEVELOPMENT.md#persistent-application-console)
 and [trusted LAN precautions](../docs/PLATFORM.md#administrative-access).
 Review [deferred enhancements](DEFERRED_ENHANCEMENTS.md), including DE-005
-for imported action IDs and DE-006 for the recipe site.
+for imported action IDs.

@@ -14,6 +14,9 @@ OLD, NEW = "1" * 40, "2" * 40
 class Deployment(unittest.TestCase):
     def setUp(self):
         self.calls = []
+        self.answer = self.enterContext(patch("builtins.input", return_value="yes"))
+        self.remote = NEW
+        self.ancestor_status = 1
         self.offline = self.started = False
         self.fail = None
         self.stop_status = "0"
@@ -33,7 +36,11 @@ class Deployment(unittest.TestCase):
         if self.fail and self.fail in args:
             return subprocess.CompletedProcess(args, 1, "", "private key material")
         if "rev-parse" in args:
-            output = NEW
+            output = self.remote
+        elif "merge-base" in args:
+            return subprocess.CompletedProcess(args, self.ancestor_status, "", "")
+        elif "--format=%s" in args:
+            output = "Reviewed subject"
         elif "cat" in args and "journalctl" not in args:
             output = OLD
         elif "disable" in args:
@@ -100,3 +107,50 @@ class Deployment(unittest.TestCase):
         self.restarts = "1"
         self.assertEqual(self.attempt().count("start"), 1)
         self.assertIn("FAILED at startup health", self.output.getvalue())
+
+    def test_pinned_main(self):
+        def approve(prompt):
+            for item in (OLD, NEW, "Reviewed subject"):
+                self.assertIn(item, self.output.getvalue())
+            self.remote = "3" * 40
+            return "Y"
+
+        self.answer.side_effect = approve
+        self.attempt(None, expected=0)
+        self.answer.assert_called_once()
+        fetch, = [args for args in self.calls if "fetch" in args]
+        self.assertEqual(fetch[-1], "+refs/heads/main:refs/clonker/deploy-main")
+        archive, = [args for args in self.calls if "archive" in args]
+        self.assertIn(NEW, archive)
+        self.assertIn((*d.ENGINE, "update", NEW), self.calls)
+        self.assertEqual(sum("rev-parse" in args for args in self.calls), 1)
+
+    def test_default_no(self):
+        for answer in ("", "no", "maybe", EOFError(), KeyboardInterrupt()):
+            with self.subTest(answer=answer):
+                self.calls.clear()
+                self.answer.side_effect = [answer]
+                self.assertEqual(self.attempt(None, expected=0), ["verify"])
+                self.assertFalse(any("archive" in args for args in self.calls))
+
+    def test_current(self):
+        self.remote = OLD
+        self.assertEqual(self.attempt(None, expected=0), ["verify"])
+        self.assertIn("Already current", self.output.getvalue())
+        self.answer.assert_not_called()
+
+    def test_older_main(self):
+        self.ancestor_status = 0
+        self.assertEqual(self.attempt(None), ["verify"])
+        self.answer.assert_not_called()
+
+    def test_failed_fetch_never_uses_stale_ref(self):
+        self.fail = "fetch"
+        self.assertEqual(self.attempt(None), [])
+        self.answer.assert_not_called()
+
+    def test_explicit_sha(self):
+        self.answer.return_value = "no"
+        self.assertEqual(self.attempt(NEW, expected=0), ["verify"])
+        self.assertEqual(self.calls[0][-1], NEW)
+        self.answer.assert_called_once()

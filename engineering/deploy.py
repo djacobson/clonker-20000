@@ -8,6 +8,7 @@ Run as the login user. Only the installed engine handles application files,
 private data and transaction recovery. Never attempt startup in error cleanup.
 """
 
+import argparse
 from contextlib import contextmanager
 import fcntl
 import os
@@ -97,33 +98,65 @@ def report_state():
         print("Service unknown. Inspect systemctl show clonker.service.")
 
 
-def deploy(target):
+def proposal(explicit):
+    # A separate ref avoids races with development fetches and FETCH_HEAD.
+    ref = "refs/clonker/deploy-main"
+    source = explicit or "+refs/heads/main:" + ref
+    run(*GIT, "fetch", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", source)
+    target = revision(run(*GIT, "rev-parse", "--verify", (explicit or ref) + "^{commit}"))
+    require(explicit is None or target == explicit, "Commit mismatch")
+    subject = run(*GIT, "show", "-s", "--format=%s", target)
+    # Remote commit text must not control the terminal or mimic another prompt.
+    summary = "".join(c if c.isprintable() else " " for c in subject)
+    return target, summary[:120]
+
+
+def confirm():
+    try:
+        return input("Deploy this commit? [y/N] ").strip().lower() in ("y", "yes")
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
+def deploy(explicit=None):
     stage = "approval"
     old = "unknown"
     try:
-        revision(target)
+        if explicit is not None:
+            revision(explicit)
         require(os.geteuid() != 0, "Run as the login user")
         stage = "lock"
         # Stable, root-owned directory shared by all operators across app exchanges.
         with open_lock() as lock, tempfile.TemporaryDirectory() as work:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            stage = "fetch approved commit"
-            print("Fetching", target)
-            run(*GIT, "fetch", "--no-tags", "--no-write-fetch-head", "origin", target)
-            require(run(*GIT, "rev-parse", "--verify", target + "^{commit}") == target,
-                    "Commit mismatch")
-            archive = work + "/app.tar"
-            run(*GIT, "archive", "--format=tar", "-o", archive, target,
-                "clonker", "requirements.txt", "deployment")
-
+            stage = "fetch proposal"
+            print("Fetching", explicit or "origin/main")
+            target, summary = proposal(explicit)
             stage = "sudo authentication"
             subprocess.run(["sudo", "-v"], check=True)
             stage = "live verification"
             old = recorded()
-            print("Checking installed", old)
+            print("Installed", old)
+            print("Proposed ", target)
+            print("Commit   ", summary)
             initial = running(state())
             run(*ENGINE, "verify", old)
-            require(old != target, "Already installed")
+            if old == target:
+                print("Already current. Verified installed revision. Service uninterrupted.")
+                return 0
+            if explicit is None:
+                stage = "main history check"
+                check = subprocess.run([*GIT, "merge-base", "--is-ancestor", target, old],
+                                       capture_output=True)
+                require(check.returncode == 1,
+                        "Main is older than installed or history unavailable. Check merge status.")
+            if not confirm():
+                print("Cancelled. No deployment. Service uninterrupted.")
+                return 0
+            stage = "archive approved commit"
+            archive = work + "/app.tar"
+            run(*GIT, "archive", "--format=tar", "-o", archive, target,
+                "clonker", "requirements.txt", "deployment")
             stage = "prepare while running"
             print("Checking compatibility and staging")
             run(*ENGINE, "prepare", target, "--archive", archive)
@@ -168,8 +201,9 @@ def deploy(target):
         print(f"FAILED at {stage} — {reason}")
         if stage == "lock":
             print("Check existing deployment session. No changes by this attempt.")
-        elif stage in ("approval", "fetch approved commit", "sudo authentication"):
-            print("No appliance changes by this attempt. Check approval, Git and sudo access.")
+        elif stage in ("approval", "fetch proposal", "sudo authentication",
+                       "main history check", "archive approved commit"):
+            print("No application replacement or service interruption. Check Git and sudo access.")
         else:
             print("Before", old, "target", target)
             report_state()
@@ -188,4 +222,6 @@ def open_lock():
 
 
 if __name__ == "__main__":
-    raise SystemExit(deploy(input("Approved full commit: ").strip()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sha", help="Propose a specific full commit instead of remote main")
+    raise SystemExit(deploy(parser.parse_args().sha))
