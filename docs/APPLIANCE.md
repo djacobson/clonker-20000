@@ -1,8 +1,48 @@
-# Appliance installation and Assignment 109
+# Clonker appliance
+
+## Everyday handheld operation
+
+1. **Start.** Check for unresolved failures before applying power. With
+   the charger and direct USB absent, use HOLD and the sole USB-A feed
+   to Pi PWR IN. Leave controls released and select the intended room
+   in RUN. Watch for startup for ten seconds. If still off, short-press
+   the board button once. The enabled service starts automatically.
+   Check the room above RUN before sending commands.
+2. **Check.** In Termius run
+   `systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts`.
+   Expect active, running, enabled and success. Investigate unexpected
+   restarts. Keep SSH available and shut down with ample reserve.
+3. **Capture.** When idle select CONFIG on the trusted LAN. In Safari
+   open the Pi's private HTTP address on port 9090, choose Diagnostics,
+   capture and download `clonker-capture.txt` privately. Return to RUN.
+   Preserve needed incidents and volatile journal evidence before shutdown.
+4. **Shut down.** Release controls and let actions and saves finish.
+   Run `sudo systemctl stop clonker.service`, then
+   `systemctl show clonker.service -p ActiveState -p Result -p ExecMainStatus`.
+   Require inactive, success and 0. On failure follow inspection below.
+   Otherwise run `sudo poweroff`. Watch for **9–10 green ACT flashes
+   followed by at least 30 seconds dark**. If uncertain keep power stable
+   and recover console access. SSH loss alone cannot confirm halt.
+5. **Disconnect and charge.** After confirmed halt double-press the
+   board button within one second. Check for darkness on both boards
+   for 30 seconds, then physically unplug the USB-A feed at the board.
+   Keep the Pi disconnected before charger insertion, throughout charging
+   and through charger removal. Removal can reboot a connected Pi.
+   Verify charger absent and board output off before repeating step 1.
+   See [HOLD limits](HARDWARE.md#dfr0969-supply).
+
+**INSPECT or unexpected failure:** Release controls, secure equipment with
+independent remotes, and run `sudo systemctl disable --now clonker.service`
+if accessible. Keep power stable. Preserve evidence and follow
+[inspection](#process-recovery-and-inspection) before any start or reboot.
+After unexpected power loss inspect suspect media offline if automatic
+startup could bypass inspection. Never replay an uncertain command.
+
+## Installation and isolated USB qualification
 
 [Direct USB lifecycle qualification](../engineering/investigations/109_MOVES_IN.md)
-completed on the Pi Zero 2 W with isolated peers. Battery service operation
-remains pending. Use Bash and stop at
+completed on the Pi Zero 2 W with isolated peers. The instructions below describe isolated installation and testing.
+For routine use follow the operating procedure above. Use Bash and stop at
 any unexpected result. All prompts below are untimed, in command order.
 No application confirmation tokens or deadlines. RUN can send immediately.
 

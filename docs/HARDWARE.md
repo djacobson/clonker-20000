@@ -33,7 +33,9 @@ independent inspection. Purchase identity does not establish board revision.
 **Use HOLD for supervised charger-free operation.** David prefers predictable Linux
 power and has reliable HOLD experience on Clonker 10000. No measurable
 efficiency penalty has been established. Zero 2 W endurance remains unknown.
-Keep SSH and ample reserve. Never run to protection cutoff. Stop the foreground app with Ctrl-C and confirm exit 0 and process exit.
+Keep SSH and ample reserve. Never run to protection cutoff. For production use the
+[service shutdown procedure](APPLIANCE.md#everyday-handheld-operation).
+For manual foreground operation use Ctrl-C and confirm exit 0 and process exit.
 Request Linux poweroff over SSH. Require the observed 9–10 green ACT flashes
 then 30 seconds dark. If uncertain, maintain stable power and recover access.
 After halt, double-press OFF and unplug the sole USB-A feed. On reconnect
