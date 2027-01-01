@@ -45,10 +45,13 @@ losing recipes or changing the meaning of their IDs.
 
 ## DE-006 — Clonker 20000 recipe website
 
-**Deferred.** Preserve the [verified Browse Recipes workflow](investigations/050_PI_SAFARI.md#editor-and-restart)
-and the Clonker 10000 site. Establish a separate site associated with this
-repository so Linux examples and recipes can evolve independently. Point
-the Clonker 20000 editor there once the site is available.
+**112 implemented for review. Open until publication and David’s verification.**
+[Independent library](../recipes/README.md) adapted from clonker-10000
+c908b67. Both public starters pass the Linux v5 codec unchanged. Only
+equipment and broadcast IPs changed in the recipe files for privacy.
+[Offline Chromium check](probes/browser_recipes.py) covers the editor link,
+selection, preview, download, cancelled and confirmed import, revision
+retention and DE-005 collisions. [Publication checklist](../docs/DEVELOPMENT.md#recipe-publication).
 
 ## DE-007 — Further OLED ideas
 

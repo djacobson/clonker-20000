@@ -1,6 +1,17 @@
 # Chapter 16 — The Monster Comes Home
 
-PR #114 merged at 2751d5a. [111 maintenance and handshake](investigations/111_TRICKS.md)
+## 112 — The Monster’s Cookbook
+
+[DE-006](DEFERRED_ENHANCEMENTS.md#de-006--clonker-20000-recipe-website)
+implemented for review. [Publication and acceptance](../docs/DEVELOPMENT.md#recipe-publication)
+pending. Against deployed b9d4b09 the only application change is the editor
+link. Dependencies and deployment files match. Use routine maintenance only
+after publication, compatibility preflight and David’s approval. No deployment
+or hardware checks in 112. Reserve comparative encoder work for 113.
+
+## 111 — Maintenance and handshake
+
+PR #115 merged at e473e8c. [111 maintenance and handshake](investigations/111_TRICKS.md)
 is deployed at b9d4b09. Maintenance passed. With the revised two-action
 rule, David confirmed handshake halt with Termius connected and automatic
 cold start after charger removal. Boot health checks passed. The shutdown
