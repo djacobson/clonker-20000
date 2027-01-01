@@ -668,6 +668,9 @@ class _Session:
                     if self.sending:
                         task, finished = self.sending
                         if not task.cancelling():
+                            # The pointer reader can lose the socket mid-write.
+                            # Stop just that sender so a healthy parent can
+                            # still handle SSAP requests.
                             self.fenced[task] = "Pointer retired"
                             task.cancel()
                         await finished.wait()

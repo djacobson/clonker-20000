@@ -349,6 +349,8 @@ class Session:
             report = emit if cancelled and delivery != "uncertain" else incident
             report(event, *self.failure)
             if self._connection:
+                # A lost response can hide a successful keypress. Retire the
+                # connection for the next command without replaying this one.
                 self._retire(reason, writer)
                 try:
                     await self._observe(self.limits.cleanup)
