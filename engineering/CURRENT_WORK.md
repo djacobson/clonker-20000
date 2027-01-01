@@ -1,23 +1,15 @@
-# Chapter 17 — The Monster Learns to Shift
+# Chapter 17 — The Monster Has a Twitch
 
-114 implements [physical Shift](../docs/APPLIANCE.md#physical-shift)
-on the #117 baseline. Review pending. No deployment or physical
-qualification. Assignment 115 — The Monster Has a Twitch — remains unstarted.
+David confirmed #118 (`41a7fc6`) deployed and all seven Shift exercises
+passed. [115 investigation closed](investigations/115_TWITCH.md).
+Both knobs triggered global pass limit. Runs 6–8 never reached recheck.
+Experiment 9 on Zero 2 W reproduced 6/6 losses and verified 6/6 scripted
+rescues with production running. Natural recovery effectiveness and
+Shift remain unresolved. Keep both encoders. No further hunt.
 
-### Owner check after review and authorized deployment
-
-1. In RUN select a safe recipe. Hold the knob and verify silence, then
-   release for one execution with ordinary progress and completion.
-2. Hold the knob again. Press and hold Power, then release and tap Power
-   again. Check the room and opposite Next Pwr directions, no repeat and
-   no equipment action. Tap Mute twice for the same checks. Release the
-   knob and verify no recipe. Where safe, correct once and compare the
-   next ordinary toggle command with the displayed direction.
-3. During another hold try a small volume step, navigation and selection.
-   Verify immediate responses and no recipe on release.
-4. Change rooms during a hold and release. Repeat entering CONFIG, then
-   return to RUN. Verify normal headings, no recipe and a fresh gesture
-   required. Report the room, gesture and display for any mismatch.
+[Production proposal awaiting owner review](investigations/115_TWITCH.md#production-proposal).
+One bounded rotary-only recheck, Custom selection interlock, active
+gestures excluded. No implementation, merge or deployment authorized.
 
 ## Chapter 16 complete — The Monster Comes Home
 
