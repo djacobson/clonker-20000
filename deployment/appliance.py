@@ -174,6 +174,15 @@ def sync(path):
         os.close(fd)
 
 
+def sync_tree(tree):
+    # Persist children before the directory entries that name them.
+    for parent, _, files in os.walk(tree, topdown=False, onerror=raise_error):
+        for name in files:
+            sync(Path(parent) / name)
+        sync(Path(parent))
+    sync(tree.parent)
+
+
 def publish(path, value):
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as stream:
         stream.write(value + "\n")
@@ -198,10 +207,9 @@ def exchange(first, second):
     if rename(-100, os.fsencode(first), -100, os.fsencode(second), 2):
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code))
-    sync(first.parent)
 
 
-def service(offline):
+def service(offline, *, running=False):
     fields = ("LoadState", "ActiveState", "UnitFileState", "Result", "ExecMainStatus",
               "FragmentPath", "DropInPaths", "NeedDaemonReload", "MainPID", "NoNewPrivileges")
     output = subprocess.check_output(
@@ -210,9 +218,14 @@ def service(offline):
     require(state["LoadState"] == "loaded" and state["FragmentPath"] == str(UNIT)
             and not state["DropInPaths"] and state["NeedDaemonReload"] == "no"
             and state["NoNewPrivileges"] == "yes", "Inspect effective unit")
-    if offline:
+    # Verification also gates the operator's explicit enable/start snippet.
+    if running or (not offline and state["ActiveState"] == "active"):
+        require(state["ActiveState"] == "active" and state["Result"] == "success"
+                and int(state["MainPID"]) > 0, "Require a healthy running service")
+    else:
         require(state["ActiveState"] == "inactive" and state["UnitFileState"] == "disabled"
-                and state["Result"] == "success" and state["ExecMainStatus"] == "0",
+                and state["Result"] == "success" and state["ExecMainStatus"] == "0"
+                and state["MainPID"] == "0",
                 "Require clean stop and disabled unit. Inspect failures first")
     return int(state["MainPID"])
 
@@ -323,8 +336,7 @@ def lightweight(operation, approved, archive=None):
     protected(admin / "appliance.py", 0o700)
     require(Path(__file__).read_bytes() == (admin / "appliance.py").read_bytes(),
             "Install reviewed maintenance tool separately")
-    require(not os.path.lexists(ROOT / "data/.poweroff-inspect"), "Inspect shutdown before maintenance")
-    pid = service(operation in ("update", "rollback", "recover"))
+    pid = service(operation in ("update", "rollback", "recover"), running=operation == "prepare")
     record = admin / "revision"
     previous = admin / "previous"
     pending = admin / "pending"
@@ -381,21 +393,23 @@ def lightweight(operation, approved, archive=None):
                 protected(staged, 0o755)
                 shutil.rmtree(staged)
             (work / "new/app").rename(staged)
-            for path in regular_tree(staged):
-                sync(path)
-            sync(staged)
-            sync(ROOT)
+            sync(destination)  # Source parent of the cross-directory rename.
         require(manifest(staged) == (before if switched else after), "Check staged application")
         require(active_config == environment(staged, python), "Configuration revision mismatch")
+        # A previous prepare could have been interrupted during fsync.
+        sync_tree(staged)
         if operation == "prepare":
             print("Prepared", target)
             return
         service(True)
-        require(not os.path.lexists(ROOT / "data/.poweroff-inspect"), "Inspect shutdown first")
-        if not recovering:
+        if recovering:
+            # A failed fsync may have left a visible but undurable record.
+            sync(admin)
+        else:
             publish(pending, old + " " + target)
         if not switched:
             exchange(app, staged)
+        sync(ROOT)  # Also cover recovery after exchange but before this barrier.
         require(manifest(app) == after and manifest(staged) == before, "Inspect exchange")
         publish(previous, old)
         publish(record, target)
@@ -433,7 +447,6 @@ def main():
         lightweight(args.operation, str(args.path), args.archive)
     elif args.operation == "install":
         require(not (ROOT / "deployment/pending").exists(), "Resolve interrupted exchange first")
-        require(not os.path.lexists(ROOT / "data/.poweroff-inspect"), "Inspect shutdown first")
         install(args.path)
     elif args.operation == "backup":
         args.path.mkdir(mode=0o700)

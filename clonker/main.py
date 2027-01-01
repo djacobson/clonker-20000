@@ -196,6 +196,8 @@ class Requests:
             self.accepting = False
             self.invalidated = True
             self.wake.set()
+            if self.poweroff:
+                self.poweroff.cancel()
             if self.physical:
                 self.physical.pause()
                 if self.physical.task:
@@ -526,8 +528,12 @@ async def run(path, requests, factory=None):
     try:
         status = await _run(path, requests, factory)
     finally:
-        if requests.feedback:
-            await requests.feedback.stop()
+        try:
+            if requests.poweroff:
+                await requests.poweroff.join()
+        finally:
+            if requests.feedback:
+                await requests.feedback.stop()
     return EXIT_INSPECT if requests.inspection_required else status
 
 
@@ -632,13 +638,8 @@ async def _serve(path, requests, lan=None):
         diagnostics.incident(events.LOOP_FAILED, type(context.get("exception")).__name__)
         requests.shutdown()
 
-    def terminate():
-        if requests.poweroff:
-            requests.poweroff.terminated = True
-        requests.shutdown()
-
     loop.set_exception_handler(fatal)
-    loop.add_signal_handler(signal.SIGTERM, terminate)
+    loop.add_signal_handler(signal.SIGTERM, requests.shutdown)
     loop.add_signal_handler(signal.SIGINT, requests.shutdown)
     loop.add_signal_handler(signal.SIGUSR1, requests.request_mode, CONFIG)
     loop.add_signal_handler(signal.SIGUSR2, requests.request_mode, RUN)
@@ -689,9 +690,7 @@ def main():
             requests = Requests(settings.mode or RUN, physical=settings.input == "physical")
             if requests.physical and settings.config == Path("/opt/clonker/data/config.json"):
                 from clonker.power import PowerOff
-                requests.poweroff = PowerOff(settings.config, requests)
-                if requests.poweroff.blocked():
-                    return EXIT_INSPECT
+                requests.poweroff = PowerOff(requests)
             status = asyncio.run(_serve(settings.config, requests, lan))
         finally:
             console, diagnostics.console = diagnostics.console, None
@@ -699,23 +698,12 @@ def main():
                 console.close()
     except BaseException as error:
         # Even a cleanup cancellation or SystemExit must not re-enable restart.
-        if requests is None or not (requests.inspection_required or
-                                    (requests.poweroff and requests.poweroff.armed)):
+        if requests is None or not requests.inspection_required:
             raise
         logging.error("Protective shutdown cleanup failed: %s", type(error).__name__)
         return EXIT_INSPECT
     # Runner shutdown can settle a pending save after run() has returned.
-    if requests.inspection_required:
-        return EXIT_INSPECT
-    if requests.poweroff:
-        try:
-            requests.poweroff.finish(status)
-            if requests.poweroff.blocked():
-                return EXIT_INSPECT
-        except OSError:
-            logging.error("INSPECT poweroff interlock cleanup")
-            return EXIT_INSPECT
-    return status
+    return EXIT_INSPECT if requests.inspection_required else status
 
 
 if __name__ == "__main__":

@@ -33,10 +33,11 @@ In physical mode the switch controls CONFIG/RUN. The
 remains informational in the monitor and development sessions. With the
 physical appliance configuration at /opt/clonker/data/config.json the final
 verified room update triggers [one poweroff request](APPLIANCE.md#handshake-shutdown).
-A loop task overlaps an OLED hold with durable inspection file creation.
-It calls logind with fixed arguments and no authentication prompt. Only
-systemd sends SIGTERM for this operation. A clean SIGTERM retirement clears
-the file after runner and console cleanup. No command is persisted.
+The task allows OLED rendering before it calls logind with fixed arguments
+and no authentication prompt. Systemd sends SIGTERM. Ordinary shutdown
+cancels the task and joins it before retiring the display. Killing the
+local client cannot recall a request that logind already received. No
+request state persists across processes.
 Diagnostic capture and downloads stay independent.
 
 - `select(room_id)` selects a configured room. `scroll(delta)` moves by signed

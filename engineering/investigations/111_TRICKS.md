@@ -24,7 +24,10 @@ backup would boot. An archive header provides identity only within the
 trusted archive workflow.
 
 Use a root directory lock for maintenance, durable staging and Linux
-renameat2 RENAME_EXCHANGE. Require local filesystem support. The pending
+renameat2 RENAME_EXCHANGE. Require local filesystem support. Sync staged files and directories
+bottom up, then their parent, before publishing pending. Sync the parent
+after exchange even during recovery. Publish previous and revision durably
+before unlinking pending and syncing its directory. The pending
 record overrides the revision during interruption. Recovery compares both
 whole trees with the retained releases before completing publication.
 The full installer still rebuilds in place. Stop on incomplete or
@@ -43,11 +46,12 @@ without review. A successful pkcheck proves the ordinary action only.
 
 The production path consumes the verified selector event once per process.
 Preserve D42 timing and leave the development display and monitor harmless.
-The guard is durable before the request. It never initiates one. Exit 42
-alone would not inhibit a cold start. Check the guard before acquiring
-hardware and clear it only on clean SIGTERM retirement. Failure or timeout
-leaves the remote available for inspection. A new request needs a fresh
-process and gesture. Preserve volatile evidence before testing.
+No persistent interlock. Keep the existing exit 42 policy and manual
+inspection before restart. Ordinary shutdown cancels and joins an
+outstanding request without a second invocation or late OLED error.
+An accepted request without a subsequent stop remains unconfirmed.
+Preserve volatile evidence before testing. An enabled unit may run on
+the next boot even after exit 42. Stop on uncertain cleanup.
 
 ## Two owner exercises pending
 
@@ -70,8 +74,8 @@ process and gesture. Preserve volatile evidence before testing.
    remove it once. Observe whether the Pi starts. If it stays halted with
    charger absent, double-press OFF, confirm darkness, isolate the USB-A
    feed and use the normal deliberate HOLD cold start. Check fresh boot ID,
-   read-write filesystem and kernel journal, failed units, absence of the
-   guard, startup state, expected revision and representative remote use.
+   read-write filesystem and kernel journal, failed units,
+   startup state, expected revision and representative remote use.
    Treat incomplete cleanup evidence as unresolved. Stop on electrical
    concerns, filesystem errors, failed cleanup or unexpected behavior.
    Keep stable power and inspect before further operation.
@@ -81,7 +85,7 @@ transition needs David's acceptance before changing the routine procedure.
 
 ## Cloud qualification
 
-183 Python tests passed with loopback peers and pinned physical/display
+190 Python tests passed with loopback peers and pinned physical/display
 dependencies. The policy probe passed separately. Reproduce from the
 repository root with Bash.
 
@@ -90,8 +94,12 @@ python -m unittest engineering.probes.test_{111,100,102,108,109,controls,display
 node engineering/probes/policy_111.js
 ~~~
 
-Disposable Git archives exercised real directory exchange, both interruption
-points and rollback. Service, privilege and installed-environment boundaries
+Disposable Git archives exercised directory exchange, nested sync order,
+failed staging, interruption before and after exchange, interruption after
+revision publication and rollback/reapplication. Tests covered cancellation
+during announcement and client execution, failure races and fresh startup.
+The Bash blocks passed a simulated update and eight refusal or failure
+cases with stubbed administrative commands. No Termius device was used. Service, privilege and installed-environment boundaries
 were simulated. The process test received SIGTERM with a substituted
 workload. No actual poweroff, target authorization, electrical transitions
 or live equipment tests were performed.

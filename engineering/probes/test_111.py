@@ -102,15 +102,11 @@ class Updates(unittest.TestCase):
             self.prepare()
         self.assertEqual((self.tools / "revision").read_text(), self.old)
 
-    def test_integrity_and_inspection(self):
+    def test_integrity(self):
         self.prepare()
         (self.root / ".prepared/clonker/main.py").write_text("changed")
         with self.assertRaises(SystemExit):
             admin.lightweight("update", self.new)
-        (self.root / "data/.poweroff-inspect").touch()
-        with self.assertRaises(SystemExit):
-            admin.lightweight("verify", self.old)
-        (self.root / "data/.poweroff-inspect").unlink()
         (self.root / "app/clonker/main.py").write_text("changed")
         with self.assertRaises(SystemExit):
             admin.lightweight("verify", self.old)
@@ -122,6 +118,65 @@ class Updates(unittest.TestCase):
             self.auth.reset_mock()
             admin.lightweight("rollback", self.old)
             self.auth.assert_not_called()
+
+    def test_sync_order_and_reapplication(self):
+        nested = self.repo / "clonker/sub/inner"
+        nested.mkdir(parents=True)
+        (nested / "file").write_text("deep")
+        self.new, self.archive = self.make("nested")
+        self.prepare()
+        order = []
+        real_sync = admin.sync
+        real_exchange = admin.exchange
+
+        def sync(path):
+            real_sync(path)
+            order.append(path)
+
+        def exchange(*args):
+            self.assertTrue((self.tools / "pending").exists())
+            order.append("exchange")
+            real_exchange(*args)
+
+        with patch.object(admin, "sync", sync), patch.object(admin, "exchange", exchange):
+            admin.lightweight("update", self.new)
+        file = self.root / ".prepared/clonker/sub/inner/file"
+        expected = [file, *file.parents[:5], self.tools, "exchange", self.root,
+                    self.tools, self.tools, self.tools]
+        self.assertEqual([item for item in order if item in expected], expected)
+        admin.lightweight("rollback", self.old)
+        admin.lightweight("update", self.new)
+        admin.lightweight("verify", self.new)
+
+    def test_sync_failure_before_transaction(self):
+        self.prepare()
+        sync = admin.sync
+
+        def fail(path):
+            if path == self.root / ".prepared/clonker":
+                raise OSError
+            sync(path)
+
+        with patch.object(admin, "sync", fail), self.assertRaises(OSError):
+            admin.lightweight("update", self.new)
+        self.assertFalse((self.tools / "pending").exists())
+        admin.lightweight("verify", self.old)
+
+    def test_interrupted_revision_publication(self):
+        self.prepare()
+        publish = admin.publish
+
+        def fail(path, value):
+            publish(path, value)
+            if path.name == "revision":
+                raise OSError
+
+        with patch.object(admin, "publish", fail), self.assertRaises(OSError):
+            admin.lightweight("update", self.new)
+        with patch.object(admin, "exchange") as exchange:
+            admin.lightweight("recover", self.new)
+            exchange.assert_not_called()
+        admin.lightweight("verify", self.new)
 
     def test_interrupt_before_exchange(self):
         self.prepare()
@@ -148,9 +203,8 @@ class Updates(unittest.TestCase):
 
 class Shutdown(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.requests = SimpleNamespace(deadline=None, feedback=Mock(), accepting=False)
-        self.power = self.requests.poweroff = PowerOff(root / "config.json", self.requests)
+        self.power = self.requests.poweroff = PowerOff(self.requests)
         self.launch = self.enterContext(patch("asyncio.create_subprocess_exec", new_callable=AsyncMock))
         self.enterContext(patch("asyncio.sleep", new_callable=AsyncMock))
 
@@ -169,18 +223,57 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
         self.launch.return_value = SimpleNamespace(returncode=0, wait=AsyncMock(return_value=0))
         async def accepted():
             self.requests.deadline = 42
-            self.power.terminated = True
             return 0
 
         self.launch.return_value.wait.side_effect = accepted
         await self.power.task
         self.assertEqual(self.launch.await_args.args, COMMAND)
         self.assertEqual(self.launch.await_count, 1)
-        self.requests.feedback.message.assert_any_call("SHUTTING DOWN")
-        self.power.finish(42)
-        self.assertTrue(self.power.blocked())
-        self.power.finish(0)
-        self.assertFalse(self.power.blocked())
+        self.requests.feedback.message.assert_called_once_with("REQUESTING OFF")
+
+    async def test_stop_before_launch(self):
+        self.power.request()
+        self.power.cancel()
+        await self.power.join()
+        self.power.request()
+        self.launch.assert_not_called()
+
+    async def test_stop_during_request(self):
+        started = asyncio.Event()
+
+        async def wait():
+            if process.returncode is None:
+                started.set()
+                await asyncio.Event().wait()
+            return process.returncode
+
+        process = Mock(returncode=None, wait=AsyncMock(side_effect=wait))
+        process.kill.side_effect = lambda: setattr(process, "returncode", -9)
+        self.launch.return_value = process
+        self.power.request()
+        await asyncio.wait_for(started.wait(), 2)
+        self.requests.deadline = 42
+        self.power.cancel()
+        await self.power.join()
+        self.power.request()
+        self.assertEqual(self.launch.await_count, 1)
+        process.kill.assert_called_once()
+        self.assertEqual(process.wait.await_count, 2)
+        self.requests.feedback.message.assert_called_once_with("REQUESTING OFF")
+
+    async def test_shutdown_racing_error(self):
+        async def fail(*args, **kwargs):
+            self.requests.deadline = 42
+            raise OSError
+
+        self.launch.side_effect = fail
+        self.power.request()
+        await self.power.join()
+        self.requests.feedback.message.assert_called_once_with("REQUESTING OFF")
+
+    async def test_accepted_without_stop(self):
+        self.launch.return_value = SimpleNamespace(returncode=0, wait=AsyncMock(return_value=0))
+        await self.failed_request("OFF UNCONFIRMED")
 
     async def test_denied(self):
         self.launch.return_value = SimpleNamespace(returncode=1, wait=AsyncMock(return_value=1))
@@ -192,16 +285,15 @@ class Shutdown(unittest.IsolatedAsyncioTestCase):
 
     async def test_timeout(self):
         self.launch.side_effect = TimeoutError
-        await self.failed_request()
+        await self.failed_request("OFF UNCONFIRMED")
 
-    async def failed_request(self):
+    async def failed_request(self, message="SHUTDOWN FAILED"):
         self.power.request()
         with self.assertLogs(level="ERROR"):
             await self.power.task
-        self.requests.feedback.message.assert_called_with("SHUTDOWN FAILED")
+        self.requests.feedback.message.assert_called_with(message)
         self.assertIsNone(self.requests.deadline)
-        self.power.finish(0)
-        self.assertTrue(PowerOff(self.power.guard, self.requests).blocked())
+        self.power.request()
         self.assertEqual(self.launch.await_count, 1)
 
 
@@ -214,6 +306,8 @@ class Prerequisites(unittest.TestCase):
         with patch.object(subprocess, "check_output") as show:
             show.return_value = "\n".join(f"{k}={v}" for k, v in state.items())
             self.assertEqual(admin.service(True), 0)
+            with self.assertRaises(SystemExit):
+                admin.service(False, running=True)
             for name, value in (("ActiveState", "failed"), ("Result", "exit-code"),
                                 ("ExecMainStatus", "42"), ("NoNewPrivileges", "no"),
                                 ("DropInPaths", "/tmp/local"), ("UnitFileState", "enabled"),
@@ -222,6 +316,8 @@ class Prerequisites(unittest.TestCase):
                 show.return_value = "\n".join(f"{k}={v}" for k, v in fields.items())
                 with self.assertRaises(SystemExit):
                     admin.service(True)
+                with self.assertRaises(SystemExit):
+                    admin.service(False)
 
     def test_authorization(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -245,32 +341,26 @@ class Prerequisites(unittest.TestCase):
 
 
 class Process(unittest.TestCase):
-    def test_handshake_interlock_across_startup(self):
+    def test_sigterm_during_announcement_and_fresh_start(self):
         from clonker import main
         import signal
         import sys
 
-        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "config.json"
         self.enterContext(patch("logging.basicConfig"))
         self.enterContext(patch.object(sys, "argv", ["clonker", "--input", "physical",
                                "--config", "/opt/clonker/data/config.json", "--no-event-console"]))
-        self.enterContext(patch("clonker.power.PowerOff", lambda _, r: PowerOff(path, r)))
         launch = self.enterContext(patch("asyncio.create_subprocess_exec", new_callable=AsyncMock))
 
-        async def retire(config, requests):
-            requests.poweroff.arm()
+        async def retire(config, requests, factory):
+            self.assertIsNone(requests.poweroff.task)
+            requests.poweroff.request()
             requests.wake.clear()
             os.kill(os.getpid(), signal.SIGTERM)
             await asyncio.wait_for(requests.wake.wait(), 2)
             self.assertIsNotNone(requests.deadline)
             return 0
 
-        with patch.object(main, "run", retire):
+        with patch.object(main, "_run", retire):
             self.assertEqual(main.main(), 0)
-        guard = path.parent / ".poweroff-inspect"
-        self.assertFalse(guard.exists())
-        guard.touch()
-        with patch.object(main, "_serve") as serve, self.assertLogs(level="ERROR"):
-            self.assertEqual(main.main(), 42)
-            serve.assert_not_called()
+            self.assertEqual(main.main(), 0)
         launch.assert_not_called()

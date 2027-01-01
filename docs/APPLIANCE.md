@@ -44,44 +44,47 @@ startup could bypass inspection. Never replay an uncertain command.
 the qualified release. On a separately approved, updated appliance, wait
 for commands and saves to finish. Preserve needed evidence first. Select
 room 1, enter physical CONFIG, then settle at **2–3–2–3–2–3** within ten
-seconds. Release the controls. Expect **SHUTTING DOWN**. This announces
+seconds. Release the controls. Expect **REQUESTING OFF**. This announces
 a request. Require **9–10 green ACT flashes followed by at least 30 seconds
 dark** before disconnecting anything. Neither OLED darkness nor loss of
 SSH confirms halt. Charging restrictions above still apply.
 
-On **SHUTDOWN FAILED**, unexpected behavior or uncertain halt, keep power
+On **SHUTDOWN FAILED**, **OFF UNCONFIRMED** or uncertain halt, keep power
 stable, leave the charger as found and recover console access. Do not
 repeat the gesture. Check service state, journal, logind sessions,
 inhibitors and polkit. A timeout can leave the request outcome unknown.
 Use [inspection](#process-recovery-and-inspection). If Linux is still up
-and stable, use the controlled SSH stop and check above. A clean SIGTERM
-exit clears the handshake guard. If it remains, keep the unit disabled.
-Only after resolving the cause and owner inspection, preserve the evidence
-and move the specific regular file out of data to private storage before
-authorizing a start. Never delete a guard just to restore service.
+and stable, use the controlled SSH stop and check above. The gesture can request
+shutdown once per process. A restart never replays it. Existing inspection
+rules still apply, including before any intentional restart or reboot.
 
 ## Routine application maintenance
 
 Use stable power with reserve, a current encrypted backup and one
 administrator. Keep the independent development checkout on its own branch.
 Confirm no unresolved inspection or failure. Use Bash in Termius. Run one
-step at a time and stop on errors. The SHA prompt is untimed. Use only
+block at a time and stop on errors. Save these blocks as separate Termius
+snippets in one Bash session. Keep stop, replacement and startup separate. The SHA prompt is untimed. Use only
 reviewed, trusted Git content. The archive header alone cannot establish
 authenticity. Fetch an approved object only if missing locally.
 
 ~~~bash
-cd ~/clonker-20000/app
-umask 077
 base=/opt/clonker
 admin=$base/deployment
 appliance() { sudo /usr/bin/python3 -I "$admin/appliance.py" "$@"; }
-read -r -p 'Approved full commit: ' rev
-git show -s --format='%H %s' "$rev"
-work=$(mktemp -d)
-git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment
-git get-tar-commit-id < "$work/app.tar"
-old=$(sudo cat "$admin/revision")
-printf '%s\n' "$old"
+clonker_release() {
+    cd ~/clonker-20000/app || return
+    umask 077
+    read -r -p 'Approved full commit: ' rev &&
+    [[ $rev =~ ^[0-9a-f]{40}$ ]] &&
+    git show -s --format='%H %s' "$rev" &&
+    work=$(mktemp -d) &&
+    git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment &&
+    git get-tar-commit-id < "$work/app.tar" &&
+    old=$(sudo cat "$admin/revision") &&
+    printf 'Installed %s\n' "$old"
+}
+clonker_release
 ~~~
 
 Check the new ID twice and retain the old full ID outside this session.
@@ -89,7 +92,7 @@ For the first upgrade complete the separate administrative step below.
 The following checks leave the running service in place.
 
 ~~~bash
-appliance verify "$old"
+appliance verify "$old" &&
 appliance prepare "$rev" --archive "$work/app.tar"
 ~~~
 
@@ -97,8 +100,9 @@ Once prepared, release controls and let saves settle. Preserve needed
 evidence. Confirm active, healthy service and no INSPECT **before** stopping.
 
 ~~~bash
-sudo systemctl disable --now clonker.service
-systemctl show clonker.service -p ActiveState -p UnitFileState -p Result -p ExecMainStatus
+sudo systemctl disable --now clonker.service &&
+systemctl show clonker.service -p ActiveState -p UnitFileState -p Result -p ExecMainStatus &&
+sudo journalctl -b -u clonker.service -n 15 --no-pager
 ~~~
 
 Require inactive, disabled, success and 0. Check the journal for clean
@@ -106,15 +110,18 @@ retirement. On any doubt leave disabled for inspection. Then run
 
 ~~~bash
 appliance update "$rev"
-appliance verify "$rev"
 ~~~
 
+Update compares both exchanged trees before publishing the revision.
 Only after success and explicit approval, select RUN with controls released.
+The first verification below rechecks the stopped installation and clean
+service state before enablement. Leave disabled on any inspection concern.
 
 ~~~bash
-sudo systemctl enable clonker.service
-sudo systemctl start clonker.service
-systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts
+appliance verify "$rev" &&
+sudo systemctl enable clonker.service &&
+sudo systemctl start clonker.service &&
+systemctl show clonker.service -p ActiveState -p SubState -p UnitFileState -p Result -p NRestarts &&
 appliance verify "$rev"
 ~~~
 
@@ -125,8 +132,8 @@ checks ordinary poweroff authorization against the actual running PID.
 **Rollback.** Read the full ID with `sudo cat "$admin/previous"` and
 confirm it against the approved old ID. While running use
 `appliance prepare "$old"` with the retained archive. Repeat the clean
-stop gate, run `appliance rollback "$old"` and `appliance verify "$old"`.
-Repeat the explicit start checks using that ID. Reapplication uses the
+stop gate, run `appliance rollback "$old"`.
+Use `"$old"` in both verification commands in the explicit startup block. Reapplication uses the
 same procedure with the newer ID. No package downloads or private-state
 restores are involved. The qualified ba36572 release has the old novelty
 gesture. Its rollback leaves the separately installed policy in place.
@@ -391,10 +398,7 @@ Never replay commands or silently promote a backup. Verify the expected
 revision and fresh activation on recovery. Clearing failed state does not
 resolve the cause.
 
-**Handshake exception.** The updated appliance creates
-`data/.poweroff-inspect` before asking logind. A surviving guard causes
-exit 42 before physical startup. Follow [handshake recovery](#handshake-shutdown).
-Other failures have no general persistent lockout. An explicit start or a later boot with the unit
+**No persistent lockout.** An explicit start or a later boot with the unit
 enabled can still run the service. A signal or forced kill before the
 process returns 42 can also bypass this exit-status rule.
 
