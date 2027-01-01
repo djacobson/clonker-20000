@@ -13,12 +13,12 @@ with SSH working. Preserve private captures for correlation if needed.
 [108](../docs/APPLIANCE.md) implements the [106](investigations/106_HOMECOMING.md)
 appliance tooling and unit. Only assigned RUN announcements change in the
 application (room above RUN).
-[109 USB evidence](investigations/109_MOVES_IN.md) covers installed
-`267cd0c` through D2. Durable save during stop left the old graph active
-until exit 1. Unit stopped, failed and disabled. David accepted protective
-shutdown. Draft #113 reserves exit 42 for inspection and prevents automatic
-restart on that status. Correction pending review, **not installed**.
-Inspect before restart. No further Pi work until approval. Continue passive
+[109 USB evidence](investigations/109_MOVES_IN.md) covers D2 on 267cd0c
+and the approved upgrade to `ba36572` in draft #113. D5 independently
+verified restart suppression for exit 42. D6 confirmed durable inactive
+save, preserved backup and protective exit 42. Unit stopped, failed and
+disabled. Inspect before approved ordinary start/stop. Enablement, power
+and fault operations need separate approval. Continue passive
 ARP comparison on planned boots only. Keep battery service work for
 [110](decisions/CHAPTER_ROADMAP.md#chapter-16--the-monster-comes-home).
 

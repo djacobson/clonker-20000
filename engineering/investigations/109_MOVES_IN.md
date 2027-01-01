@@ -45,12 +45,11 @@ commands. See [appliance gates](../../docs/APPLIANCE.md).
   exit-0 expectation. Protective stop matches [D34](../decisions/APPLICATION_ARCHITECTURE.md)
   and [047](047_CONFIGURATION_PERSISTENCE.md). Explicit stop does not
   demonstrate restart policy after an uncommanded protective exit.
-  David accepted the protective outcome. Preserve the failed state until
-  inspection and separate authorization. No correction deployed.
+  David accepted the protective outcome and approved the correction.
 
-## Proposed exit policy for review
+## Approved exit policy
 
-The installed build used 1 for both ordinary failure and inspection.
+The initial build used 1 for both ordinary failure and inspection.
 The [CLI](../../clonker/main.py) uses 0 for normal completion and argparse
 reserves 2 for usage errors. Reserve 42 for the existing `INSPECT` latch.
 All five calls to `_fatal()` retain their existing triggers.
@@ -76,32 +75,36 @@ or enabled boots. A process killed before returning its status cannot
 convey that status. No persistent interlock is proposed. Follow the
 [inspection procedure](../../docs/APPLIANCE.md#process-recovery-and-inspection).
 
-## Minimum Pi requalification proposal — no authorization yet
+## Pi inspection, upgrade and requalification
 
-1. Inspect D2 evidence, storage and isolated peers before reset. After
-   separate approval, back up settings and all data off-device and verify.
-   Use the corrected installation as the planned upgrade. Compare trees,
-   check revision and unit, and inspect effective restart properties.
-   Keep disabled. Keep the earlier archive for offline rollback checks.
-2. With separate start and fault approval, run one **transient test unit**
-   with the installed interpreter and app, service identity, private network,
-   no device access and no production state. Match the installed restart
-   delay, limits and exit exclusion. Use a process-local simulated workload
-   in place of `_run` that calls the real `Requests._fatal()` once and
-   returns 0 through the normal CLI. No external stop, signal or direct
-   exit-code injection. Require INSPECT, exit 42, failed, zero restarts and
-   one invocation after at least 12 seconds. Inspect before clearing.
-   This tests the manager independently of the explicit stop in D2.
-3. With separate approval, perform only D2 again on the installed unit.
-   Start in physical CONFIG with isolated destinations, verify fc81a517 at
-   activation 1, then change Bench back to Room 3. Trigger stop on writer
-   file creation. Require evidence of overlap, 503 inactive, INSPECT,
-   2c0244ef primary, fc81a517 backup, unchanged outgoing identity, exit
-   42, no restart, released resources and completion within 45 s. A save
-   completed before shutdown cannot establish the overlap. Inspect before
-   restart. Combine the next approved ordinary stop with the pre-enable
-   checks and use the already planned bounded crash trial for the positive
-   restart control. No extra boots, display exercises or Wi-Fi changes.
+* **D3.** Inspection before reset confirmed both D2 hashes, six isolated
+  endpoints per file, no keys, no outstanding Roku hold and no incident
+  files shown. Original archive present, ext4 rw, no further kernel errors.
+* **D4.** David approved encrypted transfer to the iPad in place of a
+  mounted off-device filesystem. Snapshot diff, decryption comparison
+  and SFTP round trip with matching SHA-256 and cmp passed. This was
+  not a fresh-media restore. Upgraded to
+  `ba36572bf82b912f9c5b711000fb15a4905e651f`. Both archives retained.
+  Data and settings compared identical to snapshot, private modes intact.
+  No app or venv protection exceptions reported. Pi unit verification
+  passed, exclusion 42, restart delay 5 s, three starts per 120 s,
+  timeout 45 s. Development checkout clean at 6247e44.
+* **D5.** An isolated transient unit used the installed interpreter, app
+  and service identity with private devices and network. A simulated
+  workload called the real protective latch and returned 0 without
+  external stop. INSPECT, true latch, process exit 42, failed unit,
+  one invocation and zero restarts after 12 s. Production stayed inactive
+  and disabled. This independently tests systemd restart suppression.
+* **D6.** Production CONFIG recovered fc81a517 at activation 1. As in D2,
+  RUN logged before physical CONFIG. Six loopback targets verified.
+  Changed Bench back to Room 3. Stop requested at boot +3392.024298 s,
+  application shutdown logged +3392.068959 s before inactive save at
+  +3392.125571 s. HTTP 503 inactive, INSPECT and outgoing identity
+  fc81a517 activation 1. Primary 2c0244ef and backup fc81a517 matched
+  expected bytes, both 0600, no .bak.old. Stop command returned 0 in
+  0.618 s. Process exited 42, unit failed and disabled, zero restarts
+  after 12 s. No application, hardware users or listener shown.
+  Inspection required before restart. Ordinary crash recovery still pending.
 
 ## Cloud validation of proposed correction
 
@@ -116,4 +119,4 @@ cancellation and cleanup exceptions. Unit assertions check the exact
 exclusion and unchanged restart limits. Cloud system verification lacked
 access to /run/systemd. User-mode systemd-analyze verify passed on a
 temporary copy with only the executable path changed to Cloud Python.
-No running systemd recovery test or Pi deployment of the correction.
+See D4–D6 above for subsequent Pi evidence.
