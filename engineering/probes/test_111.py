@@ -319,6 +319,19 @@ class Prerequisites(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     admin.service(False)
 
+    def test_pidfd_refusals(self):
+        self.enterContext(patch.object(admin.pwd, "getpwnam",
+                                      return_value=SimpleNamespace(pw_uid=os.getuid())))
+        self.enterContext(patch.object(admin, "service", return_value=os.getpid() + 1))
+        with patch.object(subprocess, "check_output") as output:
+            for reply in ("", "(bba{ss}) false false 0", "(bba{ss}) true true 0",
+                          "(bba{ss}) true false 0"):
+                output.return_value = reply
+                with self.assertRaises(SystemExit):
+                    admin.check_poweroff(os.getpid())
+            with patch.object(os, "pidfd_open", side_effect=OSError), self.assertRaises(OSError):
+                admin.check_poweroff(os.getpid())
+
     def test_authorization(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         rule = Path("deployment", admin.RULE.name)
@@ -327,14 +340,24 @@ class Prerequisites(unittest.TestCase):
         self.enterContext(patch.multiple(admin, RULE=installed, protected=Mock()))
         self.enterContext(patch.object(admin.pwd, "getpwnam",
                                       return_value=SimpleNamespace(pw_uid=os.getuid())))
-        self.enterContext(patch.object(subprocess, "check_output", return_value=".PowerOff method b - -"))
-        run = self.enterContext(patch.object(subprocess, "run"))
+        output = self.enterContext(patch.object(subprocess, "check_output"))
+        self.enterContext(patch.object(subprocess, "run"))
+        self.enterContext(patch.object(admin, "service", return_value=os.getpid()))
+        interface = ".PowerOff method b - -"
+        output.return_value = interface
         with self.assertRaises(SystemExit):
             admin.authorization(rule, 0, root, False)
+        output.side_effect = [interface, "(bba{ss}) true false 0", interface]
         admin.authorization(rule, os.getpid(), root, False)
-        self.assertEqual(run.call_args.args[0][:3],
-                         ["pkcheck", "--action-id", "org.freedesktop.login1.power-off"])
+        _, _, _, code, fd, uid = output.call_args.args[0]
+        self.assertIn("CheckAuthorization", code)
+        self.assertEqual(output.call_args.kwargs["pass_fds"], (int(fd),))
+        self.assertEqual(uid, str(os.getuid()))
         admin.authorization(rule, 0, root, False)
+        output.side_effect = [interface, "(bba{ss}) false true 0"]
+        with self.assertRaises(SystemExit):
+            admin.authorization(rule, os.getpid(), root, False)
+        self.assertFalse((root / "authorization").exists())
         installed.write_text("changed")
         with self.assertRaises(SystemExit):
             admin.authorization(rule, 0, root, True)

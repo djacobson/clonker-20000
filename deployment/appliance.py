@@ -230,6 +230,39 @@ def service(offline, *, running=False):
     return int(state["MainPID"])
 
 
+# polkit 126 needs a trusted PIDFD to supply system_unit and no_new_privileges.
+# Only the child may replace fd 3 (the administrator can hold a lock there).
+# busctl accepts descriptors starting at 3 via systemd's LISTEN_FDS protocol.
+PIDFD_CHECK = """
+import os, sys
+fd = int(sys.argv[1])
+if fd != 3:
+    os.dup2(fd, 3)
+os.set_inheritable(3, True)
+os.environ.update(LISTEN_PID=str(os.getpid()), LISTEN_FDS="1")
+os.execv("/usr/bin/busctl", [
+    "busctl", "--system", "--timeout=8s", "call",
+    "org.freedesktop.PolicyKit1", "/org/freedesktop/PolicyKit1/Authority",
+    "org.freedesktop.PolicyKit1.Authority", "CheckAuthorization",
+    "(sa{sv})sa{ss}us", "unix-process", "2", "pidfd", "h", "3", "uid", "i",
+    sys.argv[2], "org.freedesktop.login1.power-off", "0", "0", ""])
+"""
+
+
+def check_poweroff(pid):
+    uid = pwd.getpwnam(USER).pw_uid
+    fd = os.pidfd_open(pid)
+    try:
+        require(Path(f"/proc/{pid}").stat().st_uid == uid, "Check service identity")
+        result = subprocess.check_output(
+            ["/usr/bin/python3", "-I", "-c", PIDFD_CHECK, str(fd), str(uid)],
+            pass_fds=(fd,), text=True)
+        require(result.strip() == "(bba{ss}) true false 0", "Poweroff authorization unconfirmed")
+        require(service(False, running=True) == pid, "Service changed during authorization")
+    finally:
+        os.close(fd)
+
+
 def authorization(rule, pid, admin, recovering):
     protected(RULE, 0o644)
     require(RULE.read_bytes() == rule.read_bytes(), "Install approved poweroff rule separately")
@@ -245,12 +278,7 @@ def authorization(rule, pid, admin, recovering):
     stamp += " " + policy
     if pid:
         proof.unlink(missing_ok=True)
-        # Check the actual unit subject while still running. Never request power here.
-        start = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
-        uid = pwd.getpwnam(USER).pw_uid
-        require(Path(f"/proc/{pid}").stat().st_uid == uid, "Check service identity")
-        subprocess.run(["pkcheck", "--action-id", "org.freedesktop.login1.power-off",
-                        "--process", f"{pid},{start},{uid}"], check=True)
+        check_poweroff(pid)
         publish(proof, stamp)
     # After power loss only finish a previously authorized, journaled exchange.
     evidence = proof.read_text().strip() if proof.is_file() else ""

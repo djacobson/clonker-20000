@@ -159,14 +159,14 @@ Never restore stale private state just to change code.
 Requires separate approval. No change to the existing unit, sudoers or
 service groups. Before installing either file, verify the approved Git
 revision and review the diff. Check the target has polkit with system_unit
-and no_new_privileges support, pkcheck, systemd-logind and the fixed
+and no_new_privileges support, PIDFD support, systemd-logind and the fixed
 /usr/bin/busctl executable. Check for existing local grants or conflicting
 rules. Stop on conflicts. On the review machine run
 `node engineering/probes/policy_111.js` at the exact approved revision
 for syntax and allow/deny cases. Node is not needed on the Pi.
 
 ~~~bash
-command -v busctl pkcheck
+command -v busctl pkaction
 /usr/bin/busctl --system introspect org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager
 pkaction --action-id org.freedesktop.login1.power-off --verbose
 systemctl show clonker.service -p NoNewPrivileges -p User -p MainPID
@@ -190,8 +190,11 @@ sudo journalctl -b -u polkit.service -n 15
 ~~~
 
 Check for successful reload without rule errors. Run prepare while the
-qualified service is still active. Its pkcheck is noninteractive and
-does not invoke PowerOff. A failed check blocks the update. Do not widen
+qualified service is still active. The administrator sends the running
+service PIDFD and UID to polkit CheckAuthorization via busctl. It requires
+a positive response without a challenge and checks the running PID again.
+This check never invokes PowerOff. Numeric pkcheck --process alone cannot
+establish the unit attributes on the qualified platform. A failed check blocks the update. Do not widen
 the rule. The rule permits any process in this protected service under
 its account to request ordinary machine shutdown, including compromised
 code. No reboot, inhibitor override or multiple-session grant is added.

@@ -3,8 +3,7 @@
 ## Review baseline
 
 PR #114 merged at 2751d5a. Its source matches the [installed
-ba36572](110_COMES_HOME.md). The new branch changes no production
-installation. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
+ba36572](110_COMES_HOME.md). Production application replacement remains pending. Retain [disconnected charging](../../docs/HARDWARE.md#dfr0969-supply).
 Keep the independent development checkout and venv separate.
 
 ## Maintenance decisions
@@ -42,7 +41,7 @@ polkit rule requires the dedicated user, system unit and NoNewPrivileges.
 documents both subject fields. Verify the target implementation. Any code
 running within that boundary gains ordinary poweroff authority. Additional
 sessions and inhibitors can deny the request. Do not widen the grant
-without review. A successful pkcheck proves the ordinary action only.
+without review. A successful PIDFD query proves the ordinary action only.
 
 The production path consumes the verified selector event once per process.
 Preserve D42 timing and leave the development display and monitor harmless.
@@ -52,6 +51,29 @@ outstanding request without a second invocation or late OLED error.
 An accepted request without a subsequent stop remains unconfirmed.
 Preserve volatile evidence before testing. An enabled unit may run on
 the next boot even after exit 42. Stop on uncertain cleanup.
+
+## Administrative preparation on the Pi
+
+David’s January 1 Termius captures show Debian 13, polkit 126-2, systemd
+257.13, logind PowerOff(boolean), the documented unit attributes and the
+enabled active service with NoNewPrivileges=yes. After separate approval,
+both approved files and the prior tool and service hashes matched. The
+previous administrator tool was backed up. The a7b20e9 tool and rule
+were installed and compared. Polkit reported loading four rules.
+
+Numeric pkcheck --process requested authentication. [Polkit 126 unit
+lookup](https://github.com/polkit-org/polkit/blob/126/src/polkitbackend/polkitbackendduktapeauthority.c#L496-L501)
+requires a safe PIDFD. A Gio probe stopped on missing gi. No packages
+were installed. At 11:36, busctl with a PIDFD for service PID 613, UID
+999 returned `(bba{ss}) true false 0` for the ordinary poweroff action.
+No power request was issued. This does not test logind session or
+inhibitor decisions.
+
+The corrected tool passes the live PIDFD to a child that maps it to
+descriptor 3 for busctl, preserving the parent's maintenance lock.
+Cloud testing on an isolated D-Bus verified the received PIDFD, UID,
+action and zero flags. Tool replacement and integrated Pi validation
+are pending. Keep the installed rule, application and service unchanged.
 
 ## Two owner exercises pending
 
@@ -85,7 +107,7 @@ transition needs David's acceptance before changing the routine procedure.
 
 ## Cloud qualification
 
-190 Python tests passed with loopback peers and pinned physical/display
+191 Python tests passed with loopback peers and pinned physical/display
 dependencies. The policy probe passed separately. Reproduce from the
 repository root with Bash.
 
