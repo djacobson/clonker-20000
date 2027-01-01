@@ -1,12 +1,15 @@
 # Chapter 17 — The Monster Has a Twitch
 
-David confirmed #118 (41a7fc6) deployed, service operational and all
-seven Shift exercises passed. [115 findings and next lab](investigations/115_TWITCH.md)
-record two physical pass limits, Volume A and Custom B, with no reported
-line gaps. Production restored. Runs 6–8 never reached recheck in
-4,753 edges. [Deterministic replay](investigations/115_TWITCH.md#deterministic-termius-replay)
-passed on x86-64 with synthetic tails. Pi execution pending. Leave the
-service running. Active Shift remains excluded. No production changes authorized.
+David confirmed #118 (`41a7fc6`) deployed and all seven Shift exercises
+passed. [115 investigation closed](investigations/115_TWITCH.md).
+Both knobs triggered global pass limit. Runs 6–8 never reached recheck.
+Experiment 9 on Zero 2 W reproduced 6/6 losses and verified 6/6 scripted
+rescues with production running. Natural recovery effectiveness and
+Shift remain unresolved. Keep both encoders. No further hunt.
+
+[Production proposal awaiting owner review](investigations/115_TWITCH.md#production-proposal).
+One bounded rotary-only recheck, Custom selection interlock, active
+gestures excluded. No implementation, merge or deployment authorized.
 
 ## Chapter 16 complete — The Monster Comes Home
 
