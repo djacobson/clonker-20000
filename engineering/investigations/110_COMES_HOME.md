@@ -33,9 +33,39 @@ David authorized enablement and charger-free HOLD transition and confirmed
 the ACT shutdown sequence. SSH after boot showed active, enabled, zero
 restarts, same household revision, activation 1 and RUN at about +24.62 s.
 No failed units. David completed Den and Sunroom testing, rated operation
-very good and reported recovery from two anomalies. Capture review and
-owner confirmation of physical details remain open. Do not attribute the
-anomalies to GPIO or the earlier transient room heading without correlation.
+very good and reported recovery from two anomalies. David confirmed repeated Picture and Denon Audio cycles in both rooms.
+The earlier transient room heading remains a separate observation.
+
+## Private capture review
+
+The manual CONFIG capture covered 193 requests and 193 completed, accepted
+terminal results with no cleanup failures. No recorder overwrites or
+rejections. Queue empty at capture, peak two outstanding. OLED ready with
+zero retries and no reported error. These outcomes describe application
+processing, not independently observed device effects.
+
+* **Sunroom picture pause.** All eight five-step cycles completed. The
+  first took 1.714 s including about 199 ms for its first LG command with
+  new parent and pointer connections. The other seven took 1.515–1.528 s
+  with reuse. Maximum dispatch lateness across 40 steps was 2.166 ms.
+  Connection setup could explain a first-cycle pause. The owner did not
+  identify which cycle paused and local sends cannot time the TV display.
+* **Two apparently missed Home presses.** After the last audio cycle and
+  before Down, the eight GPIO entries form two all-input pass-limit
+  inhibitions 3.54 s apart. Each recovered and verified the room in about
+  90 ms. No action request entered the queue in that interval. This fits
+  the reported sequence but the evidence does not identify the triggering
+  pin or establish which presses were lost. See [GPIO acquisition](../../clonker/controls/gpio.py).
+* **Apparent double Home.** After Down and Up, two separate controls-origin
+  Home requests arrived 192.6 ms apart. Each dispatched within 1 ms at
+  depth one, generated one HTTP exchange with status 200 and completed
+  with depth zero. The first completed about 133 ms before the second
+  request. [Home is a single push](../../clonker/controls/physical.py).
+  No queued replay or HTTP retry explains this pair. The capture cannot
+  distinguish two physical presses from duplicate input recognition.
+
+No inspection trigger identified. If the behavior recurs, investigate
+physical input acquisition separately. Preserve current policies.
 
 ## Passive sample after use
 

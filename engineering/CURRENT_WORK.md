@@ -5,7 +5,8 @@
 Installed ba36572 matches merged #113. Household primary 287adc27
 installed after encrypted backup. Service enabled and running at the
 last sample. David completed Den and Sunroom use and reported two
-recoveries. Capture review and final handback pending. Preserve the
+recoveries. Capture review found two brief GPIO pauses and two fresh Home requests.
+No queue replay observed. Final handback pending. Preserve the
 independent development checkout and existing application policies.
 
 Follow [everyday operation](../docs/APPLIANCE.md#everyday-handheld-operation)
