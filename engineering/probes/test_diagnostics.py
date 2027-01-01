@@ -70,6 +70,7 @@ class Diagnostics(unittest.TestCase):
             20121: "RECOVERED_WRITE",
             20122: "TERMINAL_OBSERVER_FAILED",
             20123: "ACQUISITION",
+            20124: "LOCAL_CORRECTION",
             20005: "BOOT_UNAVAILABLE",
             20006: "EDITOR_LIMIT",
             20007: "IDENTITY",

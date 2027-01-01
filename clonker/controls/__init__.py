@@ -81,6 +81,10 @@ class Controls:
             raise ValueError("Expected one volume detent (+1 or -1)")
         return self.activate("volume-up" if step > 0 else "volume-down")
 
+    def correct_toggle(self, action_id):
+        """Return the new next direction, or None for an unavailable toggle."""
+        return self._dispatcher.correct_toggle(action_id)
+
     def activate(self, action_id):
         """Single Fundamental activation. Propagate queue rejection to the source."""
         if action_id not in self._dispatcher.room.actions:

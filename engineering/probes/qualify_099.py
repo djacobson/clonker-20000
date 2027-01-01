@@ -11,6 +11,7 @@ from clonker.actions import Outcome, Result, Terminal
 from clonker.controls.encoders import CUSTOM, VOLUME
 from clonker.controls.selectors import CONFIG
 from clonker.display import Frame
+from clonker.system import diagnostic_catalog as events
 from .qualify_046 import until
 from .qualify_097 import PipeFixture
 from .test_display import Fake
@@ -25,6 +26,125 @@ class Feedback(PipeFixture):
 
     def ordinary(self, text, heading="", inverted=False):
         self.assertEqual(self.state.message, Frame(text, heading, inverted=inverted))
+
+    async def test_run_on_release_only(self):
+        await self.boot()
+        self.button(27, True)
+        self.tick(5000)
+        self.ordinary("RUN", "Den")
+        self.assertFalse(self.d.progress())
+        self.button(27, False)
+        self.input.emit("release", 27, None)
+        self.assertEqual(len(self.d.progress()), 1)
+        self.d.cancel()
+
+    async def test_shift_predictions_without_selection(self):
+        self.room["custom_actions"] = []
+        await self.boot()
+        with patch("clonker.actions.emit") as record:
+            self.button(27, True)
+            self.button(26, True)
+            self.tick(1000)
+            self.ordinary("Next Pwr: OFF", "Den")
+            record.assert_called_once_with(events.LOCAL_CORRECTION, "room-1",
+                                           "power-toggle", "applied", True, False)
+            self.button(26, False)
+            self.tap(26)
+            self.ordinary("Next Pwr: ON", "Den")
+            self.tap(9)
+            self.button(27, False)
+            self.ordinary("Next Mute: OFF", "Den")
+            self.assertEqual(record.call_count, 3)
+        self.select(3)
+        with patch("clonker.actions.emit") as record:
+            self.button(27, True)
+            self.tap(9)
+            self.button(27, False)
+            self.ordinary("Mute unavailable", "Room 3")
+            record.assert_called_once_with(events.LOCAL_CORRECTION, "room-3",
+                                           "mute-toggle", "unavailable", None, None)
+        self.assertFalse(self.d.status()["peak_outstanding"])
+        self.assertFalse(self.requests)
+        self.assertTrue(self.commands.empty())
+
+    async def test_unavailable_consumes_selected_recipe(self):
+        self.actions["power-toggle"] = self.data["rooms"]["room-3"]["actions"]["power-toggle"]
+        await self.boot()
+        self.assertTrue(self.d.scroll().configured)
+        self.button(27, True)
+        self.tap(26)
+        self.button(27, False)
+        self.ordinary("Pwr unavailable", "Den")
+        self.assertFalse(self.d.status()["peak_outstanding"])
+
+    async def test_hold_preserves_ordinary_controls(self):
+        await self.boot()
+        with patch.object(self.d, "submit", wraps=self.d.submit) as submit:
+            self.button(27, True)
+            self.tap(17)
+            submit.assert_called_once_with("nav-up", source="controls")
+            self.button(27, False)
+            self.button(27, True)
+            self.turn(VOLUME)
+            self.assertEqual(submit.call_count, 2)
+            self.button(27, False)
+            self.button(27, True)
+            self.turn(CUSTOM)
+            self.button(27, False)
+            self.button(27, True)
+            self.tap(26)
+            self.button(27, False)
+            self.assertEqual([c.args[0] for c in submit.call_args_list], ["nav-up", "volume-up"])
+            self.assertEqual(self.d.scroll().name, "Music")
+            self.ordinary("Next Pwr: OFF", "Den")
+        self.d.cancel()
+
+    async def test_cancel_requires_fresh_shift(self):
+        await self.boot()
+        self.button(27, True)
+        self.input.emit("cancel", 27, None)
+        with patch.object(self.d, "correct_toggle") as correct, patch.object(self.d, "submit") as submit:
+            self.tap(26)
+            correct.assert_not_called()
+            self.button(27, False)
+            submit.assert_called_once_with("power-toggle", source="controls")
+
+    async def test_shift_invalidation(self):
+        await self.boot(1, (27,))
+        self.button(27, False)
+        self.button(27, True)
+        self.select(None)
+        self.tap(26)
+        self.select(1)
+        self.button(27, False)
+        self.button(27, True)
+        self.edge(CONFIG, True)
+        self.tick(50)
+        self.tap(9)
+        self.button(27, False)
+        self.edge(CONFIG, False)
+        self.tick(50)
+        self.button(27, True)
+        self.input.rearm()
+        self.tick()
+        self.tick(50)
+        self.button(27, False)
+        self.button(27, True)
+        self.edge(17, True, 2)
+        self.tick(50)
+        self.button(27, False)
+        self.assertTrue(self.input.interlocked)
+        self.assertFalse(self.d.status()["peak_outstanding"])
+        self.button(27, True)
+        self.tap(9)
+        self.ordinary("Next Mute: OFF", "Den")
+        self.button(27, False)
+        self.turn(CUSTOM)
+        self.turn(CUSTOM, -1)
+        self.button(27, True)
+        self.r.shutdown()
+        self.input.emit("release", 27, None)
+        self.assertFalse(self.d.status()["peak_outstanding"])
 
     async def test_selection_and_handshake(self):
         del self.data["rooms"]["room-2"]

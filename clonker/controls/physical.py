@@ -25,6 +25,7 @@ PUSHES = {
     pins.HOME_BUTTON_PIN: "home", pins.PLAY_PAUSE_BUTTON_PIN: "play-pause",
     pins.POWER_TOGGLE_PIN: "power-toggle", pins.VOLUME_ENCODER_BUTTON_PIN: "mute-toggle",
 }
+SHIFT_TARGETS = {pins.POWER_TOGGLE_PIN: "Pwr", pins.VOLUME_ENCODER_BUTTON_PIN: "Mute"}
 
 
 class Physical:
@@ -34,6 +35,8 @@ class Physical:
         self.recovery = Recovery()
         self.reader = self.task = None
         self.owners = {}
+        # None until a fresh normalized press. False keeps Shift but consumes Run.
+        self.pending_run = None
         self.room = None
         self.config = False
         self.interlocked = False
@@ -79,6 +82,7 @@ class Physical:
             self.loss()
 
     def initial(self, levels):
+        self.pending_run = None
         # Raw levels never establish a target.
         self.room = None
 
@@ -95,6 +99,7 @@ class Physical:
             raise RuntimeError("Application selection failed") from error
 
     def select(self, number):
+        self.pending_run = None
         self.room = None
         r = self.requests
         if not r.accepting:
@@ -115,6 +120,7 @@ class Physical:
             controls.release(action)
 
     def pause(self):
+        self.pending_run = None
         self.room = None
         for pin in tuple(self.owners):
             self.release(pin)
@@ -148,11 +154,21 @@ class Physical:
 
     def handle(self, kind, pin, value):
         r = self.requests
+        if kind in ("cancel", "interlock", "quarantine", "config", "run"):
+            self.pending_run = None
+
         if kind == "loss":
             self.loss()
         elif kind == "interlock":
             self.interlocked = True
+        elif kind == "release" and pin == pins.ACTION_ENCODER_BUTTON_PIN:
+            run = self.pending_run
+            self.pending_run = None
+            if run:
+                self.admit(kind, pin, value)
         elif kind in ("release", "cancel"):
+            if self.pending_run is not None:
+                self.pending_run = False
             self.release(pin)
         elif kind in ("config", "run"):
             self.pending_handshake = False
@@ -169,8 +185,12 @@ class Physical:
             if not name:
                 name = GESTURES.get(pin) or PUSHES.get(pin) or "Action press"
             self.output.message(name + (" paused" if kind == "quarantine" else " ready"))
-        elif (kind in ("press", "volume", "scroll") and self.room and r.accepting and not self.config
-              and r.actual == r.desired == "run"):
+        elif kind in ("press", "volume", "scroll"):
+            self.admit(kind, pin, value)
+
+    def admit(self, kind, pin, value):
+        r = self.requests
+        if self.room and r.accepting and not self.config and r.actual == r.desired == "run":
             try:
                 self.command(kind, pin, value)
             except AdmissionClosed:
@@ -181,6 +201,19 @@ class Physical:
 
     def command(self, kind, pin, value):
         r = self.requests
+        if kind == "press" and pin == pins.ACTION_ENCODER_BUTTON_PIN:
+            self.pending_run = True
+            return
+        if self.pending_run is not None:
+            self.pending_run = False
+            if kind == "press" and pin in SHIFT_TARGETS:
+                direction = r.control(Controls.correct_toggle, PUSHES[pin])
+                label = SHIFT_TARGETS[pin]
+                text = (f"{label} unavailable" if direction is None
+                        else f"Next {label}: {'ON' if direction else 'OFF'}")
+                self.output.message(text, r.active.dispatcher.room.name)
+                return
+
         if kind == "volume":
             r.control(Controls.volume, value)
         elif kind == "scroll":
@@ -191,7 +224,7 @@ class Physical:
             action = GESTURES[pin]
             self.owners[pin] = (r.active.controls, action)
             r.control(Controls.press, action)
-        elif pin == pins.ACTION_ENCODER_BUTTON_PIN:
+        elif kind == "release":
             dispatcher = r.active.dispatcher
             selected = dispatcher.scroll()
             if not self.interlocked and not (selected and selected.id in dispatcher.room.actions):

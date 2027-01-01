@@ -91,6 +91,10 @@ ACQUISITION = Definition(
     20123, "ACQUISITION", "controls", INFO,
     ("scope", "phase", "evidence"),
     "GPIO scope=%s phase=%s evidence=%s")
+LOCAL_CORRECTION = Definition(
+    20124, "LOCAL_CORRECTION", "actions", INFO,
+    ("room", "action", "outcome", "previous", "direction"),
+    "Local prediction room=%s action=%s outcome=%s previous=%s next=%s")
 CONTROL_INPUT = Definition(
     20110, "CONTROL_INPUT", "controls", DEBUG,
     ("phase", "room", "action", "invocation"),
@@ -331,6 +335,7 @@ DEFINITIONS = (
     STOP,
     CONTROL_INPUT,
     ACQUISITION,
+    LOCAL_CORRECTION,
     ROUTE,
     LG_RECEIPT,
     LG_FAULT,

@@ -166,7 +166,7 @@ Execution has simulation and loopback coverage.
 
 - `select(room_id)` returns the room. Changing rooms resets the local recipe
   index. `scroll(delta)` wraps and returns the selection or None, including
-  under saturation. Read with `scroll()` and submit the selected ID on press.
+  under saturation. Read with `scroll()` and submit the selected ID on eligible release.
   The first configured room is the initial selection until controls select one.
 - `submit(action_id, room_id=None, delay=0)` captures the prepared action and
   room immediately. Explicit room requests leave local selection alone.
@@ -720,6 +720,31 @@ On shutdown the application ends demand and awaits reader teardown before
 retiring the graph. After shared or Custom phase loss, physical
 Custom Run requires a fresh scroll to a choice, including single-choice
 wrap. An imperfect detent alone leaves selection authority unchanged.
+
+### Physical Shift
+
+[Physical](../clonker/controls/physical.py) arms Custom Run silently on a
+normalized knob press. Only its matching release can run the selection.
+Other button edges and detents consume Run immediately and leave Shift
+available. Only Power and Mute presses change meaning. The reader supplies
+one press per stable actuation and suppresses held buttons at startup and
+rearm. Room changes, cancellation, input quarantine or loss, mode
+transitions and pause (including graph replacement and shutdown) discard
+the gesture. A new press is required. The Custom selection interlock and
+ID collision check apply to Run independently of Shift.
+
+In an assigned RUN room, `Controls.correct_toggle(action_id)` asks Dispatcher
+to reverse the current branch prediction synchronously. It returns the
+new direction (True for ON, False for OFF) or None for an unconfigured
+toggle. Physical sends the result to the independent OLED with the room
+heading. Neither outcome creates a ticket or falls through to activation.
+Event 20124 (`LOCAL_CORRECTION`) records room ID, toggle ID, applied or
+unavailable outcome and previous and next directions (both absent when
+unavailable). It carries no equipment or admission evidence.
+
+There is no pending-command check. A queued toggle may resolve using the
+correction. Accepted work can still advance the prediction or reset Mute
+through ordinary volume reconciliation. See [operation](APPLIANCE.md#physical-shift).
 
 ### Physical duration and command promotion
 
