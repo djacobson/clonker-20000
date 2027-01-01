@@ -46,6 +46,10 @@ class Feedback(PipeFixture):
         with patch.object(self.r.reports, "trigger") as capture:
             for n in (2, 3, 2, 3, 2, 3):
                 self.select(n)
+                if n == 2:
+                    self.ordinary("Unassigned", "CONFIG")
+                elif not self.input.handshakes:
+                    self.ordinary("CONFIG")
             self.ordinary("DAVID SENT ME")
             capture.assert_not_called()
         await self.action()
@@ -224,7 +228,7 @@ class Feedback(PipeFixture):
             self.assertEqual((await save(raw)).status, "failed")
         self.tick()
         self.tick(50)
-        self.ordinary("Den", "CONFIG")
+        self.ordinary("CONFIG")
         self.assertEqual((await save(raw)).status, "saved")
         self.tick()
         self.tick(50)
@@ -233,10 +237,10 @@ class Feedback(PipeFixture):
         # Replay the old observer boundary after publication (normally drained).
         self.graph.controls.scroll(1)
         self.d._terminal(Terminal(ticket, "completed", 2, None, "ACCEPTED", 0, False))
-        self.ordinary("New", "CONFIG")
+        self.ordinary("CONFIG")
         self.d._terminal(Terminal(ticket, "failed", 1, 1, "FAILED", 0, False))
         self.assertEqual(self.state.notice, Frame("Stopped: Movie", "Den", "1/2 OK 2!"))
-        self.ordinary("New", "CONFIG")
+        self.ordinary("CONFIG")
         self.assertEqual(await self.finish(), 0)
         self.release_panel.assert_called_once()
 

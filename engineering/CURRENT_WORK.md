@@ -1,18 +1,32 @@
-# Chapter 16 — The Monster Comes Home
+# Chapter 17 — The Monster Has a Twitch
 
-## 112 — The Monster’s Cookbook
+Assignment 114 is next. The Bourns encoder investigation has not started.
 
+## Chapter 16 complete — The Monster Comes Home
+
+### 113 — The Monster Tidies Up
+
+David deployed **`92b50cbe05db9affa3a54d07e830f36e27c5a694`** from
+[PR #117](https://github.com/djacobson/clonker-20000/pull/117) and confirmed
+all five acceptance checks. After one-time setup, one execution of the
+[Termius snippet](../docs/APPLIANCE.md#routine-use) reported SUCCESS.
+CONFIG appeared alone and stayed global across assigned room changes.
+Returning to RUN restored the room heading above RUN. The release includes
+the 112 editor link. No further appliance deployment is needed for closeout.
+The subsequent main preview and confirmation refinement was tested
+locally. [Upgrade the login-user helper once](../docs/APPLIANCE.md#one-time-termius-setup)
+to use it. The accepted Pi run used the original explicit SHA prompt.
+
+### 112 — The Monster’s Cookbook
+
+Merged #116 at 1f28ee9. [Recipe publication succeeded](https://github.com/djacobson/clonker-20000/actions/runs/53183253655).
 [DE-006](DEFERRED_ENHANCEMENTS.md#de-006--clonker-20000-recipe-website)
-implemented for review. [Publication and acceptance](../docs/DEVELOPMENT.md#recipe-publication)
-pending. Against deployed b9d4b09 the only application change is the editor
-link. Dependencies and deployment files match. Use routine maintenance only
-after publication, compatibility preflight and David’s approval. No deployment
-or hardware checks in 112. Reserve comparative encoder work for 113.
+is complete. David confirmed owner acceptance of Assignment 112.
 
-## 111 — Maintenance and handshake
+### 111 — Maintenance and handshake
 
 PR #115 merged at e473e8c. [111 maintenance and handshake](investigations/111_TRICKS.md)
-is deployed at b9d4b09. Maintenance passed. With the revised two-action
+was deployed at b9d4b09. Maintenance passed. With the revised two-action
 rule, David confirmed handshake halt with Termius connected and automatic
 cold start after charger removal. Boot health checks passed. The shutdown
 transcript was lost. David confirmed normal operation through insertion,
@@ -93,4 +107,4 @@ Optional Pi Chromium and iPad Safari visual checks remain deferred.
 Use the [persistent console](../docs/DEVELOPMENT.md#persistent-application-console)
 and [trusted LAN precautions](../docs/PLATFORM.md#administrative-access).
 Review [deferred enhancements](DEFERRED_ENHANCEMENTS.md), including DE-005
-for imported action IDs and DE-006 for the recipe site.
+for imported action IDs.

@@ -14,8 +14,9 @@ See the [dispatcher contract](../docs/ARCHITECTURE.md#scheduling-and-execution-c
 
 **Implemented independently, approved in [080](investigations/080_MAPPING.md).** Use a small
 room heading above large room-specific messages, including Custom Action
-selection. Use the originating room for command feedback. Keep global
-status separate. Check fit and readability on the SH1106.
+selection. Use the originating room for command feedback. David confirmed on the appliance at
+`92b50cb` that CONFIG stays global across assigned room changes and RUN
+restores the selected room heading. This closes the ordinary status issue.
 
 ## DE-003 — Optional Denon adaptive volume pacing
 
@@ -45,7 +46,7 @@ losing recipes or changing the meaning of their IDs.
 
 ## DE-006 — Clonker 20000 recipe website
 
-**112 implemented for review. Open until publication and David’s verification.**
+**Complete. Assignment 112 merged, published and accepted by David.**
 [Independent library](../recipes/README.md) adapted from clonker-10000
 c908b67. Both public starters pass the Linux v5 codec unchanged. Only
 equipment and broadcast IPs changed in the recipe files for privacy.
@@ -55,5 +56,5 @@ retention and DE-005 collisions. [Publication checklist](../docs/DEVELOPMENT.md#
 
 ## DE-007 — Further OLED ideas
 
-**After the Clonker 20000 migration.** Revisit David’s additional OLED
-feature ideas with him then. No additional features enter migration scope.
+**Deferred for separate review.** The migration is complete. Revisit David’s
+additional OLED ideas with him when he chooses to take them up.
