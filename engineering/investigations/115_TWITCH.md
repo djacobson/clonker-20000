@@ -1,54 +1,122 @@
 # 115 — The Monster Has a Twitch
 
-**First finding.** Five single-edge reads can be enough. In the
-[host test](../probes/test_twitch.py), consecutive alternating Custom A
-events with a sixth waiting produced global pass limit. Quiet after five
-verified successfully. This models arrivals between calls, not a six-edge
-backlog (which can fit in one read). No overflow needed. The owner's
-eight inhibitions in ~59 s across seven recoveries don't identify a line.
-Recorder retention and GPIO queue integrity are independent.
+**Both encoders independently reached global pass limit.** Production
+#118 (41a7fc6) restored by owner. No evidence warrants replacing either
+encoder or changing the kernel. Next test is lab only.
 
-## First catch on clonker-pizero
+## Owner evidence from clonker-pizero
 
-Owner verified Zero 2 W, Debian 13.8 Trixie and deployed #118 at 41a7fc6.
-Run this read-only block **while production is healthy**. Keep the output.
-It reads chip metadata without requesting lines. Compare the development
-binding with production before testing. Stop on a version discrepancy.
+| Run | Pass setting | Rotary edges | Global inhibitions |
+|---|---:|---:|---:|
+| 1 | 4 | 282 | 1 |
+| 2 | 4 | 408 | 0 |
+| 3 | 5 | 928 | 0 |
+| 4 | 4 | 615 | 1 |
+| 5 | 5 | 1093 | 0 |
 
-```bash
-(
-cd / || exit
-uname -srvm
-systemctl show clonker.service -p ActiveState -p SubState -p MainPID -p NRestarts
-dpkg-query -W 'libgpiod*' gpiod 2>/dev/null
-"$HOME/clonker-20000/venv/bin/python" -IB -c 'import sys,gpiod; print("dev",sys.version,gpiod.__version__)'
-sudo -u clonker-svc /opt/clonker/.venv/bin/python -IB - <<'PY'
-import sys, inspect, gpiod
-from gpiod import _ext
-print(sys.executable, sys.version, gpiod.__version__, _ext.__file__)
-for module in (gpiod, _ext):
-    for name in ('api_version', '__api_version__', 'version_string'):
-        value = getattr(module, name, None)
-        if value is not None:
-            print(name, value() if callable(value) else value)
-for f in (gpiod.request_lines, gpiod.LineSettings, gpiod.LineRequest.read_edge_events):
-    print(f.__name__, inspect.signature(f))
-with gpiod.Chip('/dev/gpiochip0') as chip:
-    info = chip.get_info()
-    print(info)
-    for pin in range(info.num_lines):
-        line = chip.get_line_info(pin)
-        if line.consumer == 'clonker':
-            print(line)
-PY
-)
-```
+No reported per-line gaps. Manual gestures varied. Neither five-pass
+run exceeded three passes, so neither exercised the extra allowance.
+Changing passes also scales the event budget. No rate comparison.
+The five original `~/twitch-*` files remain on the Pi. Analysis uses
+the owner's summaries. The earlier eight production inhibitions in
+~59 seconds remain unattributed.
 
-Use an existing Termius tmux shell. No confirmation tokens or deadlines.
-**GO** means begin. **STOP** means hands off immediately. The probe exits
-after RUN returns or one second after loss. **Ctrl-C** finishes without
-waiting for a twitch. No other input. Keep power stable, release controls,
-let actions and saves finish and close other monitors. Room 1, RUN.
+* Run 1, Volume A (BCM 5), gesture unknown. Reads 5, 1, 2, 2, 2.
+  Queue still ready twice, snapshot race twice, then queue still ready
+  on continuation. All 12 on one line, touched 32. RUN back in 84.404645 ms.
+* Run 4, Custom B (BCM 22). Repeated ready queue, then continuation
+  snapshot race. Touched 4194304. RUN back in 84.671297 ms.
+* Both had first, second, discontinuities and selectors zero, timing None.
+  A touched mask describes the consumed prefix. The unread tail could
+  include a selector, release or sequence gap. A raced snapshot cannot
+  settle that question. Neither overflow nor a trustworthy final state
+  follows from these traces.
+
+Zero 2 W, Raspberry Pi OS Lite Debian 13.8 Trixie, aarch64 SMP PREEMPT
+6.18.65+rpt-rpi-v8. Both environments Python 3.13.5, gpiod 2.6.0,
+reported API 2.3.2. System libgpiod/tools 2.2.1-2+deb13u1. Root gpioinfo
+confirmed active-low, pull-up, both edges and no reported debounce on
+/dev/gpiochip0. Volume A/B/push 5/11/9, Custom 10/22/27. Standalone
+clonker-svc could import but couldn't open the chip. The unit supplies
+supplementary groups. Service and development lab worked. No permission
+changes or inventory rerun needed.
+
+### Why directions can repeat
+
+In the Raspberry Pi 6.18 branch (reference source, exact running build
+unconfirmed), [BCM interrupt handling](https://github.com/raspberrypi/linux/blob/rpi-6.18.y/drivers/pinctrl/bcm/pinctrl-bcm2835.c#L433-L457)
+uses status bits and level checks. In the ordinary unfiltered
+[GPIO v2 path](https://github.com/raspberrypi/linux/blob/rpi-6.18.y/drivers/gpio/gpiolib-cdev.c#L768-L835),
+the hard IRQ normally timestamps and numbers the request. A thread later
+reads the logical level to classify a both-edge event, advances the line
+counter and queues it. Fast contact reversals can coalesce or leave the
+same sampled level twice. Across lines, thread completion can differ from
+IRQ order. Compare per-line sequences in delivery order. Do not sort by
+global number or insert inferred edges.
+
+A logical rise means active (physical low). The binding delivers event
+records. Reader assigns the predicted level, never toggles blindly.
+Only verified A/B samples advance travel. Repeats alone neither add
+steps nor prove electrical failure. The lab counts consecutive same-line,
+same-direction reports with adjacent sequence numbers and minimum signed
+timestamp delta separately from gaps. Negative deltas deserve inspection.
+Continuous numbering cannot exclude transitions missed before numbering.
+
+## Next experiment — one bounded recheck
+
+[Recheck](../probes/gpio_lab/recheck.py) intercepts the actual production
+pass-limit invalidation on the lab reader instance only. Baseline
+`catch_twitch` remains available. Use `--recheck` for this round.
+
+1. Only after the ordinary continuation fails from readiness or a race
+   on one rotary phase in eligible RUN. Reject a pending deadline, live
+   or muted button (including Shift), rearm, quarantine, mismatch or gap.
+   Reserve 64 events inside the original 256. Freeze decoding and yield
+   once through listen. No polling loop or extra sleep.
+2. Give the same Reader **one** more verification pass. Require normal
+   sequence/timestamp checks, a quiet queue and agreement across all 21
+   levels. Restrict touches to that pair plus Up as a navigation witness.
+   Cap age from the earlier of turn start and oldest edge at 5 ms through
+   snapshot. This experimental acceptance bound is neither a debounce
+   setting nor a scheduler guarantee.
+3. On success discard the affected pair's partial travel and silently
+   seed its A/B. Possible cost is a lost detent. Keep other history,
+   advance Up through normal debounce and restore normal reader hooks.
+   No outstanding Shift is eligible for rescue. A busy sixth pass, stale
+   sample, changed scope or integrity failure falls back globally. Existing
+   source error and pressure protections remain. No new dispatch path.
+
+[Deterministic tests](../probes/test_twitch.py) reproduce both vetoes,
+using run 1 batch sizes and representative single reads for run 4.
+The tail is synthetic. With a quiet tail and Up, verification at a
+scripted +0.5 ms preserves a partial turn on the other knob, completes
+exactly one healthy step on subsequent movement and emits one Up
+press/release without a suspect step. Sustained readiness ends at pass
+six. Tests also cover races, gap, stale data, mismatch, CONFIG, room,
+push, live gesture, budget and repeated directions. These timings are
+inputs to a model. Physical latency and production load remain open.
+
+| Approach | Trade-off |
+|---|---|
+| More passes | More synchronous work and possibly more buffered events consumed. No new safety evidence from runs 3/5. |
+| Bounded recheck | One yield and a verified shared snapshot can avoid global reseed for a transient burst. All new decisions still wait during verification. |
+| Mask a pair on the shared request | Can reset travel after verification. Cannot silence its queue traffic or prove selectors are current under sustained noise. |
+| Separate requests per rotary pair plus authoritative buttons/selectors | Independent queues and budgets could sustain healthy service. Requires fair fd scheduling, separate decoder baselines, selector checks around commits, ownership and gesture cancellation across streams. Extra wakeups, reads and ordering races need review before implementation. |
+
+Keep global containment for uncertain shared state. A genuinely isolated
+pair could rejoin from a verified A/B without repeating room stability.
+Changing the 30 ms retry alone leaves the 50 ms selector guard and lost
+gesture. Neither interval was shortened. No guarantee of uninterrupted
+navigation or Volume under sustained shared pressure.
+
+## Short Termius round
+
+Use tmux. No typed confirmations or response deadlines. **GO** means
+begin. **VERIFIED** means stop turning and tap Up once, then release
+to finish. **STOP** means hands off and wait for exit. On loss the
+probe watches RUN for up to one second. **Ctrl-C** finishes at any time.
+Keep power stable, let saves and actions finish, close other monitors.
+Room 1, RUN, buttons released.
 
 Fetch only the experiment into a temporary directory. Leave the development
 checkout and deployed release untouched. Run blocks individually.
@@ -77,23 +145,17 @@ catch_twitch() {
   echo "$log"
   ~/clonker-20000/venv/bin/python -Bu -m engineering.probes.gpio_lab.twitch "$@" | tee -i "$log"
 }
-catch_twitch
+catch_twitch --recheck
 ```
 
-1. Turn Custom a few clicks each way. Ease into a partial detent and
-   reverse slowly near the boundary. Pause between gestures.
-2. Press straight down, hold briefly and release. Repeat with one Up tap
-   during the hold. Compare the same motions on Volume.
-3. Stop at the first incident. If quiet after this short round use Ctrl-C.
-   Share the gesture, inventory and `cat "$log"`. No GO or a busy request
-   means stop and check setup. Never force line ownership.
-
-After review, repeat with `catch_twitch` in this shell. Each file is separate.
-If tiny continuous reads dominate, compare the same motion once with
-`catch_twitch --passes 5`. This process-only change also scales the derived
-event budget and pressure threshold in passes. Compare small batches well
-below budget, retries, verification, output and travel. A silent run alone
-proves nothing. Leave debounce and bias unchanged.
+Turn Volume a few clicks each way and ease around a partial detent.
+If still quiet, do the same on Custom. No simultaneous holds. Stop
+after one short round. No GO or busy GPIO means inspect and never force
+ownership. Keep the file and share the gesture and `cat "$log"`.
+Look for baseline exhausted, verification delay, oldest age, travel and
+one Up press/release, or the fallback cause and RUN time. “Not exercised”
+is inconclusive. Do not keep hunting. A manual Up tap checks service
+after verification only.
 
 After probe exit release all controls, return to RUN and restore immediately.
 
@@ -113,8 +175,7 @@ finish the probe before starting the unit. No enablement change needed.
 [Reader.turn](../../clonker/controls/gpio.py) uses one v2 request for 21
 active-low pull-up inputs, both logical edges, monotonic clock, no kernel
 debounce requested and default kernel buffer. Requirements pin gpiod 2.6.0.
-The installed API, kernel and live line flags await inventory. A debounce
-argument doesn't prove hardware support. Read size doesn't measure FIFO
+A debounce argument doesn't prove hardware support. Read size doesn't measure FIFO
 capacity. No driver defect established.
 
 * One pass polls without blocking, reads at most 64 if ready, validates
@@ -134,7 +195,8 @@ capacity. No driver defect established.
   losses or four consecutive exhausted turns can escalate to source error.
 * Exhaustion suspends fd watching for 30 ms, retries, seeds held buttons
   silently and requires 50 ms room stability. About 80 ms minimum plus
-  scheduling, renewed activity or another retry fits the reported 90–127 ms.
+  scheduling fits both ~84.5 ms lab recoveries. Renewed activity or another
+  retry could extend that to the earlier 90–127 ms.
   Exact contributions unknown. Shift stays cancelled until a fresh press.
 
 The [probe](../probes/gpio_lab/twitch.py) reuses lab names and taps actual
@@ -144,7 +206,8 @@ assigned, outputs go only to memory, and source errors end the run without
 application reopen. No equipment, private configuration or application
 load. Tracing adds timing overhead. Compare acquisition outputs only.
 
-Last 12 turns through loss and last eight recovery turns show read counts,
+The last 12 turns through loss or verification and eight subsequent
+turns show read counts,
 first six edges plus last and gaps per batch (ns, BCM, logical edge,
 line then global sequence), active pins, prediction differences before
 masking, retries and residual travel. Omitted pins in snapshots are inactive.
@@ -167,17 +230,5 @@ Linux also debounces pushes for 30 ms, **after** raw acquisition. Short
 excursions between Pico polls can vanish or cost a step without imposing
 a shared drain deadline. Electrical equivalence remains unmeasured.
 
-Compare Custom 10/22 and push 27 with Volume 5/11 and push 9. Brief
-alternation near motion on both supports ordinary bounce. Sustained
-one-sided chatter at rest or during a steady hold implicates that circuit.
-Phase edges on straight pushes suggest shaft coupling. Check wiring,
-ground and bias before blaming contacts. Correlated unrelated lines merit
-electrical checks. Large batches with old timestamps suggest delayed
-service. Repeated readiness with tiny contiguous reads favors sensitivity
-to timing. Preserve global protection until independent selector and
-healthy-input verification is demonstrable. Shorter waits alone cannot
-restore unseen travel or invalid gestures.
-
-**Replacement inconclusive.** Recommend replacement if repeatable excess
-noise or dropouts follow the component after wiring and input path are
-controlled. Software containment remains worth evaluating independently.
+Replacement would require evidence such as repeatable excess chatter
+or dropouts following a component after controlling wiring and input path.

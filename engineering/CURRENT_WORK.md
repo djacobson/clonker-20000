@@ -1,10 +1,10 @@
 # Chapter 17 — The Monster Has a Twitch
 
 David confirmed #118 (41a7fc6) deployed, service operational and all
-seven Shift exercises passed. Eight global pass limits remain unexplained.
-[115 investigation and first catch](investigations/115_TWITCH.md)
-reproduces the safeguard synthetically. Appliance inventory and physical
-trace pending. No production change or deployment authorized.
+seven Shift exercises passed. [115 findings and next lab](investigations/115_TWITCH.md)
+record two physical pass limits, Volume A and Custom B, with no reported
+line gaps. Production restored. One bounded recheck tested on synthetic
+tails only. Physical comparison pending. No production changes authorized.
 
 ## Chapter 16 complete — The Monster Comes Home
 
