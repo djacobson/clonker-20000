@@ -119,6 +119,8 @@ class Recovery:
             report("all", "verified after seconds", (now - self.started) / SECOND)
             self.started = None
             self.healthy = now
+        # A flapping source can produce a clean sample after each reopen.
+        # Keep the backoff and fault history until good input persists.
         if self.healthy is not None and now - self.healthy >= SUSTAINED:
             self.stage = 0
             self.losses.clear()

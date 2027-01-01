@@ -114,6 +114,8 @@ class Physical:
         self.output.position("Unassigned" if number else "No room")
 
     def release(self, pin):
+        # Room selection may have changed during the hold. Only the
+        # controls that took the press can stop the original action.
         owner = self.owners.pop(pin, None)
         if owner:
             controls, action = owner
@@ -207,6 +209,8 @@ class Physical:
         if self.pending_run is not None:
             self.pending_run = False
             if kind == "press" and pin in SHIFT_TARGETS:
+                # Shift corrects the next predicted toggle locally. Consume Run
+                # even if correction is unavailable so release stays silent.
                 direction = r.control(Controls.correct_toggle, PUSHES[pin])
                 label = SHIFT_TARGETS[pin]
                 text = (f"{label} unavailable" if direction is None
