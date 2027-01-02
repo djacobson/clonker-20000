@@ -423,8 +423,6 @@ def lightweight(operation, approved, archive=None):
         destination = work / ("old" if old == target else "new")
         after = before if old == target else release(admin, target, destination)
         actual = manifest(app)
-        # Power can fail after the exchange but before the revision update.
-        # Trust the installed manifest here or recovery could swap back.
         switched = recovering and actual == after
         require(switched or (actual == before and current == old), "Installed content mismatch")
         require(before[Path("requirements.txt")] == after[Path("requirements.txt")],
@@ -444,8 +442,6 @@ def lightweight(operation, approved, archive=None):
             (work / "new/app").rename(staged)
             sync(destination)  # Source parent of the cross-directory rename.
         require(manifest(staged) == (before if switched else after), "Check staged application")
-        # Rollback swaps application trees only. Both releases must read
-        # the same private primary configuration without restoring a backup.
         require(active_config == environment(staged, python), "Configuration revision mismatch")
         # A previous prepare could have been interrupted during fsync.
         sync_tree(staged)
