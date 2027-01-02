@@ -9,6 +9,8 @@ condition only for state changes, never while rendering or accessing the bus.
 """
 
 import asyncio
+from datetime import datetime
+from os.path import exists
 from threading import Condition, Thread
 from time import monotonic
 
@@ -96,6 +98,18 @@ class Display:
     def show(self, text, heading="", *, duration=None, inverted=False):
         """Use the originating room as heading. Expiry before idle is opt-in."""
         self._post(Frame(text[:64], heading[:64], inverted=inverted), duration)
+
+    def snapshot(self):
+        # systemd-timesyncd marks the first successful sync of this boot.
+        try:
+            if exists("/run/systemd/timesync/synchronized"):
+                now = datetime.now()
+                self._post(Frame(f"{now.hour % 12 or 12}:{now.minute:02}",
+                                 meridiem="PM" if now.hour >= 12 else "AM"))
+                return
+        except (OSError, OverflowError, ValueError):
+            pass
+        self.show("Time unavailable")
 
     def alert(self, text, room="", detail=""):
         self._post(Frame(text[:64], room[:64], detail[:64]), important=True)

@@ -721,6 +721,34 @@ retiring the graph. After shared or Custom phase loss, physical
 Custom Run requires a fresh scroll to a choice, including single-choice
 wrap. An imperfect detent alone leaves selection authority unchanged.
 
+### Physical Time Snapshot
+
+In verified RUN the physical Custom ring wraps from the last recipe through
+Time to the first. At startup the first recipe remains selected. Turning
+back from it reaches Time. With no recipes, either direction alternates
+between Time and NO CUSTOMS. An unassigned position allows only this local
+scroll. Selector travel and CONFIG guards still inhibit it.
+
+[Physical](../clonker/controls/physical.py) leaves the dispatcher cursor
+on the adjacent recipe. Changing configured rooms still selects the first
+recipe. Reverification clears the utility selection and uses the existing
+dispatcher cursor rules. While on Time a press retains assigned-room Shift
+but cannot arm Run. A turn while held consumes Run as usual. Time never
+clears a recovery interlock. Only scrolling onto a recipe does.
+
+Blanking, replacement feedback and a mode switch alone leave the cursor
+in place. A tap on Time stays silent even after blanking. Turn away and
+back for a new reading. Protected notices retain priority.
+
+[Display](../clonker/display/__init__.py) checks the volatile
+`/run/systemd/timesync/synchronized` marker once on entry. It indicates
+a successful systemd-timesyncd sync this boot, without guaranteeing current
+connectivity or accuracy. If absent or unreadable, or if local time fails,
+show **Time unavailable** until replacement or idle. Otherwise capture
+OS local hours and minutes once and publish an immutable frame. The OLED
+worker fits the digits and smaller AM/PM together on 128×64. The existing
+15-second monotonic blank deadline remains the only idle deadline.
+
 ### Physical Shift
 
 [Physical](../clonker/controls/physical.py) arms Custom Run silently on a

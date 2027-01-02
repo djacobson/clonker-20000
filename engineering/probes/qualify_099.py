@@ -56,6 +56,8 @@ class Feedback(PipeFixture):
         self.assertFalse(self.d.progress())
         for pin in (CUSTOM[0], CUSTOM[1], CUSTOM[0]):
             self.edge(pin, not self.pipe.levels[pin])
+        self.assertTrue(self.input.snapshot and self.input.interlocked)
+        self.turn(CUSTOM)
         self.assertFalse(self.input.interlocked)
         self.tap(27)
         self.assertEqual(len(self.d.progress()), 1)
@@ -360,6 +362,8 @@ class Feedback(PipeFixture):
         self.ordinary("Inputs paused")
         self.tick(50)
         self.ordinary("RUN", "Den")
+        self.turn(CUSTOM)
+        self.assertTrue(self.input.snapshot and self.input.interlocked)
         self.turn(CUSTOM)
         self.assertFalse(self.input.interlocked)
         await self.d.join()
