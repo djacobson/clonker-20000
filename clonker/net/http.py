@@ -384,6 +384,9 @@ class Session:
                     raise asyncio.CancelledError("HTTP operation retired")
                 if self._loop.time() >= op.deadline:
                     raise TimeoutError("HTTP deadline before send")
+                # Authorization does not prove transmission. If the writer suppresses
+                # cancellation, it may still enqueue bytes after retirement, so
+                # delivery remains uncertain without a response.
                 op.possible_send = True
             if name.endswith("response_closed.started") and op.trace.endswith("receive_response_body.complete"):
                 op.phase = "response_closed"
