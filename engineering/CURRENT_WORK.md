@@ -2,9 +2,10 @@
 
 [119 — HTTP Transport Resilience Investigation](investigations/119_HTTP_RESILIENCE.md)
 merged in #128. [120 — Let TCP Be TCP](assignments/120_LET_TCP_BE_TCP.md)
-is paused for owner review. Cloud loopback received a POST despite unsent
-cancellation evidence at both budgets. Pi baseline verified. The approved
-Roku allowance remains unapplied pending safety review.
+merged in #129 and remains paused pending safety qualification. The approved
+1.5 s allowance remains unapplied. [121 — The Monster Keeps Its Word](investigations/121_HTTP_CANCELLATION.md)
+is under investigation for owner review. Both budgets reproduced a send
+after unsent publication. No implementation, upgrade or deployment authorized.
 
 ## Chapter 20 complete — The Monster Learns to Tell Time
 

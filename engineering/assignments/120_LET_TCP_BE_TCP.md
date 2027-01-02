@@ -1,11 +1,15 @@
 # Chapter 21 · Assignment 120 — Let TCP Be TCP
 
-**Paused for owner review.** During a controlled connection handoff,
+**Paused pending safety qualification.** During a controlled connection handoff,
 the peer received a complete POST even though Session reported cancellation
 with **unsent** delivery. Both connect budgets exhibited this discrepancy.
 No runtime change, dependency update, merge or deployment in this review.
 
-## Decision requested
+## Original decision request
+
+Owner approved #129 as an investigation record and authorized
+[121](../investigations/121_HTTP_CANCELLATION.md) to answer this question.
+The allowance remains pending.
 
 Can the application rely on an unsent result when cancellation races with
 stream handoff? Review whether to authorize a separate investigation before
