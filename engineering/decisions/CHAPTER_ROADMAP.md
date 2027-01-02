@@ -1,4 +1,4 @@
-# Chapters 10–18 roadmap
+# Chapters 10–21 roadmap
 
 The owner approved application infrastructure before LG in Assignment 044.
 This supersedes the LG-first proposal in [043](https://github.com/djacobson/clonker-20000/pull/49).
@@ -161,3 +161,12 @@ showed both selective recovery and global fallback.
 
 [117 — Ordinary Button Acquisition Investigation](../investigations/117_BUTTONS.md).
 Owner exercise and trace review complete. Proposed closeout without production changes.
+
+## Chapter 20 — The Monster Learns to Tell Time
+
+[118 — Time Snapshot](../assignments/118_TIME_SNAPSHOT.md) accepted and closed.
+
+## Chapter 21 — The Monster Learns to Shake Hands
+
+[119 — HTTP Transport Resilience Investigation](../investigations/119_HTTP_RESILIENCE.md)
+is ready for review. Implementation and qualification require a separate decision.

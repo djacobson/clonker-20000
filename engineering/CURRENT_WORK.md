@@ -1,4 +1,10 @@
-# Chapter 20 complete — The Monster Learns to Tell Time
+# Chapter 21 — The Monster Learns to Shake Hands
+
+[119 — HTTP Transport Resilience Investigation](investigations/119_HTTP_RESILIENCE.md)
+is ready for owner review. Cloud loopback supports testing a longer Roku
+connect budget first. No runtime change, upgrade or deployment authorized.
+
+## Chapter 20 complete — The Monster Learns to Tell Time
 
 David accepted [118 — Time Snapshot](assignments/118_TIME_SNAPSHOT.md#appliance-acceptance)
 after lightweight deployment of PR #126 at `574444d`. All eight physical
