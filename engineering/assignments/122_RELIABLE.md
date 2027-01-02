@@ -1,6 +1,6 @@
 # Chapter 21 · Assignment 122 — The Monster Learns to Be Reliable
 
-**Cloud passed. Owner Pi qualification required.** Neither 120 nor 122 is
+**Pi application tests passed. Bare TCP control recheck pending.** Neither 120 nor 122 is
 closed. No deployment authorized. Base 70a88f1 (#130). Keep the original
 [119 evidence](../investigations/119_HTTP_RESILIENCE.md), [120 observations](120_LET_TCP_BE_TCP.md)
 and [121 traces and upstream review](../investigations/121_HTTP_CANCELLATION.md).
@@ -90,8 +90,75 @@ Shared Cloud tails varied. Verify on Pi.
 
 ## Owner Pi loopback
 
-Owner approved the implementation and isolated qualification. Pi results
-are pending. Run in Termius from the development account. Compare the
+Owner Termius evidence, Jan 2, 2027, candidate 4e59c34 against 70a88f1.
+Zero 2 W, aarch64 Linux 6.18.65+rpt-rpi-v8, Python 3.13.5. Both isolated
+binary installs passed pip check. AnyIO 4.14.2 → 4.17.0, typing_extensions
+absent → 4.16.0, httpcore unchanged at 1.0.9. Production active with PID
+614 at both checks. No installed environment changes.
+
+* 216/216 cancellation trials including 108 unsent with zero bytes.
+  HTTP 025, cancellation 041 and Roku 038 Integration passed 50/50 in
+  27.515 s. Cycle descriptors 8 → 8, median/max 20.95/59.03 ms in-suite.
+* Filled queue, default timeout 0.660 s unsent (first connect began at
+  0.158 s). Long budget 1.042 s, one connect and one POST, 200.
+  Bare TCP 1.026 s, one retransmission. Historical retry controls only,
+  lost response uncertain, outer deadline 2.005 s unsent. Pending cancel
+  0.105 s unsent.
+* Three alternating debug cycle runs, milliseconds, FD 8 → 8 each.
+
+|Round|Baseline median / max|Candidate median / max|
+|---|---|---|
+|1|20.531 / 158.78|20.542 / 235.25|
+|2|20.456 / 123.44|20.584 / 226.07|
+|3|20.583 / 123.57|20.677 / 227.02|
+
+Median of medians rose about 0.05 ms (0.26%). Each fresh candidate
+process reported an early 157–163 ms exchange task step. Peaks were
+consistently higher. These aggregates cannot isolate startup cost or
+establish unchanged tail latency. No corresponding healthy timeout.
+
+### Bare TCP control exception
+
+119 logged asyncio _sock_accept InvalidStateError at selector_events.py:724.
+FD delta +1 for native, −1 for outer and zero elsewhere. A zero final sum
+does not establish prompt closure. The control cancels its test server
+immediately after the bare client connects. On Cloud Python 3.13.5,
+starting sock_accept on an empty listener, connecting synchronously and
+queuing task cancellation with call_soon before yielding reproduced the
+same exception and +1 FD until collection without Clonker or AnyIO.
+The callback had accepted a socket but could not publish to a cancelled
+future. This supports a fixture race. The Pi descriptor identity was
+not traced. 47d2e01 waits for accept and EOF in that control and asserts
+each FD delta. All seven 119 cases passed on Cloud 3.13.5 with cyclic GC
+disabled, zero deltas. Production unchanged.
+
+Only rerun 119 on Pi using the previous disposable venv. Require seven
+zero deltas, no callback error and active service. Keep the original run.
+
+~~~bash
+(
+set -euo pipefail
+cd ~/clonker-20000/app
+git fetch origin refs/pull/131/head
+rev=$(git rev-parse FETCH_HEAD)
+echo "PR #131 $rev"
+old=4e59c34f4d6738537fb321add8d3d51de84c260a
+git diff --exit-code "$old" "$rev" -- clonker requirements.txt
+git diff --exit-code 47d2e010cf9e96318a6e74c4363e49c9b308ffda "$rev" -- engineering/probes/http_119.py
+dirs=("$HOME"/qual122.*/"$old")
+test "${#dirs[@]}" = 1
+dir=${dirs[0]}
+test -x "$dir/env/bin/python"
+git show "$rev:engineering/probes/http_119.py" > "$dir/recheck119.py"
+cd "$dir"
+env/bin/python -B -c 'import gc,runpy; gc.disable(); runpy.run_path("recheck119.py",run_name="__main__")'
+systemctl is-active clonker.service
+)
+~~~
+
+### Full reproduction for reference
+
+Run in Termius from the development account. Compare the
 printed revision with the PR. The [runner](../probes/pi_122.sh) checks
 the approved implementation, isolates both environments, alternates three
 healthy-cycle comparisons and runs focused candidate tests on loopback.

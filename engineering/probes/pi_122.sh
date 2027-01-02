@@ -4,9 +4,9 @@ set -euo pipefail
 umask 077
 rev=$1
 base=70a88f1c43db3e955b41f8ce6708a70716a78b5b
-approved=fb0e37afa453096bf2ccda98ab5cd3739e7c4ad8
-git merge-base --is-ancestor "$approved" "$rev"
-git diff --exit-code "$approved" "$rev" -- clonker requirements.txt deployment engineering/probes/'*.py'
+tested=47d2e010cf9e96318a6e74c4363e49c9b308ffda
+git merge-base --is-ancestor "$tested" "$rev"
+git diff --exit-code "$tested" "$rev" -- clonker requirements.txt deployment engineering/probes/'*.py'
 unit=clonker.service
 systemctl is-active "$unit"
 pid=$(systemctl show -p MainPID --value "$unit")
