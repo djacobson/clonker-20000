@@ -30,6 +30,11 @@ async def run(case):
             while True:
                 peer, _ = await loop.sock_accept(listener)
                 with peer:
+                    if case == "native":
+                        # Let accept finish before teardown. Cancelling a ready
+                        # sock_accept can strand its result until cyclic GC.
+                        assert await loop.sock_recv(peer, 1) == b""
+                        return
                     data = b""
                     while b"\r\n\r\n" not in data:
                         part = await loop.sock_recv(peer, 4096)
@@ -70,6 +75,7 @@ async def run(case):
                         result = "TCP_INFO total_retrans=%d" % int.from_bytes(
                             client.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104)[100:104],
                             byteorder=sys.byteorder)
+                    await server
                 else:
                     task = asyncio.create_task(session.request("POST", b"/test"))
                     if case == "cancel":
@@ -98,7 +104,9 @@ async def main():
         async with asyncio.timeout(4):
             await run(case)
         await asyncio.sleep(.05)
-        print("fd delta", len(os.listdir("/proc/self/fd")) - before)
+        delta = len(os.listdir("/proc/self/fd")) - before
+        print("fd delta", delta)
+        assert delta == 0, (case, delta)
 
 
 if __name__ == "__main__":
