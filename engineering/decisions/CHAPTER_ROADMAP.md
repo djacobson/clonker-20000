@@ -168,5 +168,9 @@ Owner exercise and trace review complete. Proposed closeout without production c
 
 ## Chapter 21 — The Monster Learns to Shake Hands
 
-[119 — HTTP Transport Resilience Investigation](../investigations/119_HTTP_RESILIENCE.md)
-is ready for review. Implementation and qualification require a separate decision.
+**Closed.** The [HTTP resilience](../investigations/119_HTTP_RESILIENCE.md)
+and [cancellation](../investigations/121_HTTP_CANCELLATION.md) investigations
+informed the Roku connection allowance and HTTP send safeguards. The owner
+accepted [120 — Let TCP Be TCP](../assignments/120_LET_TCP_BE_TCP.md) and
+[122 — The Monster Learns to Be Reliable](../assignments/122_RELIABLE.md#production-acceptance)
+after all seven production checks passed. Ordinary household monitoring continues.

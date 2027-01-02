@@ -1,11 +1,13 @@
 # Chapter 21 · Assignment 120 — Let TCP Be TCP
 
-**Follow-up.** Investigation merged. [Assignment 122](../assignments/122_RELIABLE.md)
-supersedes the original pause and deployment instructions. Qualification
-and acceptance remain open. The record below describes the investigation
-at the time. Use commit 70a88f1 for the original diagnostic assertions.
+**Closed with owner acceptance.** [Assignment 122](122_RELIABLE.md#production-acceptance)
+delivered the 1.5 s Roku connection allowance with the retirement safeguards
+in PR #131. All seven physical checks passed on production revision `c309d29`.
 
-**Paused pending safety qualification.** During a controlled connection handoff,
+## Original safety pause
+
+The investigation below is historical. See `70a88f1` for the original diagnostic assertions.
+During a controlled connection handoff,
 the peer received a complete POST even though Session reported cancellation
 with **unsent** delivery. Both connect budgets exhibited this discrepancy.
 No runtime change, dependency update, merge or deployment in this review.
@@ -14,7 +16,7 @@ No runtime change, dependency update, merge or deployment in this review.
 
 Owner approved #129 as an investigation record and authorized
 [121](../investigations/121_HTTP_CANCELLATION.md) to answer this question.
-The allowance remains pending.
+The owner deferred the allowance pending that investigation.
 
 Can the application rely on an unsent result when cancellation races with
 stream handoff? Review whether to authorize a separate investigation before
@@ -47,7 +49,7 @@ Owner's Jan 2, 2027 Termius output, with the service left running:
 This verifies disk metadata and sampled service state. Loaded modules,
 Pi handoff behavior and physical delivery were not measured.
 
-## Approved policy awaiting qualification
+## Original policy proposal
 
 At [Roku Session construction](../../clonker/devices/roku.py), select
 Limits(connect=1.5) instead of the 0.5 s default. The
@@ -126,22 +128,3 @@ POST contradicts the snapshot. Attribution to AnyIO alone is unproven.
 stream ownership on exceptional exit. This run does not establish that
 leak. Keep dependency fixes and upgrades, retries and attribution,
 retention experiments, GPIO effects and Runtime Reset separate.
-
-## Still required if authorized to resume
-
-Compare healthy latency, refusal, sustained unavailability, near-deadline
-opens, delayed replies, peer loss, idle reuse and ordered fresh recovery
-under both budgets. Verify recorder evidence, no late or duplicate sends,
-pending and handoff cancellation, peer EOF and repeated task/descriptor
-counts. Exercise shared aliases, delayed keyup and pending release ownership,
-queued commands and rapid Home pairs during an extended open. Use isolated
-development Pi loopback if needed. No household fault injection.
-
-Only after safety review, successful qualification, merge and explicit
-deployment approval, use the [routine helper](../../docs/APPLIANCE.md#routine-use)
-with the reviewed merge SHA. Confirm service and household revision.
-At safe volume, try Home after idle, two deliberate rapid Home presses,
-then a short volume hold and release followed by navigation. Confirm
-prompt stop and order against Flight Recorder. Stop on continued volume,
-unexpected repeats or recovery failures, preserve the capture and seek
-rollback approval. No physical acceptance has occurred for 120.
