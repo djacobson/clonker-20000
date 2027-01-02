@@ -163,6 +163,9 @@ class Roku:
              hold.attempts, self.last_release[-1], result.outcome.name)
         if result.outcome is not Outcome.ACCEPTED:
             self.last_failure = (self.last_release, result)
+            # Keyup is compensating cleanup, unlike a user keypress.
+            # Retry with bounded delays. An unresolved release leaves
+            # equipment state unknown.
             if hold.attempts <= len(RETRIES):
                 hold.due = self._now() + RETRIES[hold.attempts - 1]
                 return
@@ -204,6 +207,8 @@ class Roku:
                         if not self.volume:
                             return await self._down(key, observed)
                         if self._extend(key, now, observed):
+                            # Acceptance is local. No new HTTP exchange or
+                            # remote acknowledgment occurs.
                             return Result(Outcome.ACCEPTED)
                 # Cancellation of a waiting command must spare the old up.
                 await asyncio.shield(self._start())
@@ -221,6 +226,9 @@ class Roku:
             self.reversals += 1
             hold.release(now)
             return False
+        # Same-direction detents extend the native hold without
+        # another request. Cap the release deadline at two seconds
+        # from keydown acknowledgment.
         idle = self.adaptive.observe(observed) if self.adaptive else IDLE_NS
         hold.due = min(hold.started + 2, now + idle / 1e9)
         self.extensions += 1
@@ -235,6 +243,8 @@ class Roku:
         return Result(Outcome.ACCEPTED)
 
     async def _down(self, key, observed=None, ticket=None):
+        # Do not compound an unresolved remote hold by starting
+        # another managed keydown.
         if self.unknown:
             raise RuntimeError(f"Roku equipment state unknown: {sorted(self.unknown)}")
         now = self._now()
@@ -250,11 +260,16 @@ class Roku:
         result = await self._request(self.session, "POST", b"/keydown/" + key.encode())
         if result.outcome is not Outcome.ACCEPTED:
             attempt = self.session.last
+            # Missing acknowledgment does not rule out delivery.
+            # If this keydown may have been sent, retain the hold
+            # and schedule a compensating keyup.
             if attempt is previous or not attempt.possible_send:
                 self._forget(hold)
             else:
                 hold.release(self._now())
         elif hold is self.volume and not hold.releasing:
+            # Start volume braking after acknowledgment so HTTP
+            # latency does not consume the intended hold time.
             hold.started = self._now()
             hold.due = hold.started + IDLE_NS / 1e9
         return result
