@@ -154,6 +154,10 @@ bounded rotary recovery proposal. Active Shift remains excluded.
 ## Chapter 18 — The Monster Learns to Keep Its Cool
 
 David accepted [116 — Bounded Rotary Recovery](../investigations/116_COOL.md)
-after Pi replay, deployment and physical acceptance. Chapter 18 closes
-on merge of the documentation closeout. Natural recovery effectiveness
-remains unverified and will be assessed during ordinary use.
+after Pi replay, deployment and physical acceptance. Household use subsequently
+showed both selective recovery and global fallback.
+
+## Chapter 19 — The Monster Learns to Push Buttons
+
+[117 — Ordinary Button Acquisition Investigation](../investigations/117_BUTTONS.md).
+Review the Home-first Pi exercise before considering any production change.

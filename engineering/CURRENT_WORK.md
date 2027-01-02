@@ -1,15 +1,16 @@
-# Chapter 18 — The Monster Learns to Keep Its Cool
+# Chapter 19 — The Monster Learns to Push Buttons
+
+[117 — Ordinary Button Acquisition Investigation](investigations/117_BUTTONS.md)
+is ready for owner review and one supervised Pi exercise. Engineering only.
+A scripted Home stream can exhaust verification. Capture 15 still lacks
+physical attribution. Keep production unchanged pending evidence and approval.
+
+## Chapter 18 complete
 
 David accepted [116 — Bounded Rotary Recovery](investigations/116_COOL.md).
-PR #120 is deployed at `e55d66eb388e02698ac32c17e8f9b9fafbf337ba`.
-Both scripted Pi replay arms and ordinary physical acceptance passed.
-Chapter 18 closes on merge of this documentation. No deployment required.
-
-Physical acceptance never triggered recovery. Natural effectiveness remains
-unverified. Active Shift and other live gestures stay excluded. Keep both
-Bourns PEC11Rs. No further mechanical investigation is requested.
-David will provide Flight Recorder captures for meaningful anomalies in
-normal use. Monitor the isolated Den HTTP timeout without policy changes.
+Last reported deployment e55d66e. David has since observed both selective
+recovery and safe global fallback in household use. Keep both PEC11Rs
+and existing containment. No further rotary investigation requested.
 
 ## Chapter 17 complete
 
