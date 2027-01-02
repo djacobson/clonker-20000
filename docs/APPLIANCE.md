@@ -229,10 +229,16 @@ After successful rollback or recovery, require `appliance verify "$rev"`
 offline and explicit startup approval before
 `sudo systemctl enable clonker.service && sudo systemctl start clonker.service`.
 Repeat verification live and check service health and household activation.
-Rollback leaves the separately installed policy in place.
+Rollback swaps only the application trees. Both releases must read the
+same private primary configuration and report the same configuration
+revision. Rollback leaves the separately installed policy in place and
+does not restore a configuration backup.
 
 **Interruption.** Leave disabled. If `deployment/pending` exists, the
-revision file alone is inconclusive. Read the old and target IDs there,
+revision file alone is inconclusive. Power can fail after the trees swap
+but before the revision is recorded. Recovery compares the installed
+manifest with the target manifest to avoid swapping back to the old
+release. Read the old and target IDs from `deployment/pending`,
 inspect storage and both trees, then use `appliance recover "$rev"` with
 the approved target. It validates both archives and trees and completes
 the pending exchange or just its records. After reboot only this pending
