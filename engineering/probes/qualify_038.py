@@ -50,6 +50,63 @@ class Transfer(unittest.TestCase):
 
 
 class Integration(Loopback):
+    async def test_extended_alias_queue(self):
+        self.start()
+        self.assertEqual(self.owner.session.limits, roku.Limits(connect=1.5))
+        connect = self.loop.sock_connect
+
+        async def slow(*args):
+            self.blocked.set()
+            await asyncio.sleep(1.05)
+            await connect(*args)
+
+        with patch.object(self.loop, "sock_connect", slow):
+            self.c.activate("home")
+            await self.until(self.blocked.is_set)
+            self.c.select("room-1")
+            self.c.activate("home")
+            self.c.activate("back")
+            await self.run_actions()
+        self.assertEqual(self.paths, ["/keypress/Home"] * 2 + ["/keypress/Back"])
+        self.assertEqual(self.owner.session.generation, 1)
+
+    async def test_extended_release(self):
+        self.disconnect = START
+        self.start()
+        await self.run_actions(UP)
+        connect = self.loop.sock_connect
+
+        async def slow(*args):
+            self.blocked.set()
+            await asyncio.sleep(1.05)
+            await connect(*args)
+
+        with patch.object(self.loop, "sock_connect", slow):
+            await self.until(self.blocked.is_set)
+            self.c.volume(-1)
+            await asyncio.sleep(.65)
+            self.assertTrue(self.owner.volume.releasing)
+            self.assertEqual(self.paths, [START])
+            await self.run_actions()
+        await self.until(lambda: not self.owner.volume)
+        await self.run_actions("home")
+        self.assertEqual(self.paths, [START, STOP, "/keydown/VolumeDown",
+                                      "/keyup/VolumeDown", "/keypress/Home"])
+
+    async def test_extended_failure_recovery(self):
+        self.start()
+
+        async def stalled(*args):
+            await asyncio.Future()
+
+        with patch.object(self.loop, "sock_connect", stalled):
+            await self.run_actions("home")
+        session = self.owner.session
+        self.assertGreaterEqual(session.last.elapsed, 1.49)
+        self.assertEqual(session.failure[-1], "unsent")
+        await self.run_actions("back")
+        self.assertEqual(self.paths, ["/keypress/Back"])
+
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.second = self.data["rooms"]["room-2"]
