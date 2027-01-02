@@ -1,10 +1,30 @@
 # Chapter 21 · Assignment 122 — The Monster Learns to Be Reliable
 
-**Pi loopback qualification passed. Ready for final owner review.** Neither 120 nor 122 is
-closed. No deployment authorized. Base 70a88f1 (#130). Keep the original
-[119 evidence](../investigations/119_HTTP_RESILIENCE.md), [120 observations](120_LET_TCP_BE_TCP.md)
-and [121 traces and upstream review](../investigations/121_HTTP_CANCELLATION.md).
-Capture 18 remains unexplained.
+**Closed with owner acceptance.** Assignments [120](120_LET_TCP_BE_TCP.md)
+and 122 complete Chapter 21 — The Monster Learns to Shake Hands.
+
+## Production acceptance
+
+The owner installed and verified [PR #131](https://github.com/djacobson/clonker-20000/pull/131)
+at `c309d2910a92d7cf6892bd154444d0fcde766607` with household revision
+`287adc27`. The service was active and enabled with zero unexpected restarts.
+All seven physical acceptance checks passed.
+
+- Capture 19 recorded eight Home requests, each with an HTTP 200 response.
+  The recorder cannot confirm what appeared on screen for each press.
+- The owner reported that ChatGPT's review of Capture 20 supported successful
+  HTTP exchanges, command acceptance and volume release. During a GPIO
+  recovery event, HTTP operation continued, supporting subsystem isolation
+  in that instance.
+
+The [Capture 18 failures](../investigations/119_HTTP_RESILIENCE.md#capture-18)
+remain unexplained. Neither later capture establishes their cause or proves
+the [controlled handoff failure](120_LET_TCP_BE_TCP.md#handoff-reproducer)
+occurred in the household. See the [cancellation investigation](../investigations/121_HTTP_CANCELLATION.md)
+for the limits of send authorization.
+
+Continue ordinary household monitoring. On recurrence, preserve the capture
+and the observed sequence before restarting or shutting down.
 
 ## Contract and limits
 
@@ -79,7 +99,7 @@ Pending cancellation 0.102 s unsent. Historical retry controls alone used
 retries (lost response uncertain, outer expiry 2.001 s). All FD deltas zero.
 3.13.5 long open 1.031 s. Fresh Cloud 3.13.5 venv resolved and checked all
 21 packages with uv including typing_extensions 4.16.0 (required below
-3.15). ARM wheels, Pi timing and installed service remain unverified.
+3.15). This Cloud run did not verify ARM wheels, Pi timing or the installed service.
 
 Five alternating A/D 025 cycle runs (100 healthy samples each) gave median
 of medians 3.12/3.09 ms, worst maxima 26/63 ms including cold startup.
@@ -195,7 +215,9 @@ git show "$rev:engineering/probes/pi_122.sh" | bash -s -- "$rev"
 Expect 216 trials, 50 focused tests, one long-budget POST, zero FD deltas
 and unchanged active PID. Review timing and any failures before proceeding.
 
-## Full upgrade only after separate approval
+## Historical upgrade and rollback procedure
+
+The upgrade is complete. The original plan below is retained for reference.
 
 Use the owner-approved local backup below in place of the external snapshot in
 [Maintenance](../../docs/APPLIANCE.md#maintenance) and
@@ -273,7 +295,7 @@ Leave data/settings in place. The local backup (directories 0700, files
 0600) protects configuration, keys and household state during this change.
 It shares the SD card failure domain. Restore only with separate approval.
 
-## Physical gate
+## Physical acceptance procedure (completed)
 
 After authorized deployment at safe volume, try Home after idle, two
 deliberate rapid Home presses, navigation, short managed volume hold and
