@@ -1,9 +1,10 @@
 # Chapter 19 — The Monster Learns to Push Buttons
 
 [117 — Ordinary Button Acquisition Investigation](investigations/117_BUTTONS.md)
-has completed the owner Pi exercise. Independent trace review remains open.
-A scripted Home stream can exhaust verification. Capture 15 still lacks
-physical attribution. Keep production unchanged pending evidence and approval.
+is ready for owner closeout review. The Pi trace shows 40 paired gestures,
+no global failure and one verified Custom recovery. No isolated button
+exceeded pass two. Sunroom misses remain unexplained. Keep production
+unchanged and observe ordinary use. No deployment or further exercise.
 
 ## Chapter 18 complete
 

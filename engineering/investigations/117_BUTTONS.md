@@ -2,10 +2,10 @@
 
 ## Assignment 117 — Ordinary Button Acquisition Investigation
 
-**Preliminary finding.** One button can exhaust verification well below
-the event budget. Physical incidence, electrical cause and the missing
-Sunroom gestures remain open. David completed the [owner exercise](#owner-exercise).
-No production change or deployment.
+**Proposed closeout for owner review.** Keep production unchanged.
+The scripted Home-only failure remains possible. The owner exercise
+did not reproduce it. The original Sunroom misses remain unexplained.
+No deployment required.
 
 Fetched main abed462 (#122). All Python modules in clonker/controls match
 the last reported deployment e55d66e by parsed syntax tree. Cloud Linux
@@ -13,7 +13,7 @@ the last reported deployment e55d66e by parsed syntax tree. Cloud Linux
 See [115](115_TWITCH.md), [116](116_COOL.md) and
 [recovery contracts](../../docs/ARCHITECTURE.md#recovery).
 
-### Owner Pi run — independent trace review pending
+### Owner Pi run
 
 David verified Zero 2 W Rev 1.0, Debian 13.8 Trixie, Linux
 6.18.65+rpt-rpi-v8, Python 3.13.5 and gpiod 2.6.0 in both environments.
@@ -30,25 +30,141 @@ After probe exit the service remained cleanly inactive. David subsequently
 confirmed Clonker was running again. Detailed post-start systemctl results
 were not supplied.
 
-**Terminal summary only.** The supplied table sums to 39 target gestures,
-40 presses and 40 releases. Home accounts for 30 targeted and 31 decoded
-pairs. Back, OK and Play/Pause each account for three targeted and three
-decoded pairs. Block 10 shows 2/2 against two, Block 13 shows 3/3 against
-two. David recalls an extra Home at the end of Block 10. Preserve both
-observations. Totals cannot tell whether any pair was delayed, duplicated,
-misassigned or supported by separate contact activity.
+### Physical evidence — independent review
 
-Before closeout, check begin/done boundaries against BCM7 kernel times,
-sampled levels, candidate replacement and commit. Measure press and
-release separately from the last supporting same-polarity report through
-verified sample, 30 ms debounce and deadline service. Group deferred
-turns through the first nondeferred end and inspect every poll in pressured
-episodes. Compare each Home contact interval with selector settlement and
-rotary report intervals. Keep delivery order as in [115](115_TWITCH.md).
-A forward global jump followed by a late number can reflect IRQ versus
-queue order. Check duplicates and numbers absent across the entire stream
-separately from per-line progression. A discontinuity count alone cannot
-justify changing validation.
+Parsed all 4,337 JSONL records. The 4,263 timed rows include 13 begin/done
+pairs, one complete marker, 218 reads and 562 kernel reports. Checked read
+sizes, recomputed direction totals and clusters, and compared raw emits
+with all 13 summary rows. All edge timestamps, read returns and emits
+fall within their respective block boundaries. The preliminary numerical
+results reproduce with the following qualifications.
+
+**39 target gestures, 40 decoded presses and 40 releases.** Home had
+30 targeted and 31 paired. Back, OK and Play/Pause each had three targeted
+and three paired. Every block matched its target except 13. No incomplete
+pair, suppressed button, quarantine, global failure or unexpected replay
+appears. Startup and four room changes account for all gate closures.
+
+#### Which block had the additional Home?
+
+David recalls one extra Home at the end of Block 10. Relative to its
+begin marker, Block 10 has exactly four BCM7 reports, rise/fall at
+14.025/14.158 and 17.823/17.986 s, with two decoded pairs. Last release
+emitted at 18.018 s, done at 20.883 s. No outstanding Home deadline
+crosses a boundary.
+
+Block 13 has three distinct contact intervals starting at 9.553, 16.025
+and 17.141 s. The second release emitted at 16.210 s. The third begins
+with rise/fall/rise over 80 µs, then a separate fall at 17.263 s.
+Fresh active and inactive candidates yielded press at 17.173 and release
+at 17.296 s, 32.129 and 33.139 ms after their respective final reports.
+Done at 21.307 s. This is independently supported BCM7 activity, with
+no evidence of duplicate decoding or carryover from Block 10. The trace
+cannot assign intent or explain the difference from David's recollection.
+
+#### Contact reports and decoding
+
+Rebuilt same-block, same-line clusters in delivery order with successive
+intervals in [0, 10 ms). These group reported changes heuristically.
+They do not measure the electrical waveform or necessarily count bounces.
+
+| Button | Reports | Clusters | Multi-report | Largest count | Longest ms | Median ms, both | Press | Release |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Home | 85 | 62 | 10 | 7 | 1.677 | 32.169 | 32.339 | 32.115 |
+| Back | 25 | 6 | 2 | 13 | 0.405 | 32.493 | 32.505 | 32.245 |
+| OK | 10 | 6 | 2 | 4 | 4.876 | 32.172 | 32.241 | 32.004 |
+| Play/Pause | 6 | 6 | 0 | 1 | 0 | 32.149 | 32.195 | 32.090 |
+
+Each of these 80 clusters matched one alternating press/release emit
+on the same pin and block. Checked final logical polarity, read before
+candidate, matching candidate level and deadline reached before emission.
+Latency runs from that last supporting kernel timestamp to emit. Home
+range 31.101–33.139 ms. Median Home read age was 0.450 ms. Median time
+to verified sample (due minus 30 ms) was 0.901 ms including read age.
+Then intentional 30 ms debounce and median 1.252 ms from deadline to
+emit including scheduling and verification. Medians need not add.
+No anomalously late gesture evident. Neither physical onset nor command
+completion was timed. Home had neither the densest nor longest cluster,
+with only six comparison clusters per other button.
+
+Of 83 debounce observations, one Block 3 Home release restarted its
+deadline 1.711 ms later. Two Block 7 observations left no deadline and
+cleared none. OK was already active during one release cluster. The other
+was an isolated logical falling **Power** report (BCM26) while already
+inactive, about 73 ms before the second OK rise. No Power activation.
+Its origin is unknown. Temporal proximity alone cannot establish coupling.
+
+#### Timing and actual overlap
+
+* Block 1 first Home report was 12.956 s after begin and the next was
+  14.587 s after the prior release report. Both worked. Neither interval
+  establishes the planned 15 s from the recorded reference.
+* Block 9 Home clusters began 713 and 699 ms after Sunroom enable.
+  Both presses decoded normally. Neither tested the 50 ms guard itself.
+* Blocks 10 and 11 Home began about 545/672 ms after Custom and
+  675/576 ms after Volume reports respectively.
+* In Blocks 12 and 13 the first two Home cycles per block were bracketed
+  by rotary motion in the broad sense. No knob report fell inside any
+  Home contact interval. The table gives gaps in ms from preceding knob
+  report to first Home report and from final Home report to next knob
+  report, using kernel timestamps.
+
+| Block | Trial 1 before / after | Trial 2 before / after |
+|---|---:|---:|
+| 12 Custom | 203 / 216 | 36 / 187 |
+| 13 Volume | 401 / 424 | 91 / 249 |
+
+The extra Home began 485 ms after the last Volume report. No acquisition
+episode mixed a button with rotary reports. No rotary episode ended with
+a live or pending button. Decoded steps in blocks 10–13 were 4, 5, 8, 6
+respectively, all positive, versus planned magnitudes 4, 4, 8, 8 and
+suggested alternation. Physical detents and direction lack independent
+confirmation. These trials show adjacency without demonstrated interference.
+They cannot qualify genuinely simultaneous activity or rotary accuracy.
+
+#### Acquisition pressure
+
+597 Reader.turn invocations ended on passes 1–6 with counts
+577, 14, 1, 3, 1, 1. Join deferred ends through the next nondeferred
+end. The resulting **595 episodes** finished with counts
+577, 14, 1, 2, 0, 1. These include timer wakes. Blocks 1–11 never
+exceeded pass two. The lone pass three was BCM22 in Block 12. All
+three episodes reaching at least four were confined to single phases.
+
+| Block / BCM | Reports per pass | Reason and outcome |
+|---|---|---|
+| 12 / 22 Custom | 1+2+2+3+2+3 | Ready after reads 1, 2, 4 and 5. Snapshot raced on 3. Deferred after 4 and 5. Quiet verification on 6. |
+| 13 / 11 Volume | 5+4+5+1 | Ready after first three reads. Quiet snapshot on 4. |
+| 13 / 5 Volume | 0+1+2+1 | No first read. First three snapshots raced. Quiet on 4. |
+
+Both Volume episodes completed ordinarily. The second illustrates how
+few reports can consume passes. It stopped short of the Capture 15
+failure. Custom alone emitted an interlock and verified selective
+recovery with queue still ready as the initiating reason, n=13,
+age_us=3250 and check_us=1091. No button report or active button in
+that window. Next Home kernel rise came 145.8 ms after the recovery
+record and decoded press 177.7 ms after it. The reported 178 ms refers
+to the emission. No global fallback occurred.
+
+#### Sequence policy
+
+Recomputed deltas in delivery order starting from zero. Of 562 global
+numbers, 350 advanced by one. The 212 flags comprise 198 forward skips,
+seven adjacent repeats and seven reversals. Reversals all crossed phase
+lines and coincided with backwards timestamps. Ordering by kernel time
+for comparison removes every reversal. Repeats were same-line with
+distinct timestamps and consecutive line numbers. Values 1–888 contained
+555 distinct numbers, leaving 333 absent even after allowing reordering.
+Ordering explains only part of the irregularity. Neither these holes nor
+repeated global identifiers demonstrate dropped or duplicated contacts.
+
+Every line independently progressed from 1 without gaps, repeats or
+reversals. This agrees with [090](090_RHYTHM.md) and the
+[115 IRQ analysis](115_TWITCH.md) on delivery order and limitations.
+Keep per-line validation, fences and grouped verification. Making each
+global anomaly fatal would reject otherwise verified activity. Clean
+line counters cannot exclude coalescence before numbering or prove
+complete physical capture.
 
 ### Evidence ledger
 
@@ -351,11 +467,18 @@ python -m unittest engineering.probes.{test_buttons_117,test_controls,test_rotar
 
 All 100 passed on Cloud Python 3.12.14. Tests use scripted readiness, real asyncio pipe deadlines, fake
 panels and loopback peers. The separate physical run is described above.
-Review the first run before further repetition. Separate clean short
-cycles, guard vetoes, pass pressure and sequence anomalies. If taps lack
-reports, correlate with independent electrical observation before blaming
-software. If repeatable pressure precedes missing activations, replay
-the observed boundaries offline and evaluate safe verification options
-with false-command tests before seeking owner approval. Preserve all
-limits, containment and rotary behavior. No production implementation
-authorized.
+
+### Proposed Chapter 19 closeout
+
+Close Assignment 117 without implementation or further sample collection.
+The physical run demonstrates low isolated pass pressure here and a real
+rotary-only snapshot race with no first read. Capture 15 still lacks
+contact attribution. Ten scripted Home reports prove a mechanism, not
+its frequency. The small sample, uncertain physical timing, probe overhead
+and lack of normal network, OLED, dispatcher and diagnostic workloads
+limit generalization. No actionable button defect emerged.
+
+Continue ordinary household observation. If a miss recurs, preserve the
+adjacent recorder masks, room changes, visible feedback and approximate
+press timing. Revisit only if evidence links misses to a specific stage.
+Keep rotary policy and all containment unchanged. No replay or deployment.
