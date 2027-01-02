@@ -1,5 +1,10 @@
 # Chapter 21 · Assignment 120 — Let TCP Be TCP
 
+**Follow-up.** Investigation merged. [Assignment 122](../assignments/122_RELIABLE.md)
+supersedes the original pause and deployment instructions. Qualification
+and acceptance remain open. The record below describes the investigation
+at the time. Use commit 70a88f1 for the original diagnostic assertions.
+
 **Paused pending safety qualification.** During a controlled connection handoff,
 the peer received a complete POST even though Session reported cancellation
 with **unsent** delivery. Both connect budgets exhibited this discrepancy.
