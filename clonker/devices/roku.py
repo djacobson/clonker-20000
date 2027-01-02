@@ -89,6 +89,8 @@ class Hold:
 
 class Roku:
     def __init__(self, endpoint, request, wake, *, adaptive=False, discrete=False):
+        # Allow 1.5 seconds to connect so Linux has time for its first normal
+        # SYN retransmission within the two-second HTTP exchange deadline.
         self.session = Session(endpoint, persistent=True, limits=Limits(connect=1.5),
                                on_retired=self._changed)
         self._request = request
