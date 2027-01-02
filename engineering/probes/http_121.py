@@ -127,6 +127,7 @@ async def trial(listener, case, budget, fence, detailed):
 
     def publish(event, *args):
         if event == http.catalog.HTTP_CANCELLED:
+            assert session.last.retirement and session._connection is None
             mark(f"published {args[-1]}")
         emit(event, *args)
 
@@ -191,14 +192,15 @@ async def trial(listener, case, budget, fence, detailed):
     expected = (b"POST /test HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nAccept-Encoding: identity\r\n"
                 b"Content-Length: 0\r\n\r\n" % listener.getsockname()[1])
     sent = case in ("late", "sent", "response", "retirement")
-    contradiction = not fence and (case == "swallowed" or (case in ("live", "exit") and not NEW))
-    assert wire == (expected if sent or contradiction else b""), (case, wire, events)
+
+    assert wire == (expected if sent else b""), (case, wire, events)
     assert delivery == ("uncertain" if sent or case in ("authorized", "guarded") else "unsent"), events
     assert op.possible_send == bool(wire or case in ("authorized", "guarded")), events
 
     if case in ("live", "exit"):
-        assert writer.cancelled() == (NEW or fence)
-    if contradiction or case == "late":
+        assert writer.cancelled()
+        assert ("group propagated" in [label for _, label in events]) == NEW
+    if case == "late":
         labels = [label for _, label in events]
         assert labels.index("retire") < labels.index(f"write {len(wire)}")
 
