@@ -1,8 +1,8 @@
-# Chapter 20 — The Monster Learns to Tell Time
+# Chapter 20 complete — The Monster Learns to Tell Time
 
-[118 — Time Snapshot](assignments/118_TIME_SNAPSHOT.md) implements the
-DE-007 physical selection for review. Pending owner acceptance of the
-selection behavior and Pi sync marker check. No merge or deployment.
+David accepted [118 — Time Snapshot](assignments/118_TIME_SNAPSHOT.md#appliance-acceptance)
+after lightweight deployment of PR #126 at `574444d`. All eight physical
+exercises passed. Assignment 118 and Chapter 20 are closed.
 
 ## Chapter 19 — The Monster Learns to Push Buttons
 

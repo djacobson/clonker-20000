@@ -56,7 +56,6 @@ retention and DE-005 collisions. [Publication checklist](../docs/DEVELOPMENT.md#
 
 ## DE-007 — Further OLED ideas
 
-**Time Snapshot implemented for review.** David authorized
-[118 — Time Snapshot](assignments/118_TIME_SNAPSHOT.md). One physical
-Custom slot shows frozen local time. Appliance acceptance remains open.
+**Time Snapshot complete.** David accepted the physical Custom slot
+for frozen local time in [Assignment 118](assignments/118_TIME_SNAPSHOT.md#appliance-acceptance).
 Other OLED ideas remain deferred.
