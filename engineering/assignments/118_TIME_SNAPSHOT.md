@@ -2,30 +2,18 @@
 
 ## 118 — Time Snapshot
 
-David authorized DE-007 on main at `735c468`. Add one permanent local
-selection to the physical Custom ring at every verified position. Preserve
-existing command admission, Shift, GPIO recovery, CONFIG and OLED ownership.
-No Runtime Reset, deployment or merge.
-
-### Owner review
-
-Review the [selection model](../../docs/ARCHITECTURE.md#physical-time-snapshot).
-The proposal keeps the first recipe as the initial choice. One backward
-detent reaches Time. A tap there stays silent, including after idle.
-Leave and re-enter for a fresh reading. No new gesture is proposed.
-Main had no per-room history beyond the current dispatcher cursor.
-Empty physical scroll previously said “No actions” for assigned rooms
-and was suppressed for unassigned positions. Both now use NO CUSTOMS.
+**Closed.** David accepted the [selection model](../../docs/ARCHITECTURE.md#physical-time-snapshot)
+implemented in [PR #125](https://github.com/djacobson/clonker-20000/pull/125).
+The first recipe remains the initial choice. One backward detent reaches
+Time. Leaving and re-entering captures a fresh reading.
 
 ### Time and startup evidence
 
-The [platform record](../../docs/PLATFORM.md) reports America/Chicago,
-a synchronized clock and retained time synchronization.
-[clonker.service](../../deployment/clonker.service) orders after
-network.target with no sync prerequisite. The checkout provides no live
-Pi access or confirmation of the current provider. Verify the marker
-before accepting this policy. A provider that never writes it will always
-produce Time unavailable. No service, startup or network changes.
+Before deployment, David confirmed successful NTP synchronization on the
+Pi and verified the `/run/systemd/timesync/synchronized` marker.
+The marker records synchronization during this boot. The
+[service](../../deployment/clonker.service) still starts without waiting
+for synchronization.
 
 ### OLED previews
 
@@ -54,19 +42,30 @@ recipe. Code review traced entry through physical feedback to Display only.
 The dispatcher supplies the current cursor. No submit, timer, diagnostic,
 adapter or transport path was added.
 
-### Proposed appliance acceptance after separate deployment approval
+### Appliance acceptance
 
-1. Check `timedatectl status`, `systemctl is-active systemd-timesyncd` and
-   `stat /run/systemd/timesync/synchronized` on the Pi. Compare the OLED
-   with local time. If encountered before sync, expect Time unavailable
-   until a fresh selection after sync.
-2. From the first recipe, turn back just before a minute boundary. Check
-   readability, frozen digits across rollover, silent tap and normal idle
-   blank. Tap again while blank, then turn away and back for fresh time.
-   Check both wrap directions without running a recipe.
-3. Visit available empty and unassigned positions. Alternate Time and
-   NO CUSTOMS. Enter CONFIG on Time, confirm mode priority while turning,
-   then return to RUN and verify ordinary room selection. Skip absent
-   room types without editing household configuration.
+[PR #126](https://github.com/djacobson/clonker-20000/pull/126) restored
+compatibility with the installed maintenance helper by removing comments
+from `deployment/appliance.py` and moving the recovery and rollback
+rationale to the [appliance guide](../../docs/APPLIANCE.md). This
+administrative correction left executable behavior unchanged.
 
-No physical results claimed. No equipment requalification requested.
+David confirmed successful lightweight deployment of merged PR #126 at
+`574444dc77c257de88f4890bfc9b2a158121890c`. The service was enabled and
+active (running), with result `success`, PID 1150 and zero restarts.
+Household revision `287adc27` was active with activation sequence 1.
+
+David confirmed all eight physical exercises passed.
+
+1. The displayed local time was accurate and readable.
+2. Pressing the knob on Time was silent.
+3. The OLED blanked normally after idle.
+4. Leaving and returning to Time produced a fresh snapshot.
+5. Selection and wraparound worked in both directions.
+6. Time was available in the Sunroom.
+7. An unassigned position alternated between Time and NO CUSTOMS.
+8. CONFIG took priority over Time.
+
+David’s feedback was “All confirmed above. I love it!”
+
+Chapter 20 is closed. No further qualification or deployment is required.
