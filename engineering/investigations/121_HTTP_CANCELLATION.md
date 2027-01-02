@@ -1,5 +1,10 @@
 # Chapter 21 · Assignment 121 — The Monster Keeps Its Word
 
+**Follow-up.** Investigation merged. [Assignment 122](../assignments/122_RELIABLE.md)
+supersedes the original pause and deployment instructions. Qualification
+and acceptance remain open. The record below describes the investigation
+at the time. Use commit 70a88f1 for the original diagnostic assertions.
+
 **Under investigation · owner review.** Keep [120](../assignments/120_LET_TCP_BE_TCP.md)
 paused. Its approved 1.5 s Roku allowance still needs qualification.
 Main 960c8a5 includes #129 (engineering only). The ordinary HTTP module

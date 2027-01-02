@@ -17,7 +17,7 @@ from clonker.system import diagnostic_catalog as catalog
 from clonker.system.diagnostics import emit, incident
 
 from clonker.actions import Outcome, Result
-from clonker.net.http import RetirementError, Session
+from clonker.net.http import Limits, RetirementError, Session
 
 VOLUME = {"VolumeUp", "VolumeDown"}
 BUTTONS = {"Up", "Down", "Left", "Right", "Rev", "Fwd"}
@@ -89,7 +89,8 @@ class Hold:
 
 class Roku:
     def __init__(self, endpoint, request, wake, *, adaptive=False, discrete=False):
-        self.session = Session(endpoint, persistent=True, on_retired=self._changed)
+        self.session = Session(endpoint, persistent=True, limits=Limits(connect=1.5),
+                               on_retired=self._changed)
         self._request = request
         self._wake = wake
         self._loop = asyncio.get_running_loop()

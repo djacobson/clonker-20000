@@ -1,11 +1,14 @@
 # Chapter 21 — The Monster Learns to Shake Hands
 
-[119 — HTTP Transport Resilience Investigation](investigations/119_HTTP_RESILIENCE.md)
-merged in #128. [120 — Let TCP Be TCP](assignments/120_LET_TCP_BE_TCP.md)
-merged in #129 and remains paused pending safety qualification. The approved
-1.5 s allowance remains unapplied. [121 — The Monster Keeps Its Word](investigations/121_HTTP_CANCELLATION.md)
-is under investigation for owner review. Both budgets reproduced a send
-after unsent publication. No implementation, upgrade or deployment authorized.
+[Assignment 122 — The Monster Learns to Be Reliable](assignments/122_RELIABLE.md) combines the reusable retirement veto,
+AnyIO packaging and Roku connect allowance. Cloud qualification passed.
+Owner approved implementation and architecture. Pi passed 216 cancellation
+trials and 50 tests. The corrected TCP probe passed all seven Pi cases
+with zero descriptor drift. Final review, authorized
+installation and physical acceptance remain open. [120](assignments/120_LET_TCP_BE_TCP.md) stays
+open. [121](investigations/121_HTTP_CANCELLATION.md) merged in #130.
+[119](investigations/119_HTTP_RESILIENCE.md) preserves unresolved Capture 18.
+Last reported production remains 574444d, household 287adc27.
 
 ## Chapter 20 complete — The Monster Learns to Tell Time
 

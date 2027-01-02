@@ -341,6 +341,9 @@ class Session:
                 if (cancelled and writer is not None
                         and writer.done() and not writer.cancelled() and writer.exception() is None):
                     op.outcome = "complete"
+                # Revoke and detach before publishing delivery. Cancellation
+                # alone may be swallowed during connection handoff.
+                self._retire(reason, writer)
             delivery = ("response" if op.outcome == "complete" else
                         "uncertain" if op.possible_send else "unsent")
             primary = op.primary or (op.failure_phase, evidence.kind(exc), evidence.errno(exc))
@@ -348,10 +351,9 @@ class Session:
             self.failure_budget = op.generation, op.deadline, op.status
             report = emit if cancelled and delivery != "uncertain" else incident
             report(event, *self.failure)
-            if self._connection:
+            if op.retirement:
                 # A lost response can hide a successful keypress. Retire the
                 # connection for the next command without replaying this one.
-                self._retire(reason, writer)
                 try:
                     await self._observe(self.limits.cleanup)
                 except RetirementError as error:
@@ -375,6 +377,14 @@ class Session:
             raise TimeoutError("HTTP deadline")
 
         async def trace(name, info):
+            # No yield between the veto and authorization. A resumed
+            # writer must never invalidate an earlier unsent report.
+            if ".send_request_" in name and name.endswith(".started"):
+                if op.retirement:
+                    raise asyncio.CancelledError("HTTP operation retired")
+                if self._loop.time() >= op.deadline:
+                    raise TimeoutError("HTTP deadline before send")
+                op.possible_send = True
             if name.endswith("response_closed.started") and op.trace.endswith("receive_response_body.complete"):
                 op.phase = "response_closed"
             if "response_closed" not in name:
@@ -386,12 +396,8 @@ class Session:
                 error = info.get("exception")
                 if isinstance(error, Exception):
                     op.primary = op.phase, evidence.kind(error), evidence.errno(error)
-            if ".send_request_" in name:
-                if name.endswith(".started") and self._loop.time() >= op.deadline:
-                    raise TimeoutError("HTTP deadline before send")
-                op.possible_send = True
-                if name.endswith(".failed"):
-                    op.send_failed = True
+            if ".send_request_" in name and name.endswith(".failed"):
+                op.send_failed = True
 
         limits = self.limits
         extensions = {"trace": trace, "timeout": {

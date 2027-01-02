@@ -46,6 +46,15 @@ async def until(predicate):
 
 
 class Qualification(unittest.IsolatedAsyncioTestCase):
+    async def test_refusal(self):
+        with socket.socket() as unused:
+            unused.bind((HOST, 0))
+            s = Session(unused.getsockname())
+            with self.assertRaises(httpcore.ConnectError):
+                await s.request("POST", b"/test")
+            self.assertEqual(s.failure[-1], "unsent")
+            self.assertEqual(s.last.cleanup, "closed")
+
     async def asyncSetUp(self):
         self.arrivals = []
         self.handlers = set()

@@ -283,6 +283,10 @@ async def trial(session):
   complete 2xx as accepted and a complete 503 as failed. With incomplete
   evidence, cancellation before possible send is cancelled and interruption
   after possible send is uncertain, even with status 200. Never replay it.
+  Retirement permanently revokes new header and body send authorization.
+  An unsent operation cannot subsequently start sending. An authorized
+  write may still enqueue after retirement if cancellation is suppressed.
+  Authorization and final validation both require time left on the clock.
   Inspect cleanup independently and respect cancellation of subsequent work.
 - Expiry cannot detect all buffered or delayed surplus replies. A persistent
   exchange can consume an earlier extra final. One-shot isolates later calls
