@@ -16,7 +16,7 @@ from httpcore._trace import Trace
 from clonker.net import http
 
 NEW = version("anyio") == "4.17.0"
-CASES = "before pending live exit headers swallowed expired authorized late guarded sent response retirement"
+CASES = "before pending live exit headers swallowed expired timer_first cancel_first body split paused authorized late guarded sent response retirement"
 
 
 def descriptors():
@@ -79,6 +79,9 @@ async def trial(listener, case, budget, fence, detailed):
                 cancel()
 
         stream._transport.write = record
+        if case == "paused" and NEW:
+            # Test-only flow control. Cancel while AnyIO waits before enqueue.
+            stream._protocol.pause_writing()
         if case == "live":
             cancel()
         return stream
@@ -97,7 +100,30 @@ async def trial(listener, case, budget, fence, detailed):
 
     async def observe(obj, name, info):
         op = session.last
+        if name == "send_request_body.started" and case == "body":
+            cancel()
+            try:
+                await asyncio.Future()
+            except asyncio.CancelledError:
+                mark("body suppression")
         if name == "send_request_headers.started":
+            if case in ("timer_first", "cancel_first"):
+                ready = loop.create_future()
+                op.deadline = loop.time() + .02
+
+                def race():
+                    # Queue the two wakeups in a known order at expiry.
+                    if case == "cancel_first":
+                        cancel()
+                    ready.set_result(None)
+                    if case == "timer_first":
+                        cancel()
+
+                loop.call_at(op.deadline, race)
+                try:
+                    await ready
+                except asyncio.CancelledError:
+                    mark("timer suppression")
             if case in ("headers", "swallowed", "expired"):
                 if case == "expired":
                     op.deadline = loop.time()
@@ -114,6 +140,8 @@ async def trial(listener, case, budget, fence, detailed):
                 raise asyncio.CancelledError
         await trace(obj, name, info)
         mark(f"{name} possible={op.possible_send}")
+        if case == "paused" and name == "send_request_headers.started":
+            loop.call_soon(cancel)
         if case in ("authorized", "late", "guarded") and name == "send_request_headers.started":
             cancel()
             try:
@@ -125,9 +153,23 @@ async def trial(listener, case, budget, fence, detailed):
         if case in ("response", "retirement") and name == "receive_response_headers.started":
             loop.call_soon(cancel)
 
+    handle = http.httpcore.AsyncHTTPConnection.handle_async_request
+
+    async def fragmented(connection, request):
+        async def chunks():
+            yield b"da"
+            cancel()
+            await asyncio.Future()
+            yield b"ta"
+
+        if case == "split":
+            request.stream = chunks()
+        return await handle(connection, request)
+
     def publish(event, *args):
         if event == http.catalog.HTTP_CANCELLED:
             assert session.last.retirement and session._connection is None
+            assert args == session.failure and args[-3] == "CancelledError"
             mark(f"published {args[-1]}")
         emit(event, *args)
 
@@ -141,7 +183,7 @@ async def trial(listener, case, budget, fence, detailed):
 
     def inspect(frame, event, arg):
         if event == "line" and frame.f_code.co_filename == http.__file__:
-            if frame.f_lineno in (223, 344, 392):
+            if frame.f_lineno in (223, 347, 387):
                 mark(f"http:{frame.f_lineno}")
         if event == "exception" and arg[0] is asyncio.CancelledError:
             if asyncio.current_task() in (writer, caller):
@@ -152,6 +194,7 @@ async def trial(listener, case, budget, fence, detailed):
     with socket.socket() as filler, patch.object(loop, "sock_connect", pending), \
             patch.object(AsyncIOBackend, "connect_tcp", connected), \
             patch.object(TaskGroup, "__aexit__", leaving), patch.object(Trace, "atrace", observe), \
+            patch.object(http.httpcore.AsyncHTTPConnection, "handle_async_request", fragmented), \
             patch.object(session, "_exchange", run), patch.object(session, "_retire", detach), \
             patch.object(http, "emit", publish), patch.object(http, "incident", publish):
         if case == "pending":
@@ -160,7 +203,8 @@ async def trial(listener, case, budget, fence, detailed):
         if detailed:
             sys.settrace(inspect)
         try:
-            caller = asyncio.create_task(session.request("POST", b"/test"))
+            payload = b"data" if case in ("body", "split") else b""
+            caller = asyncio.create_task(session.request("POST", b"/test", payload))
             try:
                 await caller
                 raise AssertionError("caller returned normally")
@@ -193,9 +237,18 @@ async def trial(listener, case, budget, fence, detailed):
                 b"Content-Length: 0\r\n\r\n" % listener.getsockname()[1])
     sent = case in ("late", "sent", "response", "retirement")
 
-    assert wire == (expected if sent else b""), (case, wire, events)
-    assert delivery == ("uncertain" if sent or case in ("authorized", "guarded") else "unsent"), events
-    assert op.possible_send == bool(wire or case in ("authorized", "guarded")), events
+    if case == "split":
+        assert wire == expected.replace(b"Length: 0", b"Length: 4") + b"da", events
+        sent = True
+    elif case == "body":
+        assert wire == expected.replace(b"Length: 0", b"Length: 4"), events
+        assert op.phase == "send_request_headers", events
+        sent = True
+    else:
+        assert wire == (expected if sent else b""), (case, wire, events)
+    assert op.event == 9102 and op.primary is None, events
+    assert delivery == ("uncertain" if sent or case in ("authorized", "guarded", "paused") else "unsent"), events
+    assert op.possible_send == bool(wire or case in ("authorized", "guarded", "paused")), events
 
     if case in ("live", "exit"):
         assert writer.cancelled()
@@ -231,6 +284,8 @@ async def main(repeat):
             for budget in (.5, 1.5):
                 for fence in (False, True):
                     for case in CASES.split():
+                        if case == "paused" and not NEW:
+                            continue
                         before = descriptors()
                         with socket.socket() as listener:
                             listener.bind(("127.0.0.1", 0))

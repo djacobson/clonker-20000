@@ -78,6 +78,11 @@ async def run(case):
                         result = (await task).status
                     except (Exception, asyncio.CancelledError) as exc:
                         result = type(exc).__name__, session.failure[-1]
+            if case in ("current", "long", "cancel"):
+                assert len(attempts) == 1
+                assert requests == ([b"POST /test HTTP/1.1"] if case == "long" else [])
+                assert result == {"long": 200, "current": ("ConnectTimeout", "unsent"),
+                                  "cancel": ("CancelledError", "unsent")}[case]
             print(case, round(loop.time() - start, 3), attempts, result, requests,
                   session.last and (session.last.primary, session.last.cleanup))
         finally:
