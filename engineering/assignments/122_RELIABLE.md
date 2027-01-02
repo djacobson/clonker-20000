@@ -28,14 +28,13 @@ late trial, retirement at 2,999 µs and uncertain publication at 3,091 µs
 preceded the 92-byte write call at 3,582 µs. Peer read one POST.
 These are instrumented call times. Packet departure and execution are unknown.
 
-**Owner review boundary.** Authorization and validated stream exit must
+**Owner accepted this boundary.** Authorization and validated stream exit must
 precede expiry. An already authorized write may enqueue after retirement
 or potentially after expiry under suppressed cancellation or scheduling
 delay. No hard physical cutoff is established. Keep uncertain even for
 zero observed bytes after authorization unless timely completion is known.
-For a stronger guarantee seek an upstream synchronous hook at each enqueue
-or separately approve a backend owning synchronous writes, abort and flow
-control. Neither can recall queued bytes. Private hooks remain probe-only.
+Keep the supported backend and existing trace boundary. Queued bytes cannot
+be recalled. Private hooks remain probe-only.
 
 ## Incremental Cloud evidence
 
@@ -91,62 +90,38 @@ Shared Cloud tails varied. Verify on Pi.
 
 ## Owner Pi loopback
 
-Run this single Bash block from Termius using the reviewed PR head SHA.
-Leave production running. No sudo, device access or household fault injection.
-Use a private disposable directory. Check free space first. Keep logs for
-review and report failures, versions, timings, counts and FD deltas.
+Owner approved the implementation and isolated qualification. Pi results
+are pending. Run in Termius from the development account. Compare the
+printed revision with the PR. The [runner](../probes/pi_122.sh) checks
+the approved implementation, isolates both environments, alternates three
+healthy-cycle comparisons and runs focused candidate tests on loopback.
+Production stays running. Keep report.txt and trials.jsonl for review.
 
 ~~~bash
 (
 set -euo pipefail
-umask 077
 cd ~/clonker-20000/app
-git fetch origin assignment-122
-read -rp 'Reviewed PR head (full SHA) ' rev
-test "$(git rev-parse FETCH_HEAD)" = "$rev"
-uname -srmo
-/usr/bin/python3 -V
-work=$(mktemp -d "$HOME/qual122.XXXXXXXX")
-echo "$work"
-mkdir "$work/base122"
-git archive 70a88f1c43db3e955b41f8ce6708a70716a78b5b | tar -x -C "$work/base122"
-(
-cd "$work/base122"
-/usr/bin/python3 -m venv env
-env/bin/python -m pip install --only-binary=:all: -r requirements.txt
-env/bin/python -m pip check
-env/bin/python -B -m unittest engineering.probes.qualify_025.Qualification.test_cycles
-)
-git archive "$rev" | tar -x -C "$work"
-cd "$work"
-/usr/bin/python3 -m venv env
-py=$work/env/bin/python
-"$py" -m pip install --only-binary=:all: -r requirements.txt
-"$py" -m pip check
-"$py" -m pip freeze
-"$py" -B -m engineering.probes.http_121 3 > trials.jsonl
-wc -l trials.jsonl
-"$py" -B -m engineering.probes.http_119
-"$py" -B -m unittest engineering.probes.qualify_025 engineering.probes.qualify_041 engineering.probes.qualify_038.Integration
-systemctl is-active clonker.service
+git fetch origin refs/pull/131/head
+rev=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+echo "PR #131 $rev"
+test "$rev" = "$(git ls-remote origin refs/heads/assignment-122 | cut -f1)"
+git show "$rev:engineering/probes/pi_122.sh" | bash -s -- "$rev"
 )
 ~~~
 
-Expect 216 rows, 50 tests, one long-budget POST, zero FD deltas and active
-service. Inspect deviations before proceeding. Compare healthy cycles with
-the same Pi running 025 from 70a88f1 in a second disposable venv with that
-revision's requirements. Do not use the service interpreter for experiments.
+Expect 216 trials, 50 focused tests, one long-budget POST, zero FD deltas
+and unchanged active PID. Review timing and any failures before proceeding.
 
 ## Full upgrade only after separate approval
 
-Follow [Maintenance](../../docs/APPLIANCE.md#maintenance) and
+Use the owner-approved local backup below in place of the external snapshot in
+[Maintenance](../../docs/APPLIANCE.md#maintenance) and
 [Install or upgrade](../../docs/APPLIANCE.md#install-or-upgrade).
 The lightweight guard rightly rejects changed requirements. Keep the
 administrator tool, policy and service unchanged. Verify stable power,
-available wheels, free space, no other writer, current household 287adc27
-and a mounted encrypted off-device Unix filesystem. Review any drift first.
+free space, no other writer and current household 287adc27. Review any drift first.
 The block assumes the approved merge is still main. Stage binary packages
-before downtime. The installer rebuilds in place, needs wheel access again
+before downtime. The installer rebuilds in place, uses the staged local wheels
 and is non-atomic. No reboot. Run only with deployment approval.
 
 ~~~bash
@@ -169,22 +144,23 @@ work=$(mktemp -d)
 git archive -o "$work/app.tar" "$rev" clonker requirements.txt deployment
 test "$(git get-tar-commit-id < "$work/app.tar")" = "$rev"
 git show "$rev:deployment/appliance.py" | sudo cmp - "$tool"
-git show "$rev:requirements.txt" > "$work/requirements.txt"
-/usr/bin/python3 -m venv "$work/env"
-"$work/env/bin/python" -m pip install --only-binary=:all: -r "$work/requirements.txt"
-"$work/env/bin/python" -m pip check
-read -rp 'Verified encrypted mount point ' mount
-mountpoint -q "$mount"
-snap=$mount/clonker-before-$rev
-sudo test ! -e "$snap"
+stage=$(sudo mktemp -d "$admin/wheels122.XXXXXXXX")
+echo "Keep $stage for rollback"
+for sha in "$old" "$rev"; do
+    git show "$sha:requirements.txt" | sudo tee "$stage/$sha.txt" >/dev/null
+    sudo /usr/bin/python3 -I -m venv "$stage/check-$sha"
+    pipcmd=("$stage/check-$sha/bin/python" -I -m pip)
+    sudo "${pipcmd[@]}" download --only-binary=:all: -d "$stage/$sha" -r "$stage/$sha.txt"
+    sudo "${pipcmd[@]}" install --ignore-installed --no-index --find-links "$stage/$sha" -r "$stage/$sha.txt"
+    sudo "${pipcmd[@]}" check
+    sudo /usr/bin/python3 -I -m venv --clear --without-pip "$stage/check-$sha"
+done
+snap=$stage/private
 sudo systemctl disable --now "$unit"
 sudo /usr/bin/python3 -I "$tool" verify "$old"
 sudo /usr/bin/python3 -I "$tool" backup "$snap"
 for tree in data settings; do sudo diff -qr "$base/$tree" "$snap/$tree"; done
-sudo cp -a "$base/.venv" "$admin/$old.tar" "$snap/"
-sudo diff -qr --no-dereference "$base/.venv" "$snap/.venv"
-sudo cmp "$admin/$old.tar" "$snap/$old.tar"
-sudo /usr/bin/python3 -I "$tool" install "$work/app.tar"
+sudo env PIP_NO_INDEX=1 PIP_FIND_LINKS="$stage/$rev" /usr/bin/python3 -I "$tool" install "$work/app.tar"
 sudo systemd-analyze verify /etc/systemd/system/clonker.service
 sudo /usr/bin/python3 -I "$tool" verify "$rev"
 sudo systemctl enable --now "$unit"
@@ -204,15 +180,15 @@ healthy RUN, no rejection or restarts. Keep the snapshot including LG keys
 private. Stop on any failure. After an interrupted install leave disabled,
 inspect the revision and retained archive, and reinstall before starting.
 
-**Owner-approved rollback.** Disable and stop as above. Preserve new
+**Rollback after separate approval.** Disable and stop as above. Preserve new
 incidents and private changes in a separate verified backup. Require the
-original archive to match the protected copy. Use the unchanged installed
-tool with `sudo /usr/bin/python3 -I "$tool" install "$admin/$old.tar"`
-after resetting the shell variables from the block. This rebuilds matching
-pins. Repeat from systemd-analyze through journal inspection with rev set
-to old. Keep the saved venv for recovery evidence, never overlay it on a
-partial build. Leave data/settings in place. Any incompatible state needs
-separate restore approval and reconciliation under Maintenance.
+previously verified archive and saved wheel directory. Reset base, admin,
+tool, unit and old as above and set stage to the printed root-only directory.
+Run `sudo env PIP_NO_INDEX=1 PIP_FIND_LINKS="$stage/$old" /usr/bin/python3 -I "$tool" install "$admin/$old.tar"`.
+Repeat from systemd-analyze through journal inspection with rev set to old.
+Leave data/settings in place. The local backup (directories 0700, files
+0600) protects configuration, keys and household state during this change.
+It shares the SD card failure domain. Restore only with separate approval.
 
 ## Physical gate
 

@@ -1,8 +1,8 @@
-# Chapter 21 — The Monster Learns to Be Reliable
+# Chapter 21 — The Monster Learns to Shake Hands
 
-[122](assignments/122_RELIABLE.md) combines the reusable retirement veto,
+[Assignment 122 — The Monster Learns to Be Reliable](assignments/122_RELIABLE.md) combines the reusable retirement veto,
 AnyIO packaging and Roku connect allowance. Cloud qualification passed.
-Owner Pi loopback, review, authorized full installation and physical
+Owner approved implementation and architecture. Pi loopback, final review, authorized full installation and physical
 acceptance remain open. [120](assignments/120_LET_TCP_BE_TCP.md) stays
 open. [121](investigations/121_HTTP_CANCELLATION.md) merged in #130.
 [119](investigations/119_HTTP_RESILIENCE.md) preserves unresolved Capture 18.
