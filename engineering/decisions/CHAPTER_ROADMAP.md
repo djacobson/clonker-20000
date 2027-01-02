@@ -160,4 +160,4 @@ showed both selective recovery and global fallback.
 ## Chapter 19 — The Monster Learns to Push Buttons
 
 [117 — Ordinary Button Acquisition Investigation](../investigations/117_BUTTONS.md).
-Review the Home-first Pi exercise before considering any production change.
+Owner exercise complete. Reconcile the recorded gestures before closeout.

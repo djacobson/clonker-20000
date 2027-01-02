@@ -1,7 +1,7 @@
 # Chapter 19 — The Monster Learns to Push Buttons
 
 [117 — Ordinary Button Acquisition Investigation](investigations/117_BUTTONS.md)
-is ready for owner review and one supervised Pi exercise. Engineering only.
+has completed the owner Pi exercise. Independent trace review remains open.
 A scripted Home stream can exhaust verification. Capture 15 still lacks
 physical attribution. Keep production unchanged pending evidence and approval.
 

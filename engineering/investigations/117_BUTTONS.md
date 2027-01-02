@@ -4,14 +4,51 @@
 
 **Preliminary finding.** One button can exhaust verification well below
 the event budget. Physical incidence, electrical cause and the missing
-Sunroom gestures remain open. [One owner exercise](#owner-exercise)
-is ready for review. No production change, deployment or hardware run.
+Sunroom gestures remain open. David completed the [owner exercise](#owner-exercise).
+No production change or deployment.
 
 Fetched main abed462 (#122). All Python modules in clonker/controls match
 the last reported deployment e55d66e by parsed syntax tree. Cloud Linux
-6.18.64 x86_64, Python 3.12.14, no gpiod. Pi inventory pending below.
+6.18.64 x86_64, Python 3.12.14, no gpiod. Owner Pi inventory below.
 See [115](115_TWITCH.md), [116](116_COOL.md) and
 [recovery contracts](../../docs/ARCHITECTURE.md#recovery).
+
+### Owner Pi run — independent trace review pending
+
+David verified Zero 2 W Rev 1.0, Debian 13.8 Trixie, Linux
+6.18.65+rpt-rpi-v8, Python 3.13.5 and gpiod 2.6.0 in both environments.
+GPIO group permissions, probe import and matching pin maps checked.
+Production e55d66eb388e02698ac32c17e8f9b9fafbf337ba was healthy with zero
+restarts. Investigation checkout 0e15d506eaca04763310d537c0ced7bf9e90887a.
+Clean stop confirmed inactive, success, exit 0, MainPID 0, no competing
+process identified.
+
+The initial plan listing was mistaken for live prompts. David aborted,
+observed the exclusive file creation guard refuse overwrite and completed
+all 13 blocks with a fresh trace-2.jsonl (about 236 KB, kept private).
+After probe exit the service remained cleanly inactive. David subsequently
+confirmed Clonker was running again. Detailed post-start systemctl results
+were not supplied.
+
+**Terminal summary only.** The supplied table sums to 39 target gestures,
+40 presses and 40 releases. Home accounts for 30 targeted and 31 decoded
+pairs. Back, OK and Play/Pause each account for three targeted and three
+decoded pairs. Block 10 shows 2/2 against two, Block 13 shows 3/3 against
+two. David recalls an extra Home at the end of Block 10. Preserve both
+observations. Totals cannot tell whether any pair was delayed, duplicated,
+misassigned or supported by separate contact activity.
+
+Before closeout, check begin/done boundaries against BCM7 kernel times,
+sampled levels, candidate replacement and commit. Measure press and
+release separately from the last supporting same-polarity report through
+verified sample, 30 ms debounce and deadline service. Group deferred
+turns through the first nondeferred end and inspect every poll in pressured
+episodes. Compare each Home contact interval with selector settlement and
+rotary report intervals. Keep delivery order as in [115](115_TWITCH.md).
+A forward global jump followed by a late number can reflect IRQ versus
+queue order. Check duplicates and numbers absent across the entire stream
+separately from per-line progression. A discontinuity count alone cannot
+justify changing validation.
 
 ### Evidence ledger
 
@@ -313,7 +350,7 @@ python -m unittest engineering.probes.{test_buttons_117,test_controls,test_rotar
 ```
 
 All 100 passed on Cloud Python 3.12.14. Tests use scripted readiness, real asyncio pipe deadlines, fake
-panels and loopback peers. No installed Pi or contact qualification.
+panels and loopback peers. The separate physical run is described above.
 Review the first run before further repetition. Separate clean short
 cycles, guard vetoes, pass pressure and sequence anomalies. If taps lack
 reports, correlate with independent electrical observation before blaming
