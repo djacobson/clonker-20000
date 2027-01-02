@@ -56,5 +56,7 @@ retention and DE-005 collisions. [Publication checklist](../docs/DEVELOPMENT.md#
 
 ## DE-007 — Further OLED ideas
 
-**Deferred for separate review.** The migration is complete. Revisit David’s
-additional OLED ideas with him when he chooses to take them up.
+**Time Snapshot implemented for review.** David authorized
+[118 — Time Snapshot](assignments/118_TIME_SNAPSHOT.md). One physical
+Custom slot shows frozen local time. Appliance acceptance remains open.
+Other OLED ideas remain deferred.

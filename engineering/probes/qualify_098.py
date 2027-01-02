@@ -99,6 +99,10 @@ class Faults(PipeFixture):
         d = self.graph.dispatcher
         self.assertFalse(d.status()["pending"])
         self.turn(CUSTOM)
+        self.assertTrue(self.input.snapshot and self.input.interlocked)
+        self.tap(27)
+        self.assertFalse(d.status()["pending"])
+        self.turn(CUSTOM)
         self.tap(27)
         self.assertEqual(d.status()["pending"], 1)
         d.cancel()

@@ -37,7 +37,7 @@ class Physical:
         self.owners = {}
         # None until a fresh normalized press. False keeps Shift but consumes Run.
         self.pending_run = None
-        self.room = None
+        self.clear_selection()
         self.config = False
         self.interlocked = False
         self.handshakes = 0
@@ -81,10 +81,15 @@ class Physical:
             self.reader = None
             self.loss()
 
+    def clear_selection(self):
+        self.snapshot = False
+        self.unassigned = False
+        self.room = None
+
     def initial(self, levels):
         self.pending_run = None
         # Raw levels never establish a target.
-        self.room = None
+        self.clear_selection()
 
     def position(self, number):
         try:
@@ -100,7 +105,7 @@ class Physical:
 
     def select(self, number):
         self.pending_run = None
-        self.room = None
+        self.clear_selection()
         r = self.requests
         if not r.accepting:
             return
@@ -111,6 +116,7 @@ class Physical:
                 r.control(Controls.select, key)
                 self.room = key
                 return
+        self.unassigned = number is not None
         self.output.position("Unassigned" if number else "No room")
 
     def release(self, pin):
@@ -123,7 +129,7 @@ class Physical:
 
     def pause(self):
         self.pending_run = None
-        self.room = None
+        self.clear_selection()
         for pin in tuple(self.owners):
             self.release(pin)
 
@@ -192,7 +198,11 @@ class Physical:
 
     def admit(self, kind, pin, value):
         r = self.requests
-        if self.room and r.accepting and not self.config and r.actual == r.desired == "run":
+        if not r.accepting or self.config or r.actual != "run" or r.desired != "run":
+            return
+        if kind == "scroll" and self.unassigned:
+            self.scroll(value)
+        elif self.room:
             try:
                 self.command(kind, pin, value)
             except AdmissionClosed:
@@ -204,7 +214,7 @@ class Physical:
     def command(self, kind, pin, value):
         r = self.requests
         if kind == "press" and pin == pins.ACTION_ENCODER_BUTTON_PIN:
-            self.pending_run = True
+            self.pending_run = not self.snapshot
             return
         if self.pending_run is not None:
             self.pending_run = False
@@ -221,8 +231,7 @@ class Physical:
         if kind == "volume":
             r.control(Controls.volume, value)
         elif kind == "scroll":
-            if r.control(Controls.scroll, value) is not None:
-                self.interlocked = False
+            self.scroll(value)
         elif pin in GESTURES:
             # press latches before attempting admission, even on overflow.
             action = GESTURES[pin]
@@ -238,3 +247,25 @@ class Physical:
                                     dispatcher.room.name)
         else:
             r.control(Controls.activate, PUSHES[pin])
+
+    def scroll(self, step):
+        """Insert one local slot between last and first, leaving recipe memory intact."""
+        r = self.requests
+        dispatcher = r.active.dispatcher
+        actions = dispatcher.room.custom_actions if self.room else ()
+        if actions:
+            current = dispatcher.scroll()
+            boundary = actions[-1 if step > 0 else 0]
+            if self.snapshot or current is not boundary:
+                # Reversing out returns to the same boundary recipe.
+                delta = 0 if self.snapshot and current is not boundary else step
+                self.snapshot = False
+                r.control(Controls.scroll, delta)
+                self.interlocked = False
+                return
+
+        self.snapshot = not self.snapshot
+        if self.snapshot:
+            self.output.snapshot()
+        else:
+            self.output.message("No customs", dispatcher.room.name if self.room else "Unassigned")

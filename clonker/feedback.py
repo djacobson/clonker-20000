@@ -65,6 +65,11 @@ class Feedback:
         self.display.show(text, room)
 
     @optional
+    def snapshot(self):
+        self.owner = None
+        self.display.snapshot()
+
+    @optional
     def position(self, name):
         self.owner = None
         self.display.room(name, self.mode, transitional=True)

@@ -16,6 +16,7 @@ class Frame:
     heading: str = ""
     detail: str = ""
     inverted: bool = False
+    meridiem: str = ""
 
 
 @lru_cache(maxsize=16)
@@ -44,8 +45,24 @@ def _line(draw, text, center, size, height):
               text, font=font, fill=255)
 
 
+def _snapshot(image, frame):
+    # Fit the actual ink, keeping the suffix smaller and baseline aligned.
+    def ink(text, points):
+        mask = Image.new("L", (320, 96))
+        ImageDraw.Draw(mask).text((0, 0), text, font=_font(points), fill=255)
+        return mask.crop(mask.getbbox())
+
+    suffix = ink(frame.meridiem, 16)
+    digits = ink(frame.text, 80).resize((120 - suffix.width, 50), Image.Resampling.LANCZOS)
+    image.paste(digits, (2, 7))
+    image.paste(suffix, (126 - suffix.width, 57 - suffix.height))
+
+
 def render(frame):
     image = Image.new("L", (128, 64))
+    if frame.meridiem:
+        _snapshot(image, frame)
+        return image.convert("1", dither=Image.Dither.NONE)
     draw = ImageDraw.Draw(image)
     _line(draw, frame.heading, 10, 13, 16)
     center = 32 if frame.detail or not frame.heading else 39

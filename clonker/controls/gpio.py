@@ -147,11 +147,13 @@ class Reader:
                 if self.recovery.loss(clock()):
                     raise SourceError("recurring GPIO loss")
 
-    def eligible(self):
+    def stable_run(self):
         d = self.decoder
         return (self.run_due is None and not d.levels[CONFIG] and not d.selectors.config
-                and ("room", None) not in d.pending and unique_room(d.levels) is not None
-                and d.selectors.assigned_room(self.room_ids) is not None)
+                and ("room", None) not in d.pending and unique_room(d.levels) is not None)
+
+    def eligible(self):
+        return self.stable_run() and self.decoder.selectors.assigned_room(self.room_ids) is not None
 
     def held(self, pin):
         if pin in self.live:
@@ -177,6 +179,8 @@ class Reader:
         d = self.decoder
         enabled = self.eligible()
         selectors = touched & SELECTORS
+        # Verified unassigned positions allow only local Custom selection.
+        local_only = not enabled and self.stable_run() and not selectors and not self.reset_inputs
         veto = not enabled or bool(selectors)
         d.levels.update(levels)
         if self.reset_inputs:
@@ -222,7 +226,7 @@ class Reader:
         for name, pair in PAIRS:
             enc = d.encoders[pair]
             ab = d.ab(pair)
-            if veto:
+            if veto and not (local_only and pair == CUSTOM):
                 enc.state, enc.travel = ab, 0
             elif ab != enc.state and (step := enc.sample(ab)):
                 self.emit(name, pair[0], step)
