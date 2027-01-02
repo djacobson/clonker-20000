@@ -1,6 +1,6 @@
 # Chapter 21 · Assignment 122 — The Monster Learns to Be Reliable
 
-**Pi application tests passed. Bare TCP control recheck pending.** Neither 120 nor 122 is
+**Pi loopback qualification passed. Ready for final owner review.** Neither 120 nor 122 is
 closed. No deployment authorized. Base 70a88f1 (#130). Keep the original
 [119 evidence](../investigations/119_HTTP_RESILIENCE.md), [120 observations](120_LET_TCP_BE_TCP.md)
 and [121 traces and upstream review](../investigations/121_HTTP_CANCELLATION.md).
@@ -132,8 +132,24 @@ not traced. 47d2e01 waits for accept and EOF in that control and asserts
 each FD delta. All seven 119 cases passed on Cloud 3.13.5 with cyclic GC
 disabled, zero deltas. Production unchanged.
 
-Only rerun 119 on Pi using the previous disposable venv. Require seven
-zero deltas, no callback error and active service. Keep the original run.
+**Pi recheck passed.** Owner Termius output at 11:21 AM Jan 2, PR head
+814c3c4. The command verified unchanged application and requirements
+against 4e59c34 and the probe against 47d2e01. All seven cases reported
+zero FD delta with cyclic GC disabled. No callback exception appeared.
+The production service was active at the end.
+
+|Case|Seconds|Observation|
+|---|---:|---|
+|Default|0.652|ConnectTimeout, unsent|
+|Extended|1.028|One connect, one POST, HTTP 200|
+|Bare TCP|1.026|TCP_INFO counted one retransmission|
+|Retry control|0.521|One POST, HTTP 200|
+|Lost response control|0.522|One POST, uncertain|
+|Outer deadline control|2.004|TimeoutError, unsent|
+|Pending cancellation|0.104|CancelledError, unsent|
+
+Only the bare socket measured retransmission directly. The retry controls
+remain probe-only. The following block records the focused recheck.
 
 ~~~bash
 (
